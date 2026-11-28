@@ -34940,10 +34940,13 @@ class TestCheckCleanupGuard(CheckSpecsTestCase):
     """
 
     CI = "specs/general/cleanup.adoc"
+    # 外部源码副本的判据本体在通用层 vendor-dir.adoc；本防线也核它的要点（与清理同族），
+    # 夹具须把这份真文件落进来，否则"缺整节"与"要点被抽"两类反例会撞同一条报错。
+    VENDOR = "specs/general/vendor-dir.adoc"
 
     def setUp(self) -> None:
         super().setUp()
-        self.base = {rel: self.read_real(rel) for rel in (self.CI,)}
+        self.base = {rel: self.read_real(rel) for rel in (self.CI, self.VENDOR)}
         self.write_rules_fixture()
         for rel, text in self.base.items():
             self.write(rel, text)
@@ -35036,6 +35039,15 @@ class TestCheckCleanupGuard(CheckSpecsTestCase):
         # 反例⑭："清掉会拖慢后续构建"被抽 → 编译速度这一具体形态不再被明确覆盖
         self._run_without("**清掉会显著拖慢后续构建（编译速度等）")
         self.assertIn("构建", self.error_texts())
+
+    def test_vendor_git_ignore_anchor_removed_reports(self):
+        # 反例⑮：vendor/ "不进 git 管理"的机械闸门被抽 → 只剩"记得不加"的口头约定，
+        # git add . 一次就把整目录带进暂存区
+        self.assertIn("**不进 git 管理", self.base[self.VENDOR])
+        self.write(self.VENDOR,
+                   self.base[self.VENDOR].replace("**不进 git 管理（L1，机械闸门）**", "", 1))
+        self._run_guard()
+        self.assertIn("机械闸门", self.error_texts())
 
 
 
