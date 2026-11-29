@@ -1,0 +1,55 @@
+# 『一个功能只有一套流程、多入口走同一条逻辑』防线（**用户提出**）。
+#
+# 用户口径：Issue 标题『同一个功能只有一套流程走同一条逻辑』，指派『@CodeBuddy 调整公共规范』——
+# 把这条定为公共规范。
+#
+# 失效形态：同一功能长出第二套流程（新旧两套并存、同一操作多个入口各编排一遍、改造时在旁边
+# 另起一套而旧的仍可用），两套底层逻辑各写一份——改一处漏另一处、靠"当前走哪条"决定行为，
+# 而这类分叉在静态代码相似度检查里看不出来（两套编排可能完全不同），只有按"业务上是不是同一
+# 件事、结果是不是同一个"才能判出来。既有「同一件事只有一个来源」治的是代码被复制、
+# 「一个功能只由一个模块实现」治的是实现落在哪——本节治的是**从入口到产出的那条流程只许有一套**。
+#
+# 判据本体唯一落 specs/general/module.adoc「一个功能只有一套流程、走同一条逻辑（不限模块内外）」
+# 一节。本道只钉判据本体、调度器与公开面登记是否仍在；「某两处算不算同一功能的两条流程、某入口
+# 算不算汇聚到同一条逻辑」属运行时事实与语义判断，交人/子 agent 复核。与
+# check_same_thing_one_source_guard（钉代码被复制）、check_cross_module_feature_guard（钉实现
+# 跨模块）分工明确、判据对象不同、均不复制其正文。
+
+[[guards.check_single_flow_guard]]
+file = "specs/general/module.adoc"
+section = "一个功能只有一套流程、走同一条逻辑（不限模块内外）"
+kind = "section_groups"
+token_list = "SINGLE_FLOW_SECTION_ANCHORS"
+message = "一个功能一套流程防线：{file}「一个功能只有一套流程」缺失要点 {missing}——{desc}"
+
+[[guards.check_single_flow_guard]]
+file = "script/specs-rules/single-flow/tokens.toml"
+kind = "anchor_count"
+token_list = "SINGLE_FLOW_SECTION_ANCHORS"
+min = 8
+
+[[guards.check_single_flow_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["模块＝功能单元，一个文件也是"]
+tokens = [
+    "判同一功能是不是长出第二套流程",
+    "多入口有没有走同一条逻辑",
+    "一个功能只有一套流程，走同一条逻辑",
+]
+message = "一个功能一套流程防线：调度器 {file} 的模块识别行未登记识别特征 {missing}——写功能时读不到'要判流程唯一'，规则实际失效"
+
+[[guards.check_single_flow_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "一个功能只有一套流程、多入口走同一条逻辑",
+    "按业务语义判同义、迁移期以切换代替并存",
+]
+message = "一个功能一套流程防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_single_flow_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_single_flow_guard 钉住 `specs/general/module.adoc`"]
+message = "一个功能一套流程防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
