@@ -2982,6 +2982,9 @@ class TestCheckDataDictionaryGuard(CheckSpecsTestCase):
         "* **新增与调整内容时都须判定（L1）**：**每次**新增或调整内容时都须走一遍；"
         "调整掉的名称须**同步**其定义。\n"
         "* **图书馆等「不在默认引用面内」的落点按其自身规则走（L2）**：图书馆不在默认引用面内。\n"
+        "* **字典数据的载体：外置优先、写死只在后端（L1）**：字典数据**外置优先**"
+        "（第三方/外部接口、数据库、配置文件），写死**只放后端代码**、**前端不得内嵌**一份字典数据。\n"
+        "* **错误码、状态码等码表属于数据字典的一种（L1）**：按作用域归**唯一落点**，使用处**只引码**、不复制码值；**机器码**与面向人的**文案分列**，文案只引键、按资源取。\n"
     )
 
     def _write_valid(self):
@@ -3108,6 +3111,52 @@ class TestCheckDataDictionaryGuard(CheckSpecsTestCase):
         self.write("specs/general/encoding.adoc", "= 编码规范\n\n* **术语统一（L2）**：同名同义。\n")
         cm.check_data_dictionary_guard()
         self.assertIn("encoding.adoc", self.error_texts())
+
+    def test_code_table_clause_removed_reports(self):
+        # 反例⑧：码表归数据字典这一条被整条抽走 → 错误码/状态码又散回各处、前端靠文案判类型
+        self._write_valid()
+        bad = self.TERM.replace(
+            "* **错误码、状态码等码表属于数据字典的一种（L1）**：按作用域归**唯一落点**，"
+            "使用处**只引码**、不复制码值；**机器码**与面向人的**文案分列**，文案只引键、按资源取。\n", "")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("属于数据字典的一种", self.error_texts())
+
+    def test_code_table_no_only_code_anchor_reports(self):
+        # 反例⑨：码表条退化成"码表是字典"口号——丢了"只引码不复制"的可核对判据
+        self._write_valid()
+        bad = self.TERM.replace("使用处**只引码**、不复制码值；", "使用处各自维护；")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("只引码", self.error_texts())
+
+    def test_code_table_no_machine_copy_anchor_reports(self):
+        # 反例：码表条丢了"机器码与人读文案分列"——文案被当分支判据、前端靠文案判类型时防线假绿
+        self._write_valid()
+        bad = self.TERM.replace("**机器码**与面向人的**文案分列**，文案只引键、按资源取。",
+                                "文案随意写。")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("机器码", self.error_texts())
+
+    def test_carrier_clause_removed_reports(self):
+        # 反例⑩：字典数据载体条被整条抽走 → 又退回"字典只能写死在代码里"、前端各自内嵌
+        self._write_valid()
+        bad = self.TERM.replace(
+            "* **字典数据的载体：外置优先、写死只在后端（L1）**：字典数据**外置优先**"
+            "（第三方/外部接口、数据库、配置文件），写死**只放后端代码**、**前端不得内嵌**一份字典数据。\n", "")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("外置优先", self.error_texts())
+
+    def test_carrier_backend_only_anchor_removed_reports(self):
+        # 反例⑪：载体条只剩"外置优先"、丢了"写死只在后端/前端不得内嵌"——用户点名的端侧归属被抽走
+        self._write_valid()
+        bad = self.TERM.replace("写死**只放后端代码**、**前端不得内嵌**一份字典数据。",
+                                "写死在代码里即可。")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("只放后端代码", self.error_texts())
 
 
 # integration：完整合法样例全通过
