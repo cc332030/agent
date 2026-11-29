@@ -1,0 +1,8 @@
+= 本轮记账：配置更新尽量热生效、不能每次等重启（公共规范）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（配置变更以热生效为取向、按载体定性、只能重启生效的须显式声明并纳入受控变更） | 无（沿用 `check_volatile_value_guard` 扩面，不另建第二真源） | 219 → **219** | 用户口径：『配置更新尽量要热生效，不能每次等重启（影响体验与效果）』。既有 `coding-runtime.adoc`「取值的唯一来源」只管「取值放数据、一处定义、两侧都来取」，「易变取值不得写死」管首次落点，「缓存」管副本与有效期，`feedback.adoc` 无人值守任务节只管配置变更审计——**配置值改了以后怎么生效**没有判据。**调研（常设七条）**：① 标准/规范——ISO 10007（变更受控可追溯）、ISO/IEC 25010（易用性与可维护性）；② 权威约定——The Twelve-Factor App「Config」逐字取回『stores config in environment variables… easy to change between deploys without changing any code』；③ 高星实现/平台——Kubernetes ConfigMap 官方逐字取回『Mounted ConfigMaps are updated automatically』『ConfigMaps consumed as environment variables are not updated automatically and require a pod restart』『subPath volume mount will not receive ConfigMap updates』，直接支撑按载体定性；④ 同类形态——Spring Cloud Config refresh scope / actuator refresh 未逐字取回、标未确证、只作方向；⑤ 反例面——改一个开关/阈值反复重启、env 注入当唯一做法；⑥ 专家实践——12factor.net 作者 Adam Wiggins 一手材料；⑦ 本项目先例——跨语言脚本「内容可变不缓存需重读」、缓存跨自然边界按绝对时刻判，都是按数据实际需要定性的同向做法。**改动**：① 判据本体落 `specs/general/coding-runtime.adoc`「取值的唯一来源」新增 L1「配置变更以热生效为取向、不得把重启当默认答案」——按『改了值要不要重启才生效』形态判、按载体定性不按名单判；每次取用现读属可热生效、改值即按读取周期生效；只在启动时读一次/注入后固定的属天然只能重启生效，须在定义处显式写明理由并纳入受控变更与审计；四条判定标准；与唯一真源/缓存有效期/security 边界、存量随动迁移；依据行补本集合取舍声明；② 机械侧沿用 `check_volatile_value_guard`：新增独立锚点清单 `CONFIG_HOT_RELOAD_ANCHORS`（一组，核「取值的唯一来源」节；易变取值原有 `VOLATILE_VALUE_SECTION_ANCHORS` 七组与 min 7 不变）、守卫 TOML 补调度器/README/台账三处登记核点、check_specs.py 头清单补第 142 项、防线函数说明同步；③ 调度器 `AGENTS_COMMON.adoc`「任何代码活动」识别特征、公开面 README、check_effective 台账（新增一条）同步登记；④ 图书馆 `library/sources.adoc` 补逐字依据（12-Factor / Kubernetes ConfigMap）、`library/adoption.adoc` 补取舍与用户实证；派生件由生成器重算；本记账归档。只钉文本与落点——『某处配置实际是不是现读、某次变更是否真可热生效』属运行时事实与语义判断，交人/子 agent 复核。
+|===

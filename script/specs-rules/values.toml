@@ -12,7 +12,7 @@
 # `PATH_VALUE_GUARD_ANCHORS`），脚本按名引用同一份、这里不再各指一处。
 # 本文件不写取值本身（写进来就是第二个来源）。
 
-# ① 判据本体：通用条（识别判据 + 六条 L1 + 三条例外 + 存量边界 + 依据行）。
+# ① 判据本体：通用条（识别判据 + 七条 L1 + 三条例外 + 存量边界 + 依据行）。
 # 核的是这一节自己的正文，不是"这一节在不在"——只核存在性时，把"文档只引一句、不复述取值"
 # 抽走照样全绿。
 [[guards.check_paths_single_source_guard]]
@@ -23,3 +23,19 @@ kind = "section_groups"
 # 这个名字说明它是「另一份数据里的清单」而不是就地展开的组）
 groups_source = "PATH_VALUE_GUARD_ANCHORS"
 message = "『取值的唯一来源』防线被破坏：{file} 该节缺失要点 {missing}——{desc}；该条对应用户口径（取值只许一处、出处可再定义、**以后所有的开发**都按它办），不得删除、不得降级"
+
+
+# ② 需求开发/问题修复碰到配置时的处置判据（沿用本道防线，独立锚点清单，不新开真源）。
+[[guards.check_paths_single_source_guard]]
+file = "specs/general/coding.adoc"
+section = "取值的唯一来源（配置、路径、常量、名单、阈值——任何会被两处用到的取值）"
+kind = "section_groups"
+token_list = "CONFIG_DISPOSITION_ANCHORS"
+message = "配置处置判据被破坏：{file}「取值的唯一来源」缺失要点 {missing}——{desc}；需求开发/问题修复碰到配置时须修有问题的取值、删多余或干扰流程的配置项"
+
+# 清单自身被削时（规范正文一字不动、逐项核对全绿）须报红：删锚点必须与调基线一并发生。
+[[guards.check_paths_single_source_guard]]
+file = "script/specs-rules/_tokens.toml"
+kind = "anchor_count"
+token_list = "CONFIG_DISPOSITION_ANCHORS"
+min = 6
