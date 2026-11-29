@@ -32780,6 +32780,122 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckSingleFlowGuard(CheckSpecsTestCase):
+    """钉住『一个功能只有一套流程、多入口走同一条逻辑』防线（用户提出）。
+
+    Issue 标题：同一个功能只有一套流程走同一条逻辑。夹具取真文件逐字副本，按点改动后跑防线；
+    只钉文本与落点，"某两处算不算同一功能的两条流程"属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    FILES = ("specs/general/module.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py")
+    MODULE, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_single_flow_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.MODULE]
+        idx = t.index("== 一个功能只有一套流程、走同一条逻辑（不限模块内外）")
+        self.write(self.MODULE, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+    def test_one_flow_all_entries_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**一个功能只有一套流程，所有入口走同一条逻辑（L1）**",
+                             "**入口不同可有不同流程（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_business_semantics_judgement_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "按**业务语义**判，不按代码长得像不像",
+                             "按代码相似度判")
+        self.assertTrue(cm.errors)
+
+    def test_no_coexist_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**第二条流程须收敛到第一条，不留并存（L1）**",
+                             "**第二条流程可长期保留（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_migration_switch_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**入口后面的业务逻辑只有一份**",
+                             "**入口后面可各写一份逻辑**")
+        self.assertTrue(cm.errors)
+
+    def test_multi_entry_not_exception_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "入口多样不构成多套流程",
+                             "入口多样即多套流程")
+        self.assertTrue(cm.errors)
+
+    def test_detectability_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**可发现性：第二套流程须能被查出（L1）**",
+                             "**第二套流程靠人记得即可（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_stock_boundary_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**改到哪条就收敛哪条**",
+                             "**全库一次性收敛所有流程**")
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "是本集合的判据化取舍**——通行材料只给",
+                             "是本集合的取向**——通行材料只给")
+        self.assertTrue(cm.errors)
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "判同一功能是不是长出第二套流程",
+                             "判同一功能是不是同一件事")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "一个功能只有一套流程、多入口走同一条逻辑",
+                             "一个功能只由一个模块实现")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_single_flow_guard 钉住 `specs/general/module.adoc`",
+                             "该防线钉住 `specs/general/module.adoc`")
+        self.assertTrue(cm.errors)
+
+
 class TestCheckSelfServeGuard(CheckSpecsTestCase):
     """钉住『卡住时先自证：缺什么自己找、有问题自己排、有疑问自己查』（用户提出）。
 
