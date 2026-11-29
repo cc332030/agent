@@ -1,0 +1,55 @@
+# 『每次任务完成后同步更新文档』防线（**用户提出**）。
+#
+# 用户口径：『每一次任务完成后，都需要更新文档（设计文档、功能全览文档、进度文档及其他文档，
+# 包括但不限于），注释也算哦』。随后指派『@CodeBuddy 调整公共规范』——把这条定为公共规范。
+#
+# 失效形态：收尾清单里没有"文档随这次改动对齐"这一步，于是改了行为不改文档，功能全览停在
+# 上一版、进度停在半途、改了实现没动设计取舍与代码注释——单看代码全对，从文档线读到的是另一套。
+#
+# 判据本体唯一落 specs/general/doc.adoc「每次任务完成后同步更新文档（含设计、功能全览、进度与
+# 注释）」一节。本道只钉判据本体、调度器与公开面登记是否仍在；「某次改动到底有没有影响到某份
+# 文档、注释该不该改、设计取舍要不要动」属运行时事实与语义判断，交人/子 agent 复核。
+# 与其他防线的分工：check_task_completion_guard 钉"走到最后一步 + 逐条核对"(本条把
+# "文档同步"补成那一步的一项)、check_after_change_review_guard 钉"改完即审"(本条是审的核对面
+# 之一)、check_feature_overview_guard 钉功能全览本体(本条只要求行为变了同步它)、
+# check_changelog_timing_guard 钉 changelog 只在主动声明时写(本条明确不含 changelog)——
+# 判据对象不同、均不复制其正文。
+
+[[guards.check_doc_sync_guard]]
+file = "specs/general/doc.adoc"
+section = "每次任务完成后同步更新文档（含设计、功能全览、进度与注释）"
+kind = "section_groups"
+token_list = "DOC_SYNC_SECTION_ANCHORS"
+message = "任务完成后同步更新文档防线：{file}「每次任务完成后同步更新文档」缺失要点 {missing}——{desc}"
+
+[[guards.check_doc_sync_guard]]
+file = "script/specs-rules/doc-sync/tokens.toml"
+kind = "anchor_count"
+token_list = "DOC_SYNC_SECTION_ANCHORS"
+min = 7
+
+[[guards.check_doc_sync_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["注释与文档"]
+tokens = [
+    "，任务完成后同步更新文档**",
+    "注释也算文档",
+    "specs/general/doc.adoc",
+]
+message = "任务完成后同步更新文档防线：调度器 {file} 的「注释与文档」行未登记识别特征 {missing}——收尾时读不到'要核对文档同步'，规则实际失效"
+
+[[guards.check_doc_sync_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "每次任务完成后同步更新文档",
+    "doc.adoc",
+]
+message = "任务完成后同步更新文档防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_doc_sync_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_doc_sync_guard 钉住 `specs/general/doc.adoc`"]
+message = "任务完成后同步更新文档防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
