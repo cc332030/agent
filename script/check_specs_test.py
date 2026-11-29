@@ -20884,6 +20884,9 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
         + "\n".join(t for group in cm._RULES_TOKENS["PATH_VALUE_GUARD_ANCHORS"]
                     for t in group[1])
         + "\n"
+        + "\n".join(t for group in cm._RULES_TOKENS["CONFIG_DISPOSITION_ANCHORS"]
+                    for t in group[1])
+        + "\n"
     )
     # 判据侧自己那份实现（"配置随分发时读取就近优先"核的是**它的接线**，不是被测项目的文件）
     PATHCONFIG = (
@@ -20935,6 +20938,35 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
         self._write_valid()
         cm.check_paths_single_source_guard()
         self.assertEqual([], cm.errors)
+
+    def test_config_disposition_anchor_list_shrunk_reports(self):
+        # 反例：锚点清单自身被削（正文一字不动、逐项核对全绿）——只有配对的
+        # `anchor_count` 能拦住"清单无声变少"，删锚点必须与调 min 一并发生
+        self._write_valid()
+        anchors = [list(g) for g in cm._RULES_TOKENS["CONFIG_DISPOSITION_ANCHORS"]]
+        anchors[0][1] = anchors[0][1][:1]
+        cm._RULES_TOKENS["CONFIG_DISPOSITION_ANCHORS"] = anchors
+        self.addCleanup(cm._RULE_TOKENS_STORAGE.pop, "CONFIG_DISPOSITION_ANCHORS", None)
+        cm.check_paths_single_source_guard()
+        self.assertIn("CONFIG_DISPOSITION_ANCHORS", self.error_texts())
+
+    def test_config_disposition_rule_removed_reports(self):
+        # 反例：需求开发/问题修复时「值有问题就修、项多余或干扰就删」被抽走 →
+        # 碰到配置时又只剩「存量不动」，问题值和多余项都被留下
+        self._write_valid()
+        self.write("specs/general/coding.adoc",
+                   self.CODING.replace("**配置项本身多余或干扰正常流程就删**", ""))
+        cm.check_paths_single_source_guard()
+        self.assertIn("配置项本身多余或干扰正常流程就删", self.error_texts())
+
+    def test_config_disposition_stock_boundary_removed_reports(self):
+        # 反例：抹掉「存量不动不覆盖本次碰到的那一处」的边界 →
+        # 执行者拿存量口径把本次需求/修复碰到的配置排除出去
+        self._write_valid()
+        self.write("specs/general/coding.adoc",
+                   self.CODING.replace("**存量不动不覆盖本条**", ""))
+        cm.check_paths_single_source_guard()
+        self.assertIn("存量不动不覆盖本条", self.error_texts())
 
     def test_prompt_command_literal_reports(self):
         # 反例：口令名退回代码里的字面量 → 口令名、命令位与点名写形在三处各漂一份
@@ -21034,6 +21066,39 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
         self.write("script/pathconfig.py", "def load(repo_root=None):\n    return None\n")
         cm.check_paths_single_source_guard()
         self.assertIn("config_beside_module", self.error_texts())
+
+    def test_config_centralized_anchor_removed_reports(self):
+        # 反例：判据本体里「一个功能/一类配置集中一处定义、按统一形态存取」那条被抽掉——
+        # 夹具的 CODING 由 PATH_VALUE_GUARD_ANCHORS 现场生成，这里单独删掉该锚点句，
+        # 防线须报红（钉住判据还在、没被降级或偷换）
+        self._write_valid()
+        anchor = "**一个功能/一类配置集中到一处定义、按统一形态存取（L1，集中化与标准化）**"
+        self.assertIn(anchor, self.CODING)
+        text = self.CODING.replace(anchor, "**配置按需要存放（L2）**", 1)
+        self.write("specs/general/coding.adoc", text)
+        cm.check_paths_single_source_guard()
+        self.assertTrue(cm.errors)
+
+    def test_config_unified_shape_anchor_removed_reports(self):
+        # 反例：统一形态（键名/结构/类型/默认值/读取入口只有一套）那一句被抽掉
+        self._write_valid()
+        anchor = "不得各存一份、各定一套键名与格式"
+        self.assertIn(anchor, self.CODING)
+        text = self.CODING.replace(anchor, "**可按需各自存放**", 1)
+        self.write("specs/general/coding.adoc", text)
+        cm.check_paths_single_source_guard()
+        self.assertTrue(cm.errors)
+
+    def test_config_centralized_not_physical_file_anchor_removed_reports(self):
+        # 反例：边界「集中化不等于物理单文件、按环境分层仍算一处」被抽掉——
+        # 缺这句会被读成「所有配置必须塞进同一个文件」，与例外①冲突
+        self._write_valid()
+        anchor = "**集中化不等于物理上塞进同一个文件**"
+        self.assertIn(anchor, self.CODING)
+        text = self.CODING.replace(anchor, "**集中化即单文件**", 1)
+        self.write("specs/general/coding.adoc", text)
+        cm.check_paths_single_source_guard()
+        self.assertTrue(cm.errors)
 
     def test_reader_layer_not_distributed_reports(self):
         # 反例：读取层不在分发名单里 → 落点根下只有执行脚本与配置、没有 `pathconfig.py`，
@@ -35159,8 +35224,113 @@ class TestCheckVolatileValueGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
     def test_ledger_registration_removed_reports(self):
+        self._write_all_valid()
+        token = "check_volatile_value_guard 钉住 `specs/general/coding-runtime.adoc`"
+        self.assertIn(token, self.base[self.LEDGER])
+        self.write(self.LEDGER, self.base[self.LEDGER].replace(token, "该防线钉住 `specs/general/coding-runtime.adoc`"))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+
+class TestCheckConfigHotReloadGuard(CheckSpecsTestCase):
+    """钉住『配置变更以热生效为取向』扩面（用户提出）。
+
+    用户口径：配置更新尽量要热生效，不能每次等重启。沿用 check_volatile_value_guard
+    扩面、不另开第二真源；夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，
+    『某次配置变更是否真可热生效』属运行时事实，交人/子 agent 复核。
+    """
+
+    FILES = ("specs/general/coding-runtime.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py")
+    RUNTIME, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_volatile_value_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_hot_reload_bullet_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**配置变更以热生效为取向、不得把重启当默认答案（L1）**",
+                             "**配置变更按既有方式生效（L2）**")
+        self.assertTrue(cm.errors)
+
+    def test_shape_not_name_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**按载体定性、不按名单判**",
+                             "**按技术名单判**")
+        self.assertTrue(cm.errors)
+
+    def test_read_on_use_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**每次取用时现读**",
+                             "**启动时读一次**")
+        self.assertTrue(cm.errors)
+
+    def test_restart_only_declaration_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**天然只能重启生效**",
+                             "**一律热生效**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "改配置值/开关后要不要重启才生效",
+                             "改配置值")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "配置变更以热生效为取向",
+                             "配置取值")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_shrunk_reports(self):
+        # 反例：锚点清单自身被削（正文一字不动、逐项核对全绿）——只有 `anchor_count`
+        # 能拦住清单无声变少；min 取当前项数 6，削到 1 项须报红
+        self._write_all_valid()
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        anchors = [list(g) for g in cm._RULES_TOKENS["CONFIG_HOT_RELOAD_ANCHORS"]]
+        anchors[0][1] = anchors[0][1][:1]
+        cm._RULES_TOKENS["CONFIG_HOT_RELOAD_ANCHORS"] = anchors
+        self.addCleanup(cm._RULE_TOKENS_STORAGE.pop, "CONFIG_HOT_RELOAD_ANCHORS", None)
+        cm.check_volatile_value_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        self.assertIn("CONFIG_HOT_RELOAD_ANCHORS", self.error_texts())
+
+    def test_ledger_registration_removed_reports(self):
         self._run_guard_with(self.LEDGER,
-                             "check_volatile_value_guard 钉住 `specs/general/coding-runtime.adoc`",
+                             "check_volatile_value_guard 钉住 `specs/general/coding-runtime.adoc` 的配置热生效",
                              "该防线钉住 `specs/general/coding-runtime.adoc`")
         self.assertTrue(cm.errors)
 

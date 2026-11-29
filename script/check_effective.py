@@ -623,8 +623,9 @@ MECHANISMS = [
      "specs/general/coding.adoc「取值的唯一来源」+ 本仓库落点 script/specs-config.toml、script/pathconfig.py、script/fetch-specs.py（取值只在一处，两侧都来取）",
      "script/check_specs.py",
      "check_paths_single_source_guard",
-     "check_paths_single_source_guard 钉住**判据本体**（通用层「取值的唯一来源」十二组要点：识别判据与『不限语言、不限取值类别』／它为什么比重复代码更值得单列／取值只有一处定义与判定标准／取值放数据取法进代码／两侧都来取且缺项不退回默认值与『只收敛写的一侧』／文档只引一句不复述／两侧自足时取值仍只有一处／配置随分发时读取就近优先／生效面含**新增·修复·review·重构**／三条例外／存量随动迁移／依据行含取舍归属），并钉住**本仓库落点的四项**（配置在且键齐／两侧常量必须从配置算出、代码里不得留第二份字面量／文档·注释·规则数据·维护方台账**一律不复述**取值——引擎原语 `prose_mentions` 按**段落**判、同段有回指才放行，取值与回指标记从 `_tokens.toml` 的 `PATH_VALUE_*` 清单取而不写取值本身／读取层须就近优先 `config_beside_module()`）；规则数据在 `script/specs-rules/coding/`，取值清单在 `_tokens.toml` 的 `PATH_VALUE_SOURCES`；"
-     "**本条只钉形态仍在**——「这些取值定得对不对」「某处算不算复述」「哪一份配置才算这个仓库的」属语义判断与运行时事实"),
+     "check_paths_single_source_guard 钉住**判据本体**（通用层「取值的唯一来源」十三组要点：识别判据与『不限语言、不限取值类别』／它为什么比重复代码更值得单列／一个功能/一类配置集中一处定义、按统一形态存取与判定标准及边界／取值只有一处定义与判定标准／取值放数据取法进代码／两侧都来取且缺项不退回默认值与『只收敛写的一侧』／文档只引一句不复述／两侧自足时取值仍只有一处／配置随分发时读取就近优先／生效面含**新增·修复·review·重构**／三条例外／存量随动迁移／依据行含取舍归属），并钉住**本仓库落点的四项**（配置在且键齐／两侧常量必须从配置算出、代码里不得留第二份字面量／文档·注释·规则数据·维护方台账**一律不复述**取值——引擎原语 `prose_mentions` 按**段落**判、同段有回指才放行，取值与回指标记从 `_tokens.toml` 的 `PATH_VALUE_*` 清单取而不写取值本身／读取层须就近优先 `config_beside_module()`）；规则数据在 `script/specs-rules/coding/`，取值清单在 `_tokens.toml` 的 `PATH_VALUE_SOURCES`；"
+     "另钉需求开发/问题修复时按配置值与配置项分别处置（独立锚点清单 `CONFIG_DISPOSITION_ANCHORS`；值与项分别判、存量不动不覆盖本次碰到的那一处、删项连读取与文档示例一同删）；"
+     "**本条只钉形态仍在**——「这些取值定得对不对」「某处算不算复述」「哪一份配置才算这个仓库的」「某配置项是否多余或干扰」属语义判断与运行时事实"),
     ("界面的性能（按维度列而不按场景列：规模、交互与绘制、常驻成本、起步、时效、降级；判据取形态不取当前数据量与当前机器）",
      "specs/general/coding.adoc「界面的性能」+ specs/stack/web.adoc「界面的性能（载体）」（只给前端载体、回指唯一真源）+ specs/general/ui.adoc「连续交互与拖动调整的性能」（手势中的每帧代价）+ specs/general/testing.adoc「性能测试」（要不要做性能结论的触发特征）",
      "script/check_specs.py",
@@ -1243,6 +1244,10 @@ MECHANISMS = [
      "check_volatile_value_guard",
      "check_volatile_value_guard 钉住 `specs/general/coding-runtime.adoc`「易变的取值不得写死」七组锚点（节名与覆盖一切产出物、按形态判不按名单判、一律不写死取值只在配置/环境、与取值的唯一来源的边界含首次落点、换环境要不要改产出物的判定问句、三类例外与存量边界、依据与取舍声明）、调度器加载门、公开面 README 与台账登记；『某处取值是否真随环境变、是否真构成写死』属运行时事实与语义判断"),
 
+    ("配置变更以热生效为取向、不得把重启当默认答案（按载体定性、只能重启生效的须显式声明并纳入受控变更）",
+     "specs/general/coding-runtime.adoc", "script/check_specs.py",
+     "check_volatile_value_guard",
+     "check_volatile_value_guard 钉住 `specs/general/coding-runtime.adoc` 的配置热生效 L1（按改了值要不要重启才生效的形态判、按载体定性不按名单判、每次取用现读属可热生效、只在启动时读一次属天然只能重启生效须显式声明理由并纳入受控变更与审计、四条判定标准、与取值唯一来源/缓存有效期/security 的边界、存量随动迁移）、调度器加载门、公开面 README 与台账登记；判据本体在「取值的唯一来源」节、以独立锚点清单 CONFIG_HOT_RELOAD_ANCHORS 核（易变取值原有七组不变），沿用本道不新开第二真源；『某处配置实际是不是现读、某次变更是否真可热生效』属运行时事实与语义判断"),
     ("未捕获错误必须有全局兜底（任何端，脚本错误/资源加载失败/未处理异步拒绝统一接管）",
      "specs/general/feedback.adoc", "script/check_specs.py",
      "check_global_error_guard",
