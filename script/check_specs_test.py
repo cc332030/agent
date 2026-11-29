@@ -32672,6 +32672,114 @@ class TestCheckTaskCompletionGuard(CheckSpecsTestCase):
         self.assertIn("一件事的定义与展开", self._run())
 
 
+class TestCheckDocSyncGuard(CheckSpecsTestCase):
+    """钉住『每次任务完成后同步更新文档』防线（用户提出）。
+
+    用户口径：每一次任务完成后都要更新文档（设计、功能全览、进度及其它，注释也算）。
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，"某次改动到底影不影响某份
+    文档、注释该不该改"属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    FILES = ("specs/general/doc.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py")
+    DOC, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_doc_sync_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.DOC]
+        start = t.index("== 每次任务完成后同步更新文档（含设计、功能全览、进度与注释）")
+        end = t.index("\n== ", start + 1)
+        self.write(self.DOC, t[:start] + t[end + 1:])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_same_commit_and_missing_equals_undone_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "**漏一项与没做同判**",
+                             "**漏一项可收尾后再补**")
+        self.assertTrue(cm.errors)
+
+    def test_four_faces_checklist_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             '**核对面＝下列文档形态，逐个问"本次改动有没有影响到它"（L1）**',
+                             "**核对面按需取用（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_comment_is_doc_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "**注释也算文档、同步时一并核对（L1）**",
+                             "**注释随代码自动更新（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_no_second_source_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "**更新按信息归属落点、不另造第二份（L1）**",
+                             "**更新时按需新建文档（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_changelog_excluded_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "**变更日志不在此列（L1）**",
+                             "**变更日志一并更新（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "是本集合的判据化取舍",
+                             "是标准要求")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "，任务完成后同步更新文档**（要写文档注释",
+                             "**（要写文档注释")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "每次任务完成后同步更新文档",
+                             "文档质量")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_doc_sync_guard 钉住 `specs/general/doc.adoc`",
+                             "该防线钉住 `specs/general/doc.adoc`")
+        self.assertTrue(cm.errors)
+
+
 class TestCheckSelfServeGuard(CheckSpecsTestCase):
     """钉住『卡住时先自证：缺什么自己找、有问题自己排、有疑问自己查』（用户提出）。
 
