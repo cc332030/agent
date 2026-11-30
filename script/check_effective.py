@@ -194,6 +194,8 @@ MECHANISMS = [
      "check_verify_guard", "check_verify_guard 钉住公共「验证总纲」「规范验证」「验证的效力等级」「验证的适用边界」「运行契约」各节、三视角与标准出处、②的判据、'三视角合用一个干净子 agent'、'每次验证换干净上下文'，并核对维护方落点两处口径一致"),
     ("验证须能枚举\"验了什么、怎么算过、依据哪个标准\"（防退化成跑绿脚本、慢慢脱离初衷）", "specs/general/verify.adoc", "script/check_specs.py",
      "check_verify_guard", "check_verify_guard 钉住「验证总纲」节与标准出处（ISO/IEC Directives Part 2 / RFC 2119 / ISO 10007 / ISO/IEC/IEEE 25010 / IEEE 1028 须在）"),
+    ("交付产物验收：对『做完了』独立反查，自证与测试全绿不作签收依据、按最初需求原文反查、用起来实测一次", "specs/general/verify.adoc", "script/check_specs.py",
+     "check_delivery_acceptance_guard", "check_delivery_acceptance_guard 钉住「交付产物验收」六组要点（自证不作依据 / 按原文反查给实现与反证并回指 spec / 用起来实测一次并回指 testing 集成测试 / 与执行侧完成、测试有效性、汇报分工不重复 / 判定标准 / 边界与效力）、字典登记行、台账、调度器入口与公开面四处登记；用户口径（用户（明非）Issue）：测试全绿却下游用不了/做了一半。「某条交付到底算不算被下一个场景用起来」属语义判断，交人/干净子 agent 复核"),
     ("公共内容不得声明机械防线的存在（防线属维护方、随规范分发即宣称与实际不符）", "specs-project-maintainer/spec-lifecycle.adoc", "script/check_specs.py",
      "check_no_mechanism_claims_in_public", "check_no_mechanism_claims_in_public 拦住『当前由某防线钉住』式声明句与裸防线名；该表述是否真在宣称机械防线随规范分发属语义判断"),
     ("公共内容须自足：不得引用引用方看不到的私有落点（一个文件可同时装公共与项目规则）", "AGENTS_COMMON.adoc + specs/", "script/check_specs.py",

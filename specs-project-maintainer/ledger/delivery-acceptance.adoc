@@ -1,0 +1,16 @@
+= 本轮记账：交付产物验收（对"做完了"的独立反查）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（交付产物验收） | 新增 `check_delivery_acceptance_guard` | 222 → **223** | 用户（明非）提出：测试全绿、声称做完，下游换场景却用不了/做了一半，最初需求是完整的。判据落在通用层 `specs/general/verify.adoc`「交付产物验收」，调度器与 README 同步登记；规则数据 `script/specs-rules/verify/guards/check_delivery_acceptance_guard.toml`，台账 `script/check_effective.py` 同步一行。七路调研的逐路取证与取舍见本轮规划文档；六组要点、四处登记、反例与效力边界均以规则数据为准，本行不复述。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/verify.adoc`「交付产物验收（对"做完了"的独立反查）」。
+* **机械抓手**：`check_delivery_acceptance_guard`；规则数据 `script/specs-rules/verify/guards/check_delivery_acceptance_guard.toml`。
+* **与既有条目的边界**：执行侧完成在 `specs/core/execution.adoc`、测试有效性在 `specs/general/testing.adoc`、汇报一致性在 `specs/general/verify.adoc`「验证的适用边界」——本节只回指、不另立第二份。

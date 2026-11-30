@@ -36093,5 +36093,115 @@ class TestCheckUiDisplayDefectsGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckDeliveryAcceptanceGuard(CheckSpecsTestCase):
+    """『交付产物验收』防线：对"做完了"独立反查，不拿自证与测试全绿当依据。
+
+    用户（明非）Issue：测试全绿、AI 说做完，下游用不了。反例取"判据被抽走/登记缺一处"的形态——
+    正文读起来仍成立，但那条判据不再可被反证。
+    """
+
+    SECTION = (
+        "= 验证规范\n\n"
+        "== 交付产物验收（对\"做完了\"的独立反查）\n\n"
+        "交付物能不能签收，与执行者走没走完自己的步骤、测试全不全绿，是**不同的命题**（L1）。"
+        "**自证不作验收依据**：不得凭\"执行者声称完成 + 测试全绿\"判交付通过——那两样都是"
+        "**执行侧的自证**；须有**独立于执行者的验收动作**。\n"
+        "* **按原文反查、不按汇报反查（L1）**：验收须以**发起人最初那份完整需求**为对照面，"
+        "逐条反查交付物，每条给出**实现落点**与**能反证它还在的判据**；判据怎么写回指 "
+        "`specs/general/spec.adoc`。\n"
+        "* **\"用起来\"要实测一次（L1）**：可用性判据须由验收方从**需求场景的入口**跑到"
+        "**可观察结果**实测一次；断言落在**下游使用者可观察的结果**上。覆盖要求回指 "
+        "`specs/general/testing.adoc`「业务流程须由集成测试走通」。\n"
+        "* **分工不重复（L1）**：\"完成＝走到最后一步\"在 `specs/core/execution.adoc`，"
+        "测试有效性在 `specs/general/testing.adoc`，汇报须与事实一致在本文件「验证的适用边界」；"
+        "一处定义、他处引用。\n"
+        "* **判定标准（任一命中即不合规）**：① 无独立反查动作；② 对照面用汇报而非原文；"
+        "③ \"从场景入口到可观察结果\"**未实测**。\n"
+        "* **边界（L1）**：本条**不改变**「验证的适用边界」的分档与按需验证的覆盖面；"
+        "\"算不算被下一个场景用起来\"属**语义判断**，结论按「验证的效力等级」的"
+        "**三态台账**留证。\n"
+    )
+    DICT = (
+        "== 本文件的字典（本文件使用的名称，定义写在这里）\n\n"
+        "**交付产物验收**：定义与逐条判据在本文件「交付产物验收」。\n"
+    )
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        self.write_rules_fixture()
+
+    def _write_valid(self, section: str = None, dictionary: str = None) -> None:
+        self.write("specs/general/verify.adoc",
+                   (self.DICT if dictionary is None else dictionary) + "\n" +
+                   (self.SECTION if section is None else section))
+        self.write("script/check_effective.py",
+                   '("交付产物验收", "specs/general/verify.adoc", "script/check_specs.py",\n'
+                   ' "check_delivery_acceptance_guard", "check_delivery_acceptance_guard 钉住交付产物验收"),\n')
+        self.write("AGENTS_COMMON.adoc",
+                   "* **编译/运行/分步验证**（要验收交付产物、判\"做完没做完\"）"
+                   "→ 交付产物验收。\n* 别的行\n")
+        self.write("README.adoc",
+                   "验证（`verify.adoc`；含**交付产物验收**——按最初需求反查）\n")
+
+    def test_valid_passes(self):
+        self._write_valid()
+        cm.check_delivery_acceptance_guard()
+        self.assertEqual(cm.errors, [])
+
+    def test_self_evidence_ban_removed_reports(self):
+        self._write_valid(self.SECTION.replace("**自证不作验收依据**：不得凭", "验收时要核对：可以凭"))
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("自证不作验收依据", self.error_texts())
+
+    def test_original_requirement_anchor_removed_reports(self):
+        self._write_valid(self.SECTION.replace("**发起人最初那份完整需求**", "相关需求"))
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("最初那份完整需求", self.error_texts())
+
+    def test_real_run_anchor_removed_reports(self):
+        self._write_valid(self.SECTION.replace("**需求场景的入口**", "测试入口"))
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("需求场景的入口", self.error_texts())
+
+    def test_true_source_removed_reports(self):
+        self._write_valid(self.SECTION.replace("回指 \n`specs/general/testing.adoc`", "回指测试规范"))
+        # 若上一句的换行与源码不一致，退一步直接抽掉整条 testing 路径
+        if "specs/general/testing.adoc" in self.SECTION:
+            self._write_valid(self.SECTION.replace("`specs/general/testing.adoc`", "测试规范"))
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("specs/general/testing.adoc", self.error_texts())
+
+    def test_judgement_criteria_removed_reports(self):
+        self._write_valid(self.SECTION.replace(
+            "**判定标准（任一命中即不合规）**：① 无独立反查动作", "**判定标准**：略"))
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("无独立反查动作", self.error_texts())
+
+    def test_dictionary_missing_reports(self):
+        self._write_valid(dictionary="== 本文件的字典\n\n**别的名称**：见别处。\n")
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("本文件的字典", self.error_texts())
+
+    def test_ledger_missing_reports(self):
+        self._write_valid()
+        self.write("script/check_effective.py", "# 什么都没登记\n")
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("check_delivery_acceptance_guard", self.error_texts())
+
+    def test_dispatcher_missing_reports(self):
+        self._write_valid()
+        self.write("AGENTS_COMMON.adoc", "* **编译/运行/分步验证**（要验证）\n")
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_public_surface_missing_reports(self):
+        self._write_valid()
+        self.write("README.adoc", "验证（`verify.adoc`；含验证总纲）\n")
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("README.adoc", self.error_texts())
+
+
 if __name__ == "__main__":
     unittest.main()
