@@ -35309,6 +35309,21 @@ class TestCheckReportDeliveryGuard(CheckSpecsTestCase):
         self._run_without(self.COMMON_PROMPT, "判据是这条评论发出去没有")
         self.assertIn("这条评论发出去没有", self.error_texts())
 
+    def test_platform_comment_timing_removed_reports(self):
+        # 反例⑧：平台层的"先完成→再评论→最后推送"时机条被抽 → 退回到想发几条发几条、想何时推何时推
+        self._run_without(self.CNB, "先完成、再发一条评论、最后才推送分支（L1，本仓库实证失效）")
+        self.assertIn("先完成、再发一条评论、最后才推送分支", self.error_texts())
+
+    def test_platform_push_order_criterion_removed_reports(self):
+        # 反例⑨：三条判定标准里"先推送后评论"那条被抽 → 先推后补结果重新变得无人能挡
+        self._run_without(self.CNB, "`git push` 发生在那条收尾评论之前")
+        self.assertIn("git push", self.error_texts())
+
+    def test_fragment_comment_timing_removed_reports(self):
+        # 反例⑩：公共片段的时机条被抽 → 复制到未知项目执行的那份仍在"先推后评/发两条"的缺口里
+        self._run_without(self.COMMON_PROMPT, "先完成、再发评论、最后推送（L1）")
+        self.assertIn("先完成、再发评论、最后推送", self.error_texts())
+
 
 class TestCheckCleanupGuard(CheckSpecsTestCase):
     """钉住『临时/中间产物与缓存的清理』防线（用户提出：几百 GB 占用要有可靠清理规则）。
