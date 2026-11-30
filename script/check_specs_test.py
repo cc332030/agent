@@ -35726,6 +35726,33 @@ class TestCheckGlobalErrorGuard(CheckSpecsTestCase):
                              "**注册可晚于**它要保护的代码执行")
         self.assertTrue(cm.errors)
 
+    def test_visible_feedback_rule_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**任何问题与接口报错都要有可见反馈，不得静默、也不得一律升级成崩溃界面（L1）**",
+                             "**错误可以静默处理（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_no_crash_for_recoverable_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**任何情况下都不得把可恢复的问题用整页崩溃／蓝屏式界面替代**",
+                             "**可恢复的问题也可以做成整页崩溃界面**")
+        self.assertTrue(cm.errors)
+
+    def test_crash_page_admission_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**崩溃界面仅真不可恢复时准入，且必须带明细报错供排查（L1）**",
+                             "**崩溃界面随时都可以显示（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_crash_page_detail_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.FEEDBACK]
+        self.assertIn("确实无法自行处理且没有出路（即真不可恢复）", t)
+        self.write(self.FEEDBACK, t.replace("确实无法自行处理且没有出路（即真不可恢复）",
+                                            "任意错误", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
     def test_no_recursion_removed_reports(self):
         self._run_guard_with(self.FEEDBACK,
                              "**失败时只记诊断、不递归**",
