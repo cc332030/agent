@@ -4086,7 +4086,7 @@ def _collect_adoc_files(root_dir):
     """
     result = []
     root_dir = os.path.abspath(root_dir)
-    for sub in ("specs", "specs-project-maintainer", "library", "prompts"):
+    for sub in ("specs", "specs-project-maintainer", "library", "prompts", "solutions"):
         for dirpath, _, files in os.walk(os.path.join(root_dir, sub)):
             for f in files:
                 if f.endswith(".adoc"):
@@ -15574,6 +15574,117 @@ def check_prompts_fetch_guard():
     phase_done()
 
 
+def check_solutions_distribution_guard():
+    """『标准设计方案分发防线』：方案的登记、分发接线与"非规范"定位须三处都在。
+
+    用户口径：方案随规范分发、下载脚本要下载这些方案。失效形态：建了 `solutions/` 却忘了
+    登记（`SOLUTIONS.adoc` 没列）、或登记了却没接进取规范脚本（取不到）、或接进脚本却把
+    方案混进 `specs/` 加载链（读成"必须遵守的规范"）。三者互不引用，任一处删掉都不报红，
+    故此处按**可机械判定的形态**逐处核对。
+    """
+    phase("标准设计方案分发防线检查")
+    cfg = _PATHCFG
+    try:
+        index_rel = cfg.value("solutions.index")
+        dir_rel = cfg.value("solutions.dir")
+    except Exception as e:  # noqa: BLE001 - 配置缺项即报错，不静默放行
+        err(f"『标准设计方案分发』读不到 `script/specs-config.toml` 的 `[solutions]` 取值："
+            f"{e}——登记处与目录的取值只此一处", "script/specs-config.toml")
+        phase_done()
+        return
+    index_path = os.path.join(REPO_ROOT, *index_rel.split("/"))
+    if not os.path.isfile(index_path):
+        err(f"缺少标准设计方案登记处 `{index_rel}`——方案无处登记、取规范脚本也解析不到清单",
+            index_rel)
+        phase_done()
+        return
+    index_text = open(index_path, encoding="utf-8").read()
+    # ① 登记处须声明自己是方案、不是规范（定位不可被改写成规范）
+    for token, why in (
+        ("不是规范", "方案不是规范：定位不可被改写成必须遵守的条款"),
+        ("登记即清单", "登记即清单：新增一篇只改登记处一行，脚本据此解析"),
+    ):
+        if token not in index_text:
+            err(f"{index_rel} 缺失『{token}』——{why}", index_rel)
+    # ② 登记处的每条链接须指向真实存在的方案文件
+    doc_re = re.compile(re.escape(dir_rel) + r"/[A-Za-z0-9_.\-/]+\.adoc")
+    targets = sorted(set(doc_re.findall(index_text)))
+    if not targets:
+        err(f"{index_rel} 未登记任何 `{dir_rel}/` 方案——登记即清单失效，取规范脚本取不到方案",
+            index_rel)
+    for rel in targets:
+        if not os.path.isfile(os.path.join(REPO_ROOT, *rel.split("/"))):
+            err(f"{index_rel} 登记的方案 `{rel}` 不存在——悬空链接，取规范时会缺这一份",
+                index_rel)
+    # ③ 取规范脚本须按同一登记解析方案清单，且取值来自配置（不写第二份字面量）
+    fetch = _read_script_src("script/fetch-specs.py") or ""
+    for token, why in (
+        ('_PATHCONFIG.value("solutions.index")', "登记处路径须从配置取、不在脚本里写第二份"),
+        ('_PATHCONFIG.value("solutions.dir")', "方案目录须从配置取、不在脚本里写第二份"),
+        ("SOLUTIONS_DOC_RE.findall", "脚本须按登记处的链接解析方案清单（登记即清单）"),
+        ("report_solutions_missing", "脚本须按清单逐个核方案、缺的报出名字"),
+    ):
+        if token not in fetch:
+            err(f"script/fetch-specs.py 缺失 `{token}`——{why}；"
+                "方案就可能建了却没随规范分发", "script/fetch-specs.py")
+    phase_done()
+
+
+def check_solutions_plan_design_guard():
+    """『系统方案写法元方案防线』：元方案须写明"推荐写法"，而非把推荐写成逐篇强制。
+
+    用户口径：方案是给引用方借鉴的**推荐**（正确的推荐，不随便推荐），不是约束；
+    每个系统要求不同，**由引用方各自判断**该整套采纳还是只取其中一块。故本防线
+    **不逐篇强制**固定节数、字数、补不足条数或取用参考的落点——那等于把推荐写成写死的门槛。
+    机械上只核对**元方案自己**的口径（它是骨架与写法的唯一真源）：
+    ① 元方案存在且被登记分发、十二节骨架定义自洽；
+    ② 元方案写明「按需取用」「各自判断」「推荐而非强制」「不写死门槛」「七路找不足」的口径。
+    逐篇是否写全、判据怎么写，由作者按元方案推荐自行把握，不在本函数里写第二份数字。
+    """
+    phase("系统方案详细设计骨架防线检查")
+    cfg = _PATHCFG
+    try:
+        dir_rel = cfg.value("solutions.dir")
+        index_rel = cfg.value("solutions.index")
+    except Exception as e:  # noqa: BLE001 - 配置缺项即报错，不静默放行
+        err(f"『方案详细设计骨架』读不到 `[solutions]` 取值：{e}", "script/specs-config.toml")
+        phase_done()
+        return
+    sol_dir = os.path.join(REPO_ROOT, *dir_rel.split("/"))
+    method_path = os.path.join(sol_dir, "method.adoc")
+    if not os.path.isfile(method_path):
+        err(f"缺少元方案 `{dir_rel}/method.adoc`——方案骨架与写法的唯一真源缺失",
+            f"{dir_rel}/method.adoc")
+        phase_done()
+        return
+    with open(method_path, encoding="utf-8") as fh:
+        method = fh.read()
+    # ① 元方案须定义骨架十二节（元方案是唯一真源，它自己须自洽写全）
+    for i, cn in enumerate(("一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二")):
+        if f"=== {cn}、" not in method:
+            err(f"{dir_rel}/method.adoc 缺第{i + 1}节（=== {cn}、）——骨架定义不全，"
+                "方案作者无从参照", f"{dir_rel}/method.adoc")
+    # ② 元方案须写明"推荐、各自判断、不写死"三条口径（措辞以元方案为唯一真源）
+    for token, why in (
+        ("按需取用", "读者须知道方案是完整蓝图、可只取一块，而非必须整篇照搬"),
+        ("各自判断", "每个系统要求不同，取用与否由引用方按自身情况判断"),
+        ("推荐", "方案是经过论证的推荐、不是约束——措辞不得读成强制"),
+        ("不写死", "节数/篇幅/图数按系统复杂度定，不设写死的门槛"),
+        ("七路", "七路只作找不足的镜子，不单列调研节"),
+    ):
+        if token not in method:
+            err(f"{dir_rel}/method.adoc 缺『{token}』口径——{why}", f"{dir_rel}/method.adoc")
+    # 元方案须被登记（随规范分发，作者取到本地能读到）
+    index_path = os.path.join(REPO_ROOT, *index_rel.split("/"))
+    if os.path.isfile(index_path):
+        with open(index_path, encoding="utf-8") as fh:
+            idx = fh.read()
+        if f"{dir_rel}/method.adoc" not in idx:
+            err(f"{index_rel} 未登记元方案 `{dir_rel}/method.adoc`——"
+                "取规范时取不到写法母版", index_rel)
+    phase_done()
+
+
 def check_prompts_index_guard():
     """『登记处索引形态防线』：`PROMPTS.adoc` 的公共约定可以只做索引，但**每条边界必须可达**。
 
@@ -17191,6 +17302,8 @@ CHECKS = (
     check_changelog_timing_guard,
     check_rule_instance_separation_guard,
     check_prompt_delivery_surface_guard,
+    check_solutions_distribution_guard,
+    check_solutions_plan_design_guard,
     check_prompts_index_guard,
     check_prompts_fetch_guard,
     check_api_contract_reuse_guard,

@@ -864,5 +864,34 @@ class TestBatchShell(_EntryShellCase):
                          "`.bat` 必须是纯 ASCII（cmd.exe 按系统 ANSI 代码页解析）")
         self.assertNotIn(b"\n", raw.replace(b"\r\n", b""), "`.bat` 必须整份 CRLF")
 
+
+
+class TestWorkersDefault(unittest.TestCase):
+    """并发默认值取当前电脑线程数（逻辑线程、不是物理核心）——回归用例。
+
+    此前配置写死 `workers = 4`，与机器无关；改为 `"auto"` 后由读取层现场取
+    `os.cpu_count()`。钉住两件：auto 跟机器走、写成整数仍按固定值。
+    """
+
+    def setUp(self):
+        sys.path.insert(0, HERE)
+        import pathconfig
+        self.pathconfig = pathconfig
+
+    def tearDown(self):
+        sys.path.remove(HERE)
+
+    def test_auto_uses_logical_cpu_count(self):
+        with open(CONFIG, "rb") as fh:
+            import tomllib
+            self.assertEqual("auto", tomllib.load(fh)["network"]["workers"])
+        cfg = self.pathconfig.load(os.path.dirname(HERE))
+        self.assertEqual(os.cpu_count() or 1, cfg.workers)
+
+    def test_integer_stays_fixed(self):
+        cfg = self.pathconfig.Config(
+            {"network": {"workers": 3}}, CONFIG)
+        self.assertEqual(3, cfg.workers)
+
 if __name__ == "__main__":
     unittest.main()

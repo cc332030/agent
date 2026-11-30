@@ -77,10 +77,21 @@ entry = ["script/fetch-specs.sh", "script/fetch-specs.bat"]
 # 判据侧据此核对"文档引的那一句指向的还是它"）。
 config = "script/specs-config.toml"
 
+
+[solutions]
+# 标准设计方案的**登记处**与目录（方案不是规范、不进加载链，但随规范一起分发）。
+# 与 `[prompts]` 同构：取规范脚本按登记处的链接解析方案清单，一处登记即一处清单——
+# 新增一篇只改登记处那一行，脚本不必动。取值只在本文件定义，脚本经 pathconfig 的
+# `value(dotted)` 读取、判据侧据此核对，文档只引一句回指、不复述。
+index = "SOLUTIONS.adoc"
+dir = "solutions"
+
 [network]
-# 单次请求超时（秒）与并发请求数（并发数取小值，不把对端打满）
+# 单次请求超时（秒）与并发请求数。
+# `workers = "auto"`：默认取当前电脑的逻辑线程数（`os.cpu_count()`，是线程数、不是物理
+# 核心数）；写成具体整数则固定为该值，命令行 `--workers` 仍可覆盖。
 timeout_seconds = 30
-workers = 4
+workers = "auto"
 
 [source-management]
 # 本项目取哪一档**源码管理方法**——两档规则本体都在 `specs/general/coding-source.adoc`「源码管理方法」：

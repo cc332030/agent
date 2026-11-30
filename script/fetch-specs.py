@@ -8,7 +8,9 @@ fetch-specs.py - 把本规范集合（AGENTS_COMMON.adoc + specs/ + 任务提示
   目标项目无需自己拼文件清单、也无需逐条下载。
 
   文件清单**从入口自身解析**（解析 MANIFEST_FILE 的加载调度器里登记的 specs/... 条目），
-  故新增一份规范时**不需要改本脚本**、也不会漏取。取到的副本**落到用户路径下的唯一落点**
+  故新增一份规范时**不需要改本脚本**、也不会漏取。**标准设计方案**（`SOLUTIONS.adoc` 登记的、
+  供新系统借鉴的设计，非规范）同样按登记解析、随规范一起取回——新增一篇只改登记处一行。
+  取到的副本**落到用户路径下的唯一落点**
   （见下「落点」），不在每个项目里各存一份。
 
   **提示词一并取**（用户口径：『我希望一键使用』）：只把规范取到本地、提示词还得回站点
@@ -168,7 +170,7 @@ fetch-specs.py - 把本规范集合（AGENTS_COMMON.adoc + specs/ + 任务提示
     且清理由 `_clean_self_tmp` 按名字白名单做，不经人手；入口脚本一律落**落点根下**、不进 `tmp/`；
   - `--keep` 之外**不做备份**：落点是那份文件自己的位置，被改动过的副本按"以远程为准"覆盖掉
     ——**须留本地改动时用 `--keep`**；
-  - 并发受限（见 `DEFAULT_WORKERS`），不把对端打满；
+  - 并发默认取当前电脑线程数（见 `DEFAULT_WORKERS`，逻辑线程数、不是物理核心数），可用 `--workers` 覆盖；
   - 落盘完成后把落点收紧为**只读**（`_make_read_only`；本脚本为落盘所需的最小写位由
     `_ensure_writable` 临时恢复，之后重新收紧）——落点是只读的参考物，见上「落点」。
   - **"更新自身"会重跑一次**：换上新版脚本后当轮就重启（挂 `--self-updated` 作刹车，
@@ -439,6 +441,8 @@ _PROMPTS_INDEX = None
 # 登记处的正文（本轮取到的那一份）：口令入口的清单从它现算，故与它一起按轮次现取现清。
 _PROMPTS_INDEX_TEXT = ""
 _PROMPTS_TAKEN = set()
+# 方案这一轮取到了哪几份（同提示词的"按本轮结果、不按落点在不在"口径）。
+_SOLUTIONS_TAKEN = set()
 
 # 站点索引页与**提示词的公共片段**：它们**不在取回清单里**（索引页不是规范副本、
 # `prompts/_common.txt` 不是任务提示词），但缺了任何一份，取到的东西都**用不起来**——
@@ -471,6 +475,12 @@ SPECS_REF_RE = re.compile(r"specs/[A-Za-z0-9_./-]+\.adoc")
 # （该文件自己声明"登记表在本文"，行形态是 `link:prompts/<名>.adoc[…`——格式由它维护）。
 PROMPTS_INDEX_RE = re.compile(r"[A-Za-z0-9_.\-/]*PROMPTS\.adoc")
 PROMPT_DOC_RE = re.compile(r"prompts/[A-Za-z0-9_.\-/]+\.adoc")
+# 标准设计方案的**登记处与目录**（取值只在 `script/specs-config.toml` 的 `[solutions]` 段，
+# 经 pathconfig 的 `value(dotted)` 读，本脚本不写第二份字面量）：与提示词同构——
+# 方案不是规范、不进加载链，但随规范一起分发；清单从登记处的链接解析，新增一篇只改登记处。
+SOLUTIONS_INDEX = _PATHCONFIG.value("solutions.index")
+SOLUTIONS_DIR = _PATHCONFIG.value("solutions.dir")
+SOLUTIONS_DOC_RE = re.compile(re.escape(SOLUTIONS_DIR) + r"/[A-Za-z0-9_.\-/]+\.adoc")
 TIMEOUT_SECONDS = _PATHCONFIG.timeout_seconds
 DEFAULT_WORKERS = _PATHCONFIG.workers
 # "待换的新版本在哪"的交接文件后缀（写在**本脚本自己的路径**之后）：见 `hand_off_self`。
@@ -591,7 +601,7 @@ def parse_args(argv=None):
     parser.add_argument("--repo", default=".",
                         help="--install-git-hooks 的目标项目根（默认当前目录）")
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS,
-                        help="并发请求数（默认 4）")
+                        help="并发请求数（默认取当前电脑线程数）")
     # 内部开关（不是给调用方用的参数）：自更新"换上了、自己重启"后由**本脚本自己**挂在
     # 命令行末尾，作为重启链上的刹车——`hand_off_self` 见到它就不再换、不再重启（防无限套娃）。
     # 写法隐去、不进 `--help`：它是实现细节，调用方加它只会跳过自更新这一版（见 `_restart_with`）。
@@ -719,6 +729,23 @@ def manifest_targets(base):
     if index:
         targets.append(index)
     targets += list(specs) + list(prompts)
+    # 标准设计方案：登记处自身即清单（与提示词同一条"登记即清单"口径）。登记处取不到时
+    # 不算失败（来源可能只是本规范集合的镜像、没有方案那一层），与提示词登记处同处置；
+    # 认出了登记处却一份都解析不到时才如实警告，避免"取不到方案"被静默当成"没有方案"。
+    solutions_index_text = ""
+    try:
+        solutions_index_text = fetch_text(base, SOLUTIONS_INDEX)
+    except (OSError, http.client.HTTPException) as e:
+        print(f"说明: {SOLUTIONS_INDEX} 取不到，本轮不取标准设计方案"
+              f"（来源 {base} 可能没有方案那一层）：{e}", file=sys.stderr)
+    solutions = sorted(set(SOLUTIONS_DOC_RE.findall(solutions_index_text)))
+    if solutions_index_text and not solutions:
+        print(f"警告: {SOLUTIONS_INDEX} 里没解析出任何方案"
+              "（登记表写法可能变了，本轮按没取到方案计）", file=sys.stderr)
+    if solutions:
+        targets.append(SOLUTIONS_INDEX)
+        targets += solutions
+    _SOLUTIONS_TAKEN.clear()
     return targets, list(OPTIONAL_FILES)
 
 
@@ -908,6 +935,35 @@ def report_prompts_missing(base):
     if missing:
         print(f"警告: 提示词有 {len(missing)} 份这一轮没取到（{_PROMPTS_INDEX} 里列着它们）："
               f"{'、'.join(missing)}——照着用时会缺这几份", file=sys.stderr, flush=True)
+        return False
+    return True
+
+
+def solutions_missing(base):
+    """登记处列着的方案里**这一轮没取到**的那几份——返回 `(缺的清单, 可否核对)`。
+
+    与提示词同一条口径：判据是这一轮的结果（`_SOLUTIONS_TAKEN`），不是落点里在不在
+    （落点只进不出、跨来源共用）；登记处取不到即无从核对，如实返回 `([], False)`。
+    """
+    try:
+        text = fetch_text(base, SOLUTIONS_INDEX)
+    except (OSError, http.client.HTTPException):
+        return [], False
+    return [rel for rel in sorted(set(SOLUTIONS_DOC_RE.findall(text)))
+            if rel not in _SOLUTIONS_TAKEN], True
+
+
+def report_solutions_missing(base):
+    """把"方案没取全"如实报出来（缺的逐个列出）——与 `report_prompts_missing` 同构。"""
+    missing, checkable = solutions_missing(base)
+    if not checkable:
+        print(f"说明: 核不到方案是否取全——{SOLUTIONS_INDEX} 取不到"
+              "（来源可能没有方案那一层，本轮按没有方案计）", file=sys.stderr)
+        return True
+    if missing:
+        print(f"警告: 标准设计方案有 {len(missing)} 份这一轮没取到"
+              f"（{SOLUTIONS_INDEX} 里列着它们）：{'、'.join(missing)}"
+              "——照着用时会缺这几份", file=sys.stderr, flush=True)
         return False
     return True
 
@@ -2317,6 +2373,7 @@ def main(argv=None):
     # 故到这里它们只属于这一轮（同一进程内跑两轮也不接上一轮的数，见 `manifest_targets`）。
     # 函数首行那句 `global` 是它们唯一的声明处（下面还有一处分派给 `manifest_targets`）。
     _PROMPTS_INDEX, _PROMPTS_INDEX_TEXT, _PROMPTS_TAKEN = None, "", set()
+    _SOLUTIONS_TAKEN.clear()
     try:
         targets, optional = manifest_targets(base)
     except Exception as e:                                  # noqa: BLE001 - 网络与解析都按同一路径报错
@@ -2400,6 +2457,8 @@ def main(argv=None):
     _PROMPTS_TAKEN.update(r[0] for r in results
                           if _PROMPTS_INDEX and r[0].startswith(PROMPT_DIR + "/")
                           and r[1] != "fail")
+    _SOLUTIONS_TAKEN.update(r[0] for r in results
+                            if r[0].startswith(SOLUTIONS_DIR + "/") and r[1] != "fail")
     if not args.list:
         refresh_lagging_followups(base)
         # **配置最后取**（头部「更新的次序」的末格）：它决定落点与口令入口的取值、且启动时
@@ -2478,6 +2537,7 @@ def main(argv=None):
     # 提示词那一半先核一遍（**在失败清单之前**）：少的那几份的本轮明细就混在下面的
     # `[失败]` 行里，结论写在明细前面才读得通（它是"要不要重跑"的那句话）。
     prompts_complete = report_prompts_missing(base)
+    solutions_complete = report_solutions_missing(base)
     if failed:
         for rel, _, why in failed:
             print(f"  [失败] {rel} -- {why}", file=sys.stderr)
@@ -2490,12 +2550,20 @@ def main(argv=None):
         print("提示: 提示词没取全——重试本脚本即可补取（清单以提示词登记处为准）。",
               file=sys.stderr)
         return EXIT_INCOMPLETE
+    if solutions_complete is False:
+        # 没取全的方案已在 `report_solutions_missing` 里按名字报过；这里只给一句结论。
+        print("提示: 标准设计方案没取全——重试本脚本即可补取"
+              f"（清单以 {SOLUTIONS_INDEX} 为准）。", file=sys.stderr)
+        return EXIT_INCOMPLETE
     if not fresh and not updated and not args.keep:
         print("说明: 清单内文件与远程逐字节一致，落点未改动（判据是内容，不是时间）。")
     if updated:
         print("提示: 本地副本**已被远程内容覆盖**（落点是本脚本自己的那份）——"
               "要留本地改动请先备份、或下次加 --keep。")
     print(f"规范已就绪：读取落点下的 {MANIFEST_FILE} 及其引用的 specs/ 规范，并持续遵守。")
+    if _SOLUTIONS_TAKEN:
+        print(f"方案已就绪：{SOLUTIONS_INDEX} 登记的 {len(_SOLUTIONS_TAKEN)} 份"
+              f"标准设计方案在落点下的 {SOLUTIONS_DIR}/（不是规范、按需读取）。")
     if _PROMPTS_INDEX:
         print(f"提示词已就绪：{_PROMPTS_INDEX} 登记的那几份在落点下的 "
               f"{os.path.dirname(COMMON_PROMPT_REL)}/（公共片段 {COMMON_PROMPT_REL} 与它们同处）"

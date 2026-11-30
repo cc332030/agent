@@ -7722,7 +7722,7 @@ class TestCheckLineEndingHookDistributionGuard(CheckSpecsTestCase):
         'config = "script/specs-config.toml"\n\n'
         "[network]\n"
         "timeout_seconds = 30\n"
-        "workers = 4\n\n"
+        "workers = \"auto\"\n\n"
         "[temporary]\n"
         'dir = "tmp"\n'
         'self_update_suffix = ".update"\n'
@@ -20953,7 +20953,7 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
         'config = "script/specs-config.toml"\n\n'
         "[network]\n"
         "timeout_seconds = 30\n"
-        "workers = 4\n\n"
+        "workers = \"auto\"\n\n"
         "[temporary]\n"
         'dir = "tmp"\n'
         'self_update_suffix = ".update"\n'
@@ -21087,7 +21087,7 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
             {"landing": {"home_dir": ".cache"}, "source": {"base_url": "https://example.invalid"},
              "manifest": {"entry": "AGENTS_COMMON.adoc", "optional": []},
              "scripts": {"all": [], "entry": [], "config": "script/specs-config.toml"},
-             "network": {"timeout_seconds": 30, "workers": 4},
+             "network": {"timeout_seconds": 30, "workers": "auto"},
              "temporary": {"dir": "tmp", "self_update_suffix": ".update",
                            "self_handoff_suffix": ".handoff"},
              "source-management": {"mode": "conventional"}},
@@ -36269,6 +36269,63 @@ class TestCheckDeliveryAcceptanceGuard(CheckSpecsTestCase):
         self.write("README.adoc", "验证（`verify.adoc`；含验证总纲）\n")
         cm.check_delivery_acceptance_guard()
         self.assertIn("README.adoc", self.error_texts())
+
+
+class TestCheckSolutionsPlanDesignGuard(CheckSpecsTestCase):
+    """钉住『元方案写出推荐口径、不逐篇写死门槛』的取向。"""
+
+    def setUp(self):
+        super().setUp()
+        self._orig_pathcfg = getattr(cm, "_PATHCFG", None)
+        cm._PATHCFG = cm.pathconfig.Config(
+            {"solutions": {"index": "SOLUTIONS.adoc", "dir": "solutions"}},
+            os.path.join(self.root, "specs-config.toml"))
+
+    def tearDown(self):
+        cm._PATHCFG = self._orig_pathcfg
+        super().tearDown()
+
+    def _write_method(self, body):
+        self.write("solutions/method.adoc", body)
+        self.write("SOLUTIONS.adoc",
+                   "= 登记\n\nlink:solutions/method.adoc[元方案]\n")
+
+    def _valid_method(self):
+        # 元方案只需自洽 + 写明推荐口径，不含任何逐篇门槛
+        return (
+            "= 方案的方案\n\n"
+            "== 取用原则\n\n推荐、按需取用、各自判断、不写死。\n\n"
+            "== 用七路找不足\n\n"
+            + "".join(f"=== {cn}、x\n\n" for cn in
+                      ("一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"))
+        )
+
+    def test_valid_passes(self):
+        self._write_method(self._valid_method())
+        cm.check_solutions_plan_design_guard()
+        self.assertEqual(cm.errors, [])
+
+    def test_method_without_take_principle_reports(self):
+        # 去掉取用原则节 → 元方案没写明按需取用，读者会把方案读成必须照搬
+        body = "= 方案的方案\n\n" + "".join(
+            f"=== {cn}、x\n\n" for cn in
+            ("一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"))
+        self._write_method(body)
+        cm.check_solutions_plan_design_guard()
+        self.assertIn("按需取用", self.error_texts())
+
+    def test_method_missing_skeleton_section_reports(self):
+        body = self._valid_method().replace("=== 十二、x\n\n", "")
+        self._write_method(body)
+        cm.check_solutions_plan_design_guard()
+        self.assertIn("十二", self.error_texts())
+
+    def test_plan_without_skeleton_is_not_forced(self):
+        # 逐篇方案可以很薄、可以不写取用参考——推荐口径不逐篇强制
+        self._write_method(self._valid_method())
+        self.write("solutions/demo.adoc", "= 某系统\n\n只写一段推荐。\n")
+        cm.check_solutions_plan_design_guard()
+        self.assertEqual(cm.errors, [])
 
 
 if __name__ == "__main__":

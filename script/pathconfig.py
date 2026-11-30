@@ -153,8 +153,16 @@ class Config:
 
     @property
     def workers(self):
-        """并发请求数。"""
-        return int(self._get("network", "workers"))
+        """并发请求数。
+
+        `"auto"` 取当前电脑的逻辑线程数（`os.cpu_count()`，是线程数、不是物理核心数）——
+        与家目录一样属运行期现场值，不写死在配置里；取不到时退到 1。
+        写成整数则固定为该值。
+        """
+        value = self._get("network", "workers")
+        if value == "auto":
+            return os.cpu_count() or 1
+        return int(value)
 
     @property
     def tmp_dir(self):
