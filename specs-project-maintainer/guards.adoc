@@ -118,6 +118,8 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_changelog_timing_guard` | `script/specs-rules/agents/guards/check_changelog_timing_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_rule_instance_separation_guard` | `script/specs-rules/agents/guards/check_rule_instance_separation_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_prompt_delivery_surface_guard` | `script/specs-rules/prompts/guards/check_prompt_delivery_surface_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_solutions_distribution_guard` | `script/specs-rules/check_solutions_distribution_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_solutions_plan_design_guard` | `script/specs-rules/check_solutions_plan_design_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_prompts_index_guard` | `script/specs-rules/check_prompts_index_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_prompts_fetch_guard` | `script/specs-rules/prompts/guards/check_prompts_fetch_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_api_contract_reuse_guard` | `script/specs-rules/coding/guards/check_api_contract_reuse_guard.adoc`

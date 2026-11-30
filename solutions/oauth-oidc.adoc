@@ -1,0 +1,114 @@
+= OAuth 与 OIDC（标准设计方案）
+
+== 定位与边界
+OAuth 2.0 解决「委托授权」——让第三方在不拿到用户口令的前提下访问受保护资源；OIDC 在其上叠加身份层，回答「用户是谁」。
+作为独立系统时它是授权服务器；作为子系统时它是客户端集成——两种形态都按标准流程走，不自造协议。
+
+== 系统构成（分哪些块）
+
+[mermaid]
+----
+graph LR
+  Client[客户端<br/>公开/机密] --> AS[授权服务器<br/>授权码+PKCE]
+  AS --> CODE[(授权码<br/>一次性)]
+  AS --> TOKEN[令牌签发<br/>access+ID token]
+  TOKEN --> JWKS[(公钥集<br/>kid轮换)]
+  RS[资源服务器] --> VERIFY[令牌校验<br/>签/过期/iss/aud/scope]
+  JWKS --> VERIFY
+  CODE -.state防CSRF.-> Client
+----
+* 授权服务器（`AS`）：授权码 + PKCE、令牌签发，唯一真源、有状态。
+* 授权码存储（`CODE`）：一次性、短时、防重放。
+* 资源服务器校验层（`RS`/`VERIFY`）：每次校验签名、过期、issuer、audience、scope；无状态，公钥来自 JWKS。
+* 公钥集（`JWKS`）：kid 选择支持轮换，验证时多把公钥并存。
+* 外部依赖：客户端（`Client`）按类型选 PKCE；不复用隐式流程。
+
+== 关键流程（分哪些步骤）
+
+=== 主路径：授权码 + PKCE 换取令牌
+
+[mermaid]
+----
+sequenceDiagram
+  participant U as 用户
+  participant C as 客户端
+  participant AS as 授权服务器
+  participant RS as 资源服务器
+  C->>AS: 授权请求(code_challenge + state)
+  AS-->>U: 登录与同意
+  U-->>AS: 授权
+  AS-->>C: 授权码(一次性) + state
+  C->>AS: 用 code + code_verifier 换令牌
+  AS-->>C: access token + ID token
+  C->>RS: 带 access token 调 API
+  RS->>RS: 验签/过期/iss/aud/scope
+----
+
+=== 失败路径：重放与密钥轮换
+
+[mermaid]
+----
+sequenceDiagram
+  participant AS as 授权服务器
+  participant C as 客户端
+  participant RS as 资源服务器
+  C->>AS: 重放授权码/改redirect_uri
+  AS-->>C: 拒绝(码一次性+URI精确匹配)
+  C->>RS: 错audience的token
+  RS-->>C: 拒绝(受众不符)
+  Note over RS: 轮换瞬间按kid选新公钥并存
+  RS->>RS: 刷新失败→重新授权不静默重试
+----
+
+== 数据模型与真源
+
+* 授权码：一次性、短时、绑定 redirect_uri 与 PKCE challenge，唯一写入方＝授权服务器。
+* 令牌：access token（访问资源）、ID token（仅身份认证，nonce 防重放）；audience 与 scope 是校验必检项。
+* 公钥集：kid 索引、支持新旧并存；轮换期两把公钥同时有效。
+* 状态派生关系：授权码 → 令牌 → 校验结果；ID token 与 access token 各司其职，不混用。
+
+== 核心职责与不做什么
+* 职责：授权码与 PKCE、令牌签发与校验、scope 与 audience、刷新与撤销、发现与密钥轮换。
+* 不做：不用隐式流程、不在 URL 或日志里带 token、不把 access token 当身份认证凭据。
+* 状态持有：授权码、令牌、撤销状态由授权服务器持有；客户端只保存必要的 token 引用。
+
+== 关键决策与取舍
+
+* **授权码加 PKCE 为默认**：隐式流程把 token 暴露在重定向 URL 与历史记录中。 **边界**：公开客户端一律 authorization_code 加 PKCE；state 防 CSRF 必带。 **放弃方案**：用 implicit 或省略 state。
+* **校验 token 的 audience 与 scope**：验签通过但受众不对的 token 仍可被越权使用。 **边界**：每次校验签名、过期、issuer、audience 与所需 scope；失败即拒绝。 **放弃方案**：只验签名与过期。
+* **按 RFC 9700 收紧**：RFC 6819 已被 9700 取代；旧最佳实践含已过时的建议。 **边界**：引用现行 RFC 9700；禁止令牌泄漏、PKCE 必用、重定向 URI 精确匹配。 **放弃方案**：照旧 RFC 6819 写安全基线。
+* **OIDC 身份与 OAuth 授权分开**：access token 用于访问资源，ID token 用于身份认证，混用会误判身份。 **边界**：ID token 只用于登录态确立，调用 API 用 access token；nonce 防重放。 **放弃方案**：把 access token 解析出的 sub 当已认证身份。
+
+* **补「登出后旧 access token 仍可用到过期、无法止损」之不足**：令牌撤销须即时生效。 **边界**：短时令牌配合撤销列表或 introspection，资源服务器校验时检查撤销状态。 **放弃方案**：只靠令牌自然过期、没有撤销通道。
+
+== 与其他系统的边界
+与 `authentication`：OIDC 是认证的一种实现路径；与 `authorization`：scope 映射到本地权限，不直接当角色。
+与 `secrets`：客户端密钥与令牌按密钥方案存储与轮换。
+
+== 失败与兜底
+* 授权失败：按错误类别给可操作提示，不把 details 当诊断依据。
+* 令牌过期：走刷新流程；刷新失败回到重新授权，不静默重试。
+* 密钥轮换：支持多把公钥并存（kid 选择），避免轮换瞬间验签失败。
+
+== 适用范围与已知限制
+适用于需要第三方登录或对外提供 API 的系统；内部单体可只做本地认证，不必引入 OAuth。
+
+**取用参考**（供引用方按各自项目判断，非硬门槛）：内部单体只做本地认证即可，不必引入 OAuth/OIDC；只有第三方登录或对外提供 API 才整套按本方案。
+
+== 验证面
+* 可核对取值：授权码加 PKCE 加 state；token 校验覆盖 audience 与 scope；引用 RFC 9700。
+* 检查方式：重放授权码、改 redirect_uri、用错 audience 的 token，均须拒绝。
+
+== 落地路线（分阶段建成）
+
+从零到可用的设计阶段（非施工排期），每阶段带可验证的完成标志：
+
+. 阶段1：最小可用面：授权码 + PKCE + state + 令牌签发，公开客户端走默认流程；完成标志＝重放授权码被拒、state 防 CSRF。
+. 阶段2：关键健壮性：令牌校验覆盖 iss/aud/scope、重定向 URI 精确匹配、kid 密钥轮换并存、刷新失败回重新授权；完成标志＝错 audience 令牌被拒。
+. 阶段3：可运维与演进：scope 到权限映射、撤销、发现与元数据、按 RFC 9700 收紧基线；完成标志＝引用现行 RFC 9700、token 不进 URL/日志。
+
+
+== 依据（名称/编号，正文按需核）
+RFC 6749（OAuth 2.0）、RFC 9700（OAuth 2.0 安全最佳实践）、OIDC Core
+
+参考实现（取长补短，非照抄）：RFC 6749/9700（依据正文见来源库主题 sources）、ai-hub/第三方账号。
