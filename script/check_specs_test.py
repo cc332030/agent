@@ -27850,6 +27850,42 @@ class TestCheckStagedDeliveryGuard(CheckSpecsTestCase):
         self.assertIn("阶段成果的取值", self.error_texts())
 
 
+
+    def test_windows_clause_name_replaced_reports(self):
+        # 反例（条名被换掉）：把"Windows 上本地人工场景一律不自动提交"整条名换掉——
+        # 判据本体与两个 guard 的锚点都指向条名，条名被换即整条防线失去抓手
+        self._mutate_git("**Windows 上本地人工场景一律不自动提交（L1）**",
+                         "**交付照常进行（L1）**")
+        self._run()
+        self.assertIn("Windows 上本地人工场景一律不自动提交", self.error_texts())
+
+    def test_windows_runtime_value_removed_reports(self):
+        # 反例（取值被抽走）：删掉"按本机实际运行环境判、不按仓库路径或口述目录猜"——
+        # 又退回按路径/口述猜环境（本仓库实证的误判形态）
+        self._mutate_git("**按本机实际运行环境判、不按仓库路径或口述目录猜**",
+                         "**按仓库路径判断**")
+        self._run()
+        self.assertIn("不按仓库路径或口述目录猜", self.error_texts())
+
+    def test_windows_cover_automation_removed_reports(self):
+        # 反例：删掉"覆盖自动化那一端"——平台唤起的一次性工作空间落在 Windows 上时
+        # 又被读成"自动化场景必须提交"，绕过本条自动提交
+        self._mutate_git("**平台唤起的一次性工作空间若落在 Windows 上，同样不自动提交**",
+                         "**平台唤起的一次性工作空间按自动化场景处理**")
+        self._run()
+        self.assertIn("平台唤起的一次性工作空间若落在 Windows 上，同样不自动提交", self.error_texts())
+
+    def test_common_windows_clause_removed_reports(self):
+        # 反例（片段被删）：`delivery` 片段里的 Windows 条被整条摘掉——
+        # 片段会被未知项目复制执行，漏了则复制出去的那份没有这条边界
+        self._write_valid()
+        text = self._text_of(self.COMMON)
+        line = [l for l in text.splitlines() if "Windows 上本地人工场景一律不自动提交（L1）" in l]
+        self.assertEqual(1, len(line))
+        self.write(self.COMMON, text.replace(line[0] + "\n", "", 1))
+        self._run()
+        self.assertTrue(cm.errors)
+
     def test_common_prompt_fragment_removed_reports(self):
         # 反例：`delivery` 片段里的这条边界被删 -> 提示词侧只剩收尾一处交付口径，
         # 执行者会把"没做完不交付"读成任务中途也不必交付
@@ -31679,6 +31715,23 @@ class TestCheckGuessConfirmGuard(CheckSpecsTestCase):
         self._run_guard_with(
             self.COMMON, "**降级不成立、做不到须停下问（L1）**", "**旧条（L1）**")
         self.assertIn("降级不成立、做不到须停下问", self.error_texts())
+
+
+    def test_git_windows_clause_removed_reports(self):
+        # 反例：git.adoc 的「Windows 上本地人工场景一律不自动提交」整条被摘——
+        # 交付链侧读不到"按本机运行环境取值、取严不是授权"，按路径/口述猜与绕过又成默认
+        self._run_guard_with(
+            self.GIT, "* **Windows 上本地人工场景一律不自动提交（L1）**", "* **旧条（L1）**")
+        self.assertIn("Windows 上本地人工场景一律不自动提交", self.error_texts())
+
+    def test_common_windows_not_authorization_removed_reports(self):
+        # 反例：片段里的"取严只解决环境归属、不是提交授权"被摘——
+        # 复制到未知项目的那份会拿"判不出按自动化取严"当提交授权（本仓库实证读法）
+        self._run_guard_with(
+            self.COMMON,
+            "**\"判不出按自动化取严\"只解决环境归属、不是提交授权**",
+            "**判不出按自动化取严**")
+        self.assertIn("只解决环境归属、不是提交授权", self.error_texts())
 
 
 
