@@ -15,6 +15,11 @@
 * 版本与状态：IEEE Std 1028-2008（由 IEEE Std 1028-1997 修订）。**状态信息（静态可查、官方摘要素材来源）**：该标准摘要页标注为 Inactive-Reserved（非现行保留），并已由 **ISO/IEC/IEEE 1028:2025** 取代——引用时须知道它已不是现行版本（`specs/general/source.adoc`「引用现行版本」）。本集合引用时**只写标准名/编号**，用途为**评审这一手段的依据**，不涉版本条款比对。
 * 使用位置：`specs/general/review.adoc`、`specs/general/verify.adoc`「验证总纲」「规范验证」、`specs/general/collab.adoc`（作为"须另起独立上下文复核"的依据）。
 
+== 「按风险/影响面取评审与验证深度」（IEEE 1028 / ISO 10007 / ISO/IEC/IEEE 12207；方向支撑）
+
+* **材料与用途**：支撑 `specs/general/verify-tier.adoc`「验证力度分档」与 `specs/general/planning.adoc`「调研的力度分档」——两者都取『**同一件事按改动性质/风险取力度，不一律顶格**』这一方向。 IEEE 1028（软件评审，见本文件「IEEE 1028」节）给『评审严格程度按对象风险分级』的方向，ISO 10007（配置管理，变更验证深度按影响面取）与 ISO/IEC/IEEE 12207（先调查可用方案再实现、验证按被验对象选取）同向。**取样状态**：IEEE 1028 题名/版本见对应节（官方题名页已取回）；此处只按其**通行方向**引用，**未逐字取回**关于『分级』的具体条款字句，故**不引其字句**（`specs/general/source.adoc`「只写标准名/编号、不附链接」）。
+* **须注意的语义差异（同义性，L1）**：上述材料只给『**按风险取深度**』的方向，**未**规定档位如何切分（几档、每档做什么）、也**未**把『调研』拆成『范围/力度』两面或规定『免档不得自称已调研』——三档定义、复用 verify-tier 的 A/B/C 口径、范围不回问而力度自判等均为**本集合的判据化取舍**（见 `library/adoption.adoc` 对应条）。**不得**把本条读成『标准规定调研分三档』。
+
 == IEEE 1016（软件设计描述）
 
 * 正式题名（官方**标准页**已取回）：IEEE Standard for Information Technology--Systems Design--Software Design Descriptions。

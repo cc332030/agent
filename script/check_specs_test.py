@@ -8170,7 +8170,11 @@ class TestCheckDevFlowGuard(CheckSpecsTestCase):
                    "** **依据**：ISO 10007。\n"
                    "** **『调研』的触发（L1）**：用户提出**「调研」**即命中本条——"
                    "**自己按上述七条逐路找全**，**不得**把范围**回问用户**、**不得**以任何理由**裁剪**；"
-                   "判定标准：只查现成的两条、**回问用户**、说不出七路各查了什么。\n\n"
+                   "判定标准：只查现成的两条、**回问用户**、说不出七路各查了什么。\n"
+                   "** **调研的力度分档（L2）：范围不回问，力度按改动性质定**：**范围不回问**、"
+                   "**力度按改动性质定**——**全档**、**简档**、**免档**三档，档位口径复用 verify-tier 的 A/B/C、"
+                   "**判不准取更严一档**，**免档不得自称**「已调研」；"
+                   "判定标准：把分档当成范围可回问、全档按简档办、免档却称已调研。\n\n"
                    "=== 要改的那一处是否已实际读过（改动面按处读）\n\n"
                    "* **改动面按处读（L1）**：**动手改文件时，先读该文件里要改的那一处**——核对对象是"
                    "**要改的那一处现状**（与本次改动无关的部分**不必读**）。**判定标准（任一命中即不合规）**："
@@ -8243,7 +8247,8 @@ class TestCheckDevFlowGuard(CheckSpecsTestCase):
                    "——现成口径①业界标准/权威约定②业界规范与权威风格指南③高星开源仓库的既有实现"
                    "④对比竞品/同类产品怎么做⑤反例与失效形态⑥领域专家的公开实践与工程博客"
                    "⑦本项目既有条目与先例**七条都要查**（常设检索面），"
-                   "**用户提出「调研」即按这七路自己逐路找全、不回问范围、不裁剪**。\n"
+                   "**用户提出「调研」即按这七路自己逐路找全、不回问范围、不裁剪**；"
+                   "**力度按改动性质分档（全/简/免）、见 `specs/general/planning.adoc`「调研的力度分档」**。\n"
                    "  - **基线清单还要核\"够不够用\"（L2）**：**review 既有用例**、"
                    "**无关的存量缺口**如实记录。\n"
                    "  - **没有校验手段、环境跑不起来，都不是不动手的理由**\n"
@@ -8567,6 +8572,42 @@ class TestCheckDevFlowGuard(CheckSpecsTestCase):
         cf = os.path.join(self.root, "prompts", "_common.txt")
         text = open(cf, encoding="utf-8").read().replace(
             "**用户提出「调研」即按这七路自己逐路找全、不回问范围、不裁剪**", "")
+        open(cf, "w", encoding="utf-8").write(text)
+        cm.check_dev_flow_guard()
+        self.assertIn("_common.txt", self.error_texts())
+
+    def test_survey_granularity_removed_from_body_reports(self):
+        # 反例：本体里「调研的力度分档」整条被抽走——只剩 L1 触发（范围不回问），
+        # 力度重新变成"要么每次全档、要么临场裁剪"，本轮要解的正是这一问
+        self._write_valid()
+        pl = os.path.join(self.root, "specs", "general", "planning.adoc")
+        text = open(pl, encoding="utf-8").read()
+        start = text.index("** **调研的力度分档（L2）")
+        end = text.index("\n\n", start)
+        open(pl, "w", encoding="utf-8").write(text[:start] + text[end+2:])
+        cm.check_dev_flow_guard()
+        self.assertIn("调研的力度分档", self.error_texts())
+
+    def test_survey_granularity_tiers_removed_from_body_reports(self):
+        # 反例：分档条在、但三档取值被抽（只剩"力度按改动性质定"一句口号，无抓手）
+        self._write_valid()
+        pl = os.path.join(self.root, "specs", "general", "planning.adoc")
+        text = open(pl, encoding="utf-8").read()
+        for tier in ("**全档**、**简档**、**免档**", "**判不准取更严一档**", "**免档不得自称**"):
+            assert tier in text
+            text = text.replace(tier, "")
+        open(pl, "w", encoding="utf-8").write(text)
+        cm.check_dev_flow_guard()
+        # 断言抽掉的**锚点本身**（不是同时出现在别处的词，否则恒绿）
+        self.assertIn("判不准取更严一档", self.error_texts())
+
+    def test_survey_granularity_backref_removed_from_prompt_fragment_reports(self):
+        # 反例：公共片段里"力度按改动性质分档"的回指被抽——
+        # 提示词复制到未知项目后，那份只带 L1 触发、不带分档落点
+        self._write_valid()
+        cf = os.path.join(self.root, "prompts", "_common.txt")
+        text = open(cf, encoding="utf-8").read().replace(
+            "**力度按改动性质分档（全/简/免）、见 `specs/general/planning.adoc`「调研的力度分档」**", "")
         open(cf, "w", encoding="utf-8").write(text)
         cm.check_dev_flow_guard()
         self.assertIn("_common.txt", self.error_texts())
