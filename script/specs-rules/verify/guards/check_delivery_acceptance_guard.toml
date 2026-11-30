@@ -1,0 +1,120 @@
+# 『交付产物验收』防线：对"做完了"的独立反查。
+# 失效形态（用户（明非）Issue）：执行者声称完成 + 测试按公共规范写了且全绿，但下游换一个场景
+# 才发现"用不了/做了一半"——验收环节缺一个面向**下游可用性**的独立视角。
+# 锚点取正向形态要求与判定标准、边界，钉的是"判据本体在不在"，不钉轴名。
+[[guards.check_delivery_acceptance_guard]]
+file = "specs/general/verify.adoc"
+section = "交付产物验收（对\"做完了\"的独立反查）"
+groups = [
+    [
+        "自证不作验收依据",
+        [
+            "自证不作验收依据",
+            "不同的命题",
+            "执行侧的自证",
+            "独立于执行者的验收动作",
+        ],
+        "独立性（L1）：须点明'完成汇报 + 测试全绿'是执行侧自证、与交付可签收是不同命题，并要求独立验收动作——缺则「测试全绿即签收」重新成立，正是本条要拦的失效",
+    ],
+    [
+        "按原文反查、不按汇报反查",
+        [
+            "按原文反查、不按汇报反查",
+            "最初那份完整需求",
+            "实现落点",
+            "能反证它还在的判据",
+            "specs/general/spec.adoc",
+        ],
+        "可追溯（L1）：对照面须是最初需求原文、逐条给实现落点与反证判据，并回指 spec 的真源——缺则对照面退成汇报/用例清单、或本条长成第二份验收标准来源",
+    ],
+    [
+        "用起来要实测一次",
+        [
+            "用起来",
+            "需求场景的入口",
+            "可观察结果",
+            "specs/general/testing.adoc",
+            "业务流程须由集成测试走通",
+        ],
+        "可用性（L1）：须从场景入口跑到可观察结果实测一次、断言落在下游可观察结果，且回指集成测试的 true source——缺则'单测绿'重新推出'下游能用'，正是 Issue 的失效",
+    ],
+    [
+        "分工不重复",
+        [
+            "分工不重复",
+            "specs/core/execution.adoc",
+            "specs/general/testing.adoc",
+            "本文件「验证的适用边界」",
+        ],
+        "不另立第二真源（L1）：须把执行侧完成、测试有效性、汇报三个相邻面回指各自真源——缺则本条越界改写那些条，同一事项长出两处真源",
+    ],
+    [
+        "判定标准",
+        [
+            "判定标准（任一命中即不合规）",
+            "无独立反查动作",
+            "未实测",
+        ],
+        "可判定：须给逐条可核对的判定标准——缺则本条自身压成口号，读者凭感觉判'算不算独立验收'",
+    ],
+    [
+        "边界与效力",
+        [
+            "边界（L1）",
+            "不改变",
+            "验证的适用边界",
+            "语义判断",
+            "三态台账",
+        ],
+        "边界（L1）：须写明不改变 A/B/C 分档与按需验证、'算不算用起来'属语义判断交干净复核按三态台账留证——缺则机械抓手被当成可判语义、或与既有分档冲突",
+    ],
+]
+kind = "section_groups"
+message = "交付产物验收防线被破坏：specs/general/verify.adoc「交付产物验收」缺失要点 {missing}——{desc}；该条要求对'做完了'有独立反查视角，不得删、不得降级为口号"
+
+# 新引入的名称须按数据字典入本文件字典（核对面收在字典节内，防正文兜住字典缺登记）。
+[[guards.check_delivery_acceptance_guard]]
+file = "specs/general/verify.adoc"
+section = "本文件的字典（本文件使用的名称，定义写在这里）"
+groups = [
+    [
+        "名称已入字典",
+        [
+            "**交付产物验收**",
+        ],
+        "缺登记则新名称没有唯一检索落点（数据字典「新增与调整内容时都须判定」），正文与字典各自漂移",
+    ],
+]
+kind = "section_groups"
+
+# 台账登记（check_effective.py）：点了名的防线须在台账里看得到。
+[[guards.check_delivery_acceptance_guard]]
+file = "script/check_effective.py"
+anchor = ["check_delivery_acceptance_guard", "交付产物验收"]
+tokens = [
+    "check_delivery_acceptance_guard",
+    "交付产物验收",
+]
+kind = "line_tokens"
+message = "交付产物验收防线未登记：{file} 里凡提到 `check_delivery_acceptance_guard` 的行都须同时写明『交付产物验收』（缺 {missing}）——台账不登记即这条判据在「定义了但没人跑」的清单里看不见"
+
+# 调度器登记：要验收交付物时须能被加载。
+[[guards.check_delivery_acceptance_guard]]
+file = "AGENTS_COMMON.adoc"
+anchor = ["编译/运行/分步验证", "交付产物验收"]
+tokens = [
+    "交付产物验收",
+    "验收交付产物",
+]
+kind = "line_tokens"
+message = "交付产物验收未进调度器：AGENTS_COMMON.adoc 里提到「编译/运行/分步验证」的那一行须同时写明『交付产物验收/验收交付产物』（缺 {missing}）——判据写全了，加载调度器上找不到入口，要验收时也不会被想起来"
+
+# 公开面登记：引用方唯一看得见的目录说明。
+[[guards.check_delivery_acceptance_guard]]
+file = "README.adoc"
+anchor = ["verify.adoc", "交付产物验收"]
+tokens = [
+    "交付产物验收",
+]
+kind = "line_tokens"
+message = "交付产物验收未进公开面：README.adoc 里提到 `verify.adoc` 的那一行须同时写明『交付产物验收』（缺 {missing}）——公开面漏登记即这份判据只在本仓库里成立"

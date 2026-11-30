@@ -228,6 +228,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_tmp_layout_guard` | `script/specs-rules/execution/guards/check_tmp_layout_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_handoff_durability_guard` | `script/specs-rules/execution/guards/check_handoff_durability_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_task_completion_guard` | `script/specs-rules/execution/guards/check_task_completion_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_delivery_acceptance_guard` | `script/specs-rules/verify/guards/check_delivery_acceptance_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_doc_sync_guard` | `script/specs-rules/doc-sync/guards/check_doc_sync_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_single_flow_guard` | `script/specs-rules/single-flow/guards/check_single_flow_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_self_serve_guard` | `script/specs-rules/check_self_serve_guard.adoc`
