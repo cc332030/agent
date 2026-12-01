@@ -14,3 +14,25 @@ ignore = [
 scope_after = "== 分类与懒加载（加载调度器）"
 scope_until = "== 技术栈扩展约定"
 message = "调度器加载项与 `{ref}` 正文逐字重合 {overlap} 字：`{frag}`（AGENTS_COMMON.adoc:{line}）——调度器只写『哪个文件 + 何时加载』，条目的取值/判据一律写在该文件里；抄进调度器就是第二份会各自漂移的正文、还把常驻层撑大（判据见 specs/general/terminology.adoc「反膨胀」与 specs/general/doc-design.adoc「信息归属」）"
+
+# 『tmp/ 的公共底线须能在调度器命中』：四条底线判据本体在通用层 `common-dir.adoc`，
+# 但调度器那一行若只写"长期驻留材料落点"，只处理 tmp/ 的读者不命中加载条件、读不到那四条
+# （用户点名：规范写在 keep 下、不一定能读到）。故把触发特征与 tmp 侧一并登记——
+# 只核触发特征行仍在，判据本体归被引文件、不在这里复述；"某次是否真加载了"属运行时事实。
+[[guards.check_dispatcher_no_details_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_groups"
+groups = [
+    [
+        "tmp/ 的公共底线在调度器可被触发加载",
+        [
+            "`tmp/` 布局与清理、`tmp/`/`keep/` 共守的分类/索引/来源/不进库四条底线",
+            "长期驻留材料落点（与 `tmp/` 分家）",
+            "`specs/general/tmp-dir.adoc`",
+            "`specs/general/common-dir.adoc`",
+            "`specs/general/keep-dir.adoc`",
+        ],
+        "缺则只处理 tmp/ 或 keep/ 的读者不命中这条加载项、读不到各自文件里的判据——三个主题族与三个落点须同处一条触发面，判据本体仍归被引文件",
+    ],
+]
+message = "调度器未登记 tmp/公共底线/keep 三类触发面与落点：{file} 缺失 {missing}——{desc}"

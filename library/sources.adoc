@@ -734,6 +734,25 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * **它支撑什么**：`specs/general/coding-runtime.adoc`「配置变更以热生效为取向」——按『改了值要不要重启才生效』的形态判、按载体定性不按技术名单判；每次取用现读的可热生效、启动读一次/注入后固定的只能重启生效须显式声明理由并纳入受控变更。
 * **须注意的同义性差异（L1，如实标注）**：上述材料只给「配置外置」与「按载体区分更新方式」的机制与方向，**未**规定「以热生效为默认取向、把重启当默认答案属违规」，也**未**要求「只能重启生效的取值须在定义处显式写明理由并纳入受控变更与审计」——这些是本集合按 ISO 10007（变更须受控可追溯）与现场失效（改一个开关就重启一次、使用者以为改了当场生效）推出的判据化取舍，落点在 `library/adoption.adoc`。Spring Cloud Config 的 refresh scope / actuator refresh 只作方向参考，**未逐字取回**、标未确证。
 
+== 本地工作落点的用途分类（XDG Base Directory / GitHub Ignoring files / Twelve-Factor App）
+
+* **材料与用途（支撑 `specs/general/common-dir.adoc` 里两类本地落点的那条公共底线）**：**freedesktop.org《XDG Base Directory Specification》**（现行 latest，逐字见下）、**GitHub Docs《Ignoring files》**（方向支撑）与 **The Twelve-Factor App《Config》**（逐字见下）——它们给「落点按用途/生命周期分、误入库靠机制防住」的方向，**未**给「临时/长期两类目录须共享哪些规则」这条本集合自己的取值。
+* **逐字（XDG Base Directory Specification）**："There is a single base directory relative to which user-specific non-essential (cached) data should be written. This directory is defined by the environment variable `$XDG_CACHE_HOME`."；"The `$XDG_STATE_HOME` contains state data that should persist between (application) restarts, but that is not important or portable enough to the user that it should be stored in `$XDG_DATA_HOME`."；"`$XDG_DATA_HOME` defines the base directory relative to which user-specific data files should be stored."。**据此取**：落点按**用途与生命周期**分（缓存可重建 / 状态跨重启保留 / 数据需保留），不按目录名或存放时长判去留。
+* **逐字（The Twelve-Factor App, Config）**："unlike config files, there is little chance of them being checked into the code repo accidentally"——支撑「靠机制（忽略/环境）而非人的记性避免本地材料误入库」。**方向（GitHub Docs《Ignoring files》，非逐字模板）**：忽略项按生成物 / 用户态 / 敏感数据分组，靠 `.gitignore` 使 `git add .` 默认看不见。
+* **它支撑什么**：`specs/general/common-dir.adoc`「四类公共底线」四条——按用途/对象分类、根有唯一索引、内容带来源与结论进持久落点、都不进版本库靠 `.gitignore` 闸门。
+* **须注意的同义性差异（L1，如实标注）**：上述材料只给**用途分类与忽略机制**的方向，**未**规定「临时目录与长期目录必须共享索引/分类/来源/不进库这四条」，**未**规定目录名叫 `tmp/`/`keep/`、**未**规定索引一行一任务——这些是本集合按用户口径（两类目录要"保持大部分规则、规范化标准化"）与本项目实证（只抄一边的规则会各自漂移）做的判据化取舍，落点在 `library/adoption.adoc`。
+* **高星实现与竞品形态**：github/gitignore 的 `Node.gitignore`（分 Logs / Runtime data / Coverage 等节）、`Python.gitignore`（分 Byte-compiled / Distribution/packaging 等节）、`Global/JetBrains.gitignore`（分 User-specific / Generated / Sensitive or high-churn）——**同一落点按用途分组是通行形态**（做法参考，非逐字规范）；Anthropic《Effective harnesses for long-running agents》与 Cline Memory Bank 给「新会话靠进度文件 + 提交历史对齐」的交接做法，逐字与本主题另见 `library/sources.adoc`「长跑 agent 的跨会话交接」。
+
+== 评论语言（只用中文、评审结论带事实理由）
+
+* **材料与用途（支持 `specs/platform/cnb.adoc`「评论语言」与 `specs/general/collab.adoc` 同口径条）**：**ISO 9241-110**（交互应可控、可预期、不阻断——空评论让被评审者无法预期与行动）；**IEEE 1028**（评审与被评审相互独立，评审结论须可核对、可追溯）；**ISO 10007 / ISO/IEC/IEEE 29148**（成文信息与要求须单一、可验证、可追溯——只有 `LGTM`/`PTAL` 标签的结论无法验证"核了什么"）；**WCAG 2.2 SC 3.1.1**（正文语言须可判定，供辅助技术按正确语言合成）——给的是**方向与下限**。
+* **须注意的同义性差异（如实标注未确证）**：上述材料**未**规定"评论必须用中文"、**未**列出任何禁用词表（`LGTM`/`PTAL`/`SGTM` 一类），也**未**规定"评审结论必须逐项写事实理由"；各代码托管平台的评审控件反而只提供 approve/request changes 这样的标签。**本集合据此推出的是自己的判据化取舍**（用户明确要求：只允许中文评论、不得再发 PTAL 这类四字母空评论）：① 对外评论与评审结论用中文表达；② 禁四字母英文套话充当结论或正文，嵌在中文句里也算；③ 结论须带可核对的事实理由，只有标签按未表达判；④ 命令、路径、commit sha、错误码一类不可译标识符按原样保留不算违规；⑤ 只约束生效后的新评论，既有的这类记录不回改（与"评论不得删除、编辑同效"并存）。规则本体与判定标准见 `specs/platform/cnb.adoc`「评论语言」，逐条取舍见 `library/adoption.adoc`。
+
+== 一条任务结论只走一个投放渠道（不发两条）
+
+* **材料与用途（支持 `specs/platform/cnb.adoc`「评论唤起新实例」的单通道条）**：**ISO 9241-110**（交互应可控、可预期、不阻断——同一结论从两条投放渠道到达发起人会打扰且难以预期）；**IEEE 1028**（评审结论须可核对、可追溯）；**ISO 10007 / ISO/IEC/IEEE 29148**（成文信息须单一、可验证）——给的是**方向与下限**。
+* **须注意的语义差异（如实标注未确证）**：上述材料**未**规定"一次任务只发一条对外输出"、**未**定义"评论/评审结论/行级评论算不算同一通道"、**未**要求择一渠道。**本集合据此推出的是自己的判据化取舍**（用户实证：一次 review 任务发了两条、要求"完成后只允许发一条频率"）：普通评论、`submit-review`、行级评论、`@` 点名都算投放渠道，一次执行跨投放渠道合计只发一条，评审任务用评审结论承载完整中文理由、不再另发 PR 评论，同一结论两渠道各发一遍即违规。规则本体见 `specs/platform/cnb.adoc`「评论唤起新实例」，逐条取舍见 `library/adoption.adoc`。
+
 == 关于标准版本年份（引用的取舍）
 
 * **本集合的规则**：规范正文引用标准时**只写标准名/编号、不附版本年份**——原因：标准会换版，写死年份会让依据失效；"引用现行有效版本"另由 `specs/general/source.adoc`「引用现行版本」约束。

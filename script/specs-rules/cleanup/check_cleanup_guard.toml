@@ -117,8 +117,31 @@ message = "『临时/中间产物与缓存的清理』防线被破坏：{file}�
 
 # 『长期驻留的本地材料（keep/）』——语义已扩展：不只是外部源码副本，凡需长期驻留、
 # 不随临时清理的本地材料（外部副本、离线资源、取证留档等）都落这里；目录与规范均已按新语义重命名。
-# 判据本体在 `specs/general/keep-dir.adoc`，本防线管"清什么、留什么"，与它同族；
+# 公共底线判据本体在 `specs/general/common-dir.adoc`，keep 自身规范在 `specs/general/keep-dir.adoc`，本防线管"清什么、留什么"，与它同族；
 # 这里只核要点仍在，某项该不该落 keep/ 属语义判断，交人/子 agent 复核。
+[[guards.check_cleanup_guard]]
+kind = "section_groups"
+file = "specs/general/common-dir.adoc"
+section = "四类公共底线"
+groups = [
+    [
+        "共同底线的单一定义与四类公共规则",
+        [
+            "以下四条**公共规则对两者一视同仁**",
+            "按用途或对象分类，不按日期/轮次堆根",
+            "根有唯一索引，不打开内容即可判状态",
+            "内容带来源或形成说明，结论进持久落点",
+            "都不进项目版本库，靠 `.gitignore` 闸门",
+            "`specs/core/execution.adoc`",
+            "`specs/general/cleanup.adoc`",
+            "`specs/general/keep-dir.adoc`",
+            "虽目录名不同、清理归责不同",
+        ],
+        "缺则用户点名的『keep 和 tmp 保持大部分规则（索引/分类/不乱丢）』没有单一落点：两类目录各自写一份必漂移，或只写在一份里另一类读不到；声明两类虽名不同、归责不同却同守四条，是 tmp 读者在 keep 文件里也能认出这节的入口，删掉则它看着只讲 keep、tmp 读者略过",
+    ],
+]
+message = "『四类公共底线』防线被破坏：{file} 该节缺失要点 {missing}——{desc}"
+
 [[guards.check_cleanup_guard]]
 kind = "section_groups"
 file = "specs/general/keep-dir.adoc"

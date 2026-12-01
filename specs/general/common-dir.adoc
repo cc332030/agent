@@ -1,0 +1,14 @@
+= 本地目录的共同底线（通用层，涉及 `tmp/` 或 `keep/` 时加载）
+
+本文件是 `tmp/`（一次任务的临时产物）与 `keep/`（长期驻留的本地材料）**四条公共底线**的判据本体；清理判据见 `specs/general/cleanup.adoc`，两类目录名不同、清理归责不同（见 `specs/general/tmp-dir.adoc` 与 `specs/general/keep-dir.adoc`），但这四条规则对两者一视同仁。**判据只在本文件定义一次**，`specs/core/execution.adoc`「`tmp/` 的布局与命名」、`specs/general/cleanup.adoc`、`specs/general/tmp-dir.adoc`、`specs/general/keep-dir.adoc` 只回指、不复述——这是「同一事项只有一个真源」的落点，不新开第二份正文。
+
+依据：XDG Base Directory Specification（freedesktop.org）按用途把用户数据分为 `XDG_DATA_HOME`（需保留的数据）、`XDG_STATE_HOME`（跨重启保留的状态）、`XDG_CACHE_HOME`（非必需、可重建的缓存）三类，落点按用途而非时间定；GitHub《Ignoring files》与 Twelve-Factor App《Config》给出"靠忽略/环境机制避免生成物与本地材料误入库"的通行做法。**"把这些通行分界收成两类本地落点的四条共同底线、各自只回指一次"是本集合据上述先例做的判据化取舍**：通行材料给方向，目录名与两类的具体分界由本集合定。
+
+== 四类公共底线
+
+项目根 `tmp/`（一次任务的临时产物）与 `keep/`（长期驻留的本地材料）虽目录名不同、清理归责不同（见 `specs/general/tmp-dir.adoc`「`tmp/` 的布局与清理」、`specs/general/keep-dir.adoc`「清理归责」与 `specs/general/cleanup.adoc`），但以下四条**公共规则对两者一视同仁**：
+
+* **按用途或对象分类，不按日期/轮次堆根（L1）**：两类目录都按用途或对象分一级子目录——`tmp/` 按一次任务/外部来源副本/产出/一次性分，`keep/` 按来源或对象分；**不得按日期、轮次命名，也不得把文件直接堆在根目录**。判据是"从一级目录名就能看出这批东西是什么、归谁"，不是"分了就算"。
+* **根有唯一索引，不打开内容即可判状态（L1）**：两类目录根各留一份索引（`tmp/INDEX.md`、`keep/INDEX.md`），**一行一个任务/来源**，写状态与下一步或留档说明；判据是**不打开任何子文件**就能回答"做完了没有、要不要接着做 / 这份材料是什么、还在不在用"。`tmp/` 索引的形态与并行取值见 `specs/general/entry-doc.adoc`「`tmp/` 索引的形态与并行取值」；`keep/` 索引即「材料须带可核对来源或留档说明」那一条的清单面，不另立第二份记录。
+* **内容带来源或形成说明，结论进持久落点（L1）**：两类目录里的每份材料都要能核对它是什么、从哪来、为什么留着——`tmp/` 的任务目录以任务命名、规划与进度分家，`keep/` 按来源写明地址/版本/取回方式或形成过程；**要跨任务或跨会话继续成立的结论、被否方案与已核实事实一律进项目入口文档与任务单，不因它在这两类目录里就当持久落点**，判据见 `specs/core/execution.adoc`「要跨会话继续成立的信息不落临时产物（L1）」与 `specs/general/entry-doc.adoc`「交接：什么必须扛过中断」。
+* **都不进项目版本库，靠 `.gitignore` 闸门（L1）**：两类目录都是本机工作材料、不是项目源码，项目根 `.gitignore` 须分别忽略它们；判据是"闸门在不在"，不是"这次记没记得不加"——只写"不提交"而缺忽略项，下一次 `git add .` 就把整目录带进暂存区。`keep/` 的闸门形态见 `specs/general/keep-dir.adoc`「不进 git 管理」条。
