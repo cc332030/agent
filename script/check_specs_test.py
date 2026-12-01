@@ -4519,6 +4519,9 @@ class TestCheckDeliveryGuard(CheckSpecsTestCase):
                 "**输出通道只有两条**（最终汇报 / 必须停下确认），"
                 "**除这两条之外的任何中间话一律不发**（自己认定的\"必要说明\"不构成"
                 "**第三条通道**）。\n"
+                "   - **一次执行只输出一条、跨投放渠道合计（L1）**：评论、**评审结论（submit-review）**、"
+                "行级评论**都算投放渠道**，**总共只走其中一条**，"
+                "**不得同一结论在两个渠道各发一遍**。\n"
                 "   - **汇报须真的送到发起人手里**：**必须在该任务单下新增一条评论**"
                 "（**判据是这条评论发出去没有**），有改动却没评论**按**没有交付**判**。\n"
                 "// end::delivery[]\n")
@@ -33422,6 +33425,16 @@ class TestCheckTmpIndexAndCleanupGuard(CheckSpecsTestCase):
         self.assertIn("判据是不用打开任何文件", self._run(
             lambda text: self._mutate(text, "**判据是不用打开任何文件**")))
 
+    def test_common_baseline_backref_dropped_reports(self):
+        # 反例：四条公共底线的回指被抽 → tmp/ 侧读不到共享的分类/索引/来源/不进 git
+        self.assertIn("公共底线", self._run(
+            lambda text: self._mutate(text, "**`tmp/` 的四条公共底线（分类/索引/来源/不进版本库）** → `specs/general/common-dir.adoc`「四类公共底线」")))
+
+    def test_common_baseline_tmp_reader_entry_dropped_reports(self):
+        # 反例：回指行里点名 tmp 四底线的那半句被抽 → 只处理 tmp/ 的读者不命中、读不到那四条
+        self.assertIn("tmp-dir.adoc", self._run(
+            lambda text: self._mutate(text, "**`tmp/` 布局与清理** → `specs/general/tmp-dir.adoc`")))
+
     def test_cleanup_by_rebuildability_dropped_reports(self):
         # 反例③：清理口径被抽——退回"默认不清理"，按时间清时连不可重建的结论一并扫掉
         self.assertIn("可重建性", self._run(
@@ -35377,6 +35390,21 @@ class TestCheckReportDeliveryGuard(CheckSpecsTestCase):
         self._run_without(self.COMMON_PROMPT, "先完成、再发评论、最后推送（L1）")
         self.assertIn("先完成、再发评论、最后推送", self.error_texts())
 
+    def test_platform_single_channel_removed_reports(self):
+        # 反例⑪：平台层"一条结论只走一个渠道"被抽 → 评审结论不算评论，两条投放渠道各发一条重新合规（本仓库实证）
+        self._run_without(self.CNB, "一条任务结论只走一个投放渠道、评论与评审结论不得双发（L1，本仓库实证失效）")
+        self.assertIn("不得双发", self.error_texts())
+
+    def test_platform_submit_review_channel_removed_reports(self):
+        # 反例⑫：submit-review 算通道那句被抽 → 又退回到"评审结论不算通道"的旧口径
+        self._run_without(self.CNB, "评审结论（`submit-review`）")
+        self.assertIn("submit-review", self.error_texts())
+
+    def test_fragment_single_channel_removed_reports(self):
+        # 反例⑬：公共片段缺跨投放渠道一条 → 复制出去的那份仍会双发
+        self._run_without(self.COMMON_PROMPT, "一次执行只输出一条、跨投放渠道合计（L1）")
+        self.assertIn("跨投放渠道合计", self.error_texts())
+
 
 class TestCheckCleanupGuard(CheckSpecsTestCase):
     """钉住『临时/中间产物与缓存的清理』防线（用户提出：几百 GB 占用要有可靠清理规则）。
@@ -35387,13 +35415,15 @@ class TestCheckCleanupGuard(CheckSpecsTestCase):
     """
 
     CI = "specs/general/cleanup.adoc"
-    # 长期驻留材料的判据本体在通用层 keep-dir.adoc；本防线也核它的要点（与清理同族），
+    # 长期驻留材料的判据本体在通用层 keep-dir.adoc、四条公共底线在 common-dir.adoc；
+    # 本防线也核它的要点（与清理同族），
     # 夹具须把这份真文件落进来，否则"缺整节"与"要点被抽"两类反例会撞同一条报错。
     KEEP = "specs/general/keep-dir.adoc"
 
     def setUp(self) -> None:
         super().setUp()
-        self.base = {rel: self.read_real(rel) for rel in (self.CI, self.KEEP)}
+        self.COMMON = "specs/general/common-dir.adoc"
+        self.base = {rel: self.read_real(rel) for rel in (self.CI, self.KEEP, self.COMMON)}
         self.write_rules_fixture()
         for rel, text in self.base.items():
             self.write(rel, text)
@@ -35496,6 +35526,115 @@ class TestCheckCleanupGuard(CheckSpecsTestCase):
         self._run_guard()
         self.assertIn("机械闸门", self.error_texts())
 
+    def test_common_baseline_dropped_reports(self):
+        # 反例：common-dir 的「四类公共底线」整节要点被抽 → 用户点名的
+        # "两类目录保持索引/分类/不乱丢等大部分规则"没有单一落点、两处各自漂移
+        self.assertIn("**根有唯一索引，不打开内容即可判状态（L1）**", self.base[self.COMMON])
+        self.write(self.COMMON,
+                   self.base[self.COMMON].replace("**根有唯一索引，不打开内容即可判状态（L1）**", "", 1))
+        self._run_guard()
+        self.assertIn("四类公共底线", self.error_texts())
+
+    def test_common_baseline_applies_to_tmp_dropped_reports(self):
+        # 反例：声明"两类虽名不同、归责不同却同守四条"被抽 → 这节看着只讲 keep，tmp 读者略过
+        token = "虽目录名不同、清理归责不同"
+        self.assertIn(token, self.base[self.COMMON])
+        self.write(self.COMMON, self.base[self.COMMON].replace(token, "", 1))
+        self._run_guard()
+        self.assertIn("四类公共底线", self.error_texts())
+
+
+
+
+class TestCheckCommentLanguageGuard(CheckSpecsTestCase):
+    """钉住『评论语言防线』：CNB 上评论与评审结论只用中文、禁 LGTM/PTAL 一类四字母空评论。
+
+    用户实证：近两轮评审中连续两次出现 `PTAL`/`LGTM` 四字母空评论，其中一条
+    `changes_requested + PTAL` 连行级评论都没有，发起人只能追问。夹具用**真文件副本 +
+    一处定点抽取**，不手抄判据。
+    """
+
+    CNB = "specs/platform/cnb.adoc"
+    COLLAB = "specs/general/collab.adoc"
+    EXEC = "specs/core/execution.adoc"
+    PROMPT = "prompts/_common.txt"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.base = {rel: self.read_real(rel)
+                     for rel in (self.CNB, self.COLLAB, self.EXEC, self.PROMPT)}
+        self.write_rules_fixture()
+        for rel, text in self.base.items():
+            self.write(rel, text)
+
+    def _run_guard(self) -> None:
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_comment_language_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_without(self, rel: str, old: str) -> None:
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 找不到要点 `{old}`")
+        self.write(rel, self.base[rel].replace(old, "", 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_platform_section_removed_reports(self):
+        self._run_without(self.CNB, "== 评论语言（L1，含评审结论）")
+        self.assertIn("评论语言", self.error_texts())
+
+    def test_lgtm_ptal_ban_removed_reports(self):
+        # 反例：点名 LGTM/PTAL 的禁令被抽 → 四字母空评论重新变成"没被禁止"
+        self._run_without(self.CNB, "四字母/英文套话")
+        self.assertIn("四字母", self.error_texts())
+
+    def test_embedded_in_chinese_removed_reports(self):
+        # 反例："approve / LGTM"（嵌在中文句里）的判定被抽 → 只剩整句为英文才算违规
+        self._run_without(self.CNB, "approve / LGTM")
+        self.assertIn("approve / LGTM", self.error_texts())
+
+    def test_fact_reason_clause_removed_reports(self):
+        # 反例：结论须带事实理由被抽 → 只剩标签的结论重新算合格
+        self._run_without(self.CNB, "结论必须有可核对的事实理由（L1）")
+        self.assertIn("事实理由", self.error_texts())
+
+    def test_untranslatable_boundary_removed_reports(self):
+        # 反例：不可译标识符不算违规被抽 → 命令、sha、路径都被读成要翻译
+        self._run_without(self.CNB, "不禁止必要的专有名词")
+        self.assertIn("不禁止必要的专有名词", self.error_texts())
+
+    def test_delivery_boundary_removed_reports(self):
+        self._run_without(self.CNB, '与"汇报须送到发起人手里"的分工（L1）')
+        self.assertIn("分工", self.error_texts())
+
+    def test_existing_records_boundary_removed_reports(self):
+        self._run_without(self.CNB, "不追认为违规")
+        self.assertIn("不追认为违规", self.error_texts())
+
+    def test_general_clause_removed_reports(self):
+        # 反例：通用层同口径条被抽 → 非 CNB 环境读不到
+        self._run_without(self.COLLAB, "评论只用中文写、结论带事实理由")
+        self.assertIn("评论只用中文写", self.error_texts())
+
+    def test_general_scope_pointer_removed_reports(self):
+        self._run_without(self.COLLAB, "适用面由平台层限定")
+        self.assertIn("适用面由平台层限定", self.error_texts())
+
+    def test_resident_entry_removed_reports(self):
+        # 反例：必加载层入口被抽 → 每次会话看不到这条底线
+        self._run_without(self.EXEC, "对外评论只用中文、结论带事实理由")
+        self.assertIn("对外评论只用中文", self.error_texts())
+
+    def test_delivery_fragment_clause_removed_reports(self):
+        # 反例：公共片段缺这一条 → 复制出去的那份仍会发四字母空评论
+        self._run_without(self.PROMPT, "评论只用中文写、结论带事实理由")
+        self.assertIn("评论只用中文写", self.error_texts())
 
 
 class TestCheckVolatileValueGuard(CheckSpecsTestCase):

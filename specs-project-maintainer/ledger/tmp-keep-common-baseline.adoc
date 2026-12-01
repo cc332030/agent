@@ -1,0 +1,14 @@
+= 本轮记账：`tmp/` 与 `keep/` 的公共规范（分类、索引、来源与结论、不进版本库）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（keep 与 tmp 保持大部分规则） | 沿用 `check_cleanup_guard` 与 `check_tmp_layout_guard`（不新开一道） | 225 → **225**（接线数不抬；判据归并进既有防线） | 用户口径：『虽然 keep 和 tmp 的文件夹名称不一样、是否清理不一样，但是我希望两者能保持大部分规则，比如需要索引、需要分类、数据不能乱丢，规范化标准化处理，帮我调研』。承接的失效形态是——两类目录各写一套规则，只在一份里补了索引/分类/来源，另一份读不到；或两处各写一份必漂移。**按「调研」触发七路全档**：① XDG Base Directory Specification 逐字摘（按用途分缓存/状态/数据）；② GitHub《Ignoring files》与 gitattributes 风格（忽略项按生成物/用户态/敏感分组）；③ github/gitignore 高星实现（Node/Python/JetBrains 各按用途分节）；④ Twelve-Factor App《Config》（靠机制避免误入库）；⑤ 反例见本项目台账（按体积清先删取证最费的那份、clean_tmp 被删）；⑥ Anthropic 长跑 agent 进度文件 + 提交历史交接；⑦ 本项目既有 `keep-dir.adoc`/`cleanup.adoc`/`check_tmp_layout_guard`。**改动**：判据本体落 `specs/general/keep-dir.adoc` 新增「`tmp/` 与 `keep/` 的共同底线」一节（四条 L1：分类不按日期堆根 / 根有唯一索引 / 内容带来源且结论进持久落点 / 都不进版本库靠 `.gitignore`），`specs/core/execution.adoc`「tmp/ 的布局与命名」与 `cleanup.adoc` 各加一行回指（必加载层把回指并进既有那一行以守住预算），提示词公共片段 `prompts/_common.txt` 的目录图补 `keep/INDEX.md` 与同口径一句，公开面 `README.adoc` 同步。抓手归并进既有两道：`check_cleanup_guard.toml` 的 keep 节前补一组共同底线锚点、`check_tmp_layout_guard.toml` 的 tmp 小节 groups 补一组回指锚点；反例类 `TestCheckCleanupGuard` 与 `TestCheckTmpIndexAndCleanupGuard` 各补用例。依据两侧：`library/sources.adoc` 新增 XDG 逐字主题、`library/adoption.adoc` 登记判据化取舍。**只钉『要点与回指是否仍在』**——某次是否真建了索引、某份材料算不算有保留价值属运行时事实与语义判断，交人/子 agent 复核。**收尾补修（本 PR 评审）**：原稿把四条判据本体写在通用层 keep-dir.adoc，但调度器触发面与必加载层回指都偏 keep 语义，只处理 tmp/ 的读者不命中加载条件——按用户『写到 keep 下不一定能读到』点名，把调度器触发面与回指行补成 tmp 侧也命中（仍只给触发特征与回指、不抄判据），两道防线各补一条反例锚点。**续轮归位（本 PR 二次评审）**：按用户『tmp 规范从 keep 取逻辑上就不通、各自的规范移到各自的文件』点名，四条第本体从 `keep-dir.adoc` 迁到新建的 `specs/general/common-dir.adoc`，tmp 自己的布局与清理迁到 `specs/general/tmp-dir.adoc`，`keep-dir.adoc` 只留长期驻留材料自身规范；调度器在同一行登记 tmp 布局 / 四类公共底线 / keep 落点三类触发面，必加载层、cleanup、提示词、README、图书馆、两道防线锚点与本台账同步改指新落点。P7 拆两个提交：先只改名（内容逐字节不变）、再改内容。
+|===
+
+== 复核实录（三视角、一次读取分栏）
+
+机械手段（改动面最小集）：`script/check_specs.py`、`python3 -W ignore -m unittest script.check_specs_test.TestCheckCleanupGuard script.check_specs_test.TestCheckTmpIndexAndCleanupGuard`、`script/check_effective.py` 的实取结果见本轮最终汇报。
+
+复核执行者边界（L1，如实标注）：独立干净上下文的复核在本环境不可用，按规范的降级路径由本执行者串行自评三视角；独立性不足，结论按"未发现问题"记、不写成通过。对照面为本次 diff 全量。
