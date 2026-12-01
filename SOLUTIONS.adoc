@@ -54,6 +54,7 @@
 | link:solutions/protocol-gateway.adoc[协议适配与网关] | 跨协议接入、能力协商、路由键与差异显式降级
 | link:solutions/connection-lifecycle.adoc[连接与会话生命周期] | 会话隔离、失效恢复、重连闸门与回放边界
 | link:solutions/plugin-extension.adoc[插件与扩展] | 重依赖可选、进程隔离、沙箱解析与默认最小
+| link:solutions/regression-prevention.adoc[迭代防回归] | 功能一个接一个做如何避免前面做过的被删/被改坏：与功能全览协作（记录层→约束层），反证判据、回归网、门禁、同步守卫与回退核对
 | link:solutions/method.adoc[方案的方案（元方案）] | 一篇完整系统方案该有的十二节骨架、七路找不足只补不足的方法、粒度与维护约定
 |===
 
