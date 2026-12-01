@@ -132,6 +132,8 @@
 
  103. 评论语言防线：CNB 上评论与评审结论只用中文写、禁 `LGTM`/`PTAL` 一类四字母英文简写空评论。用户口径：近两轮评审中连续两次出现 `PTAL`/`LGTM` 一类没有事实理由的四字母空评论，须写进规范。判据本体落平台层 `specs/platform/cnb.adoc`「评论语言」：适用面（评论/回复/评审正文/行级评论）、中文表达与禁四字母英文套话、判定标准（单独成句或嵌在中文句里都违规、自我豁免不成立）、不可译标识符不算违规、结论须带可核对的事实理由、与「汇报须送到发起人手里」的分工、存量与编辑同效的边界；通用层 `specs/general/collab.adoc`「评论语言」给平台无关同口径条并回指平台层；必加载层 `specs/core/execution.adoc` 给一行入口；`prompts/_common.txt` 的 `delivery` 片段给复制出去的那一份同口径。**只钉要点文本仍在**；某条具体评论是不是违规、结论的事实理由够不够属运行时事实与语义判断，交人/子 agent 复核。由 `check_comment_language_guard` 钉住。
 
+ 104. 规范自洽性审视防线（**用户提出**）：用户口径——规范自己声明的加载/准入/分层规则，规范自身条文却违反它（「规则与实例分离」的条文里带着实证、「不复述」后紧接整段展开、声明"按需可取"却无人接上检索链）；review 要查出来、一键优化规范也要处理，且**借用 review 的部分逻辑、不写两份**。判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」的『规范自洽性审视属必查的问题形态』（自相矛盾 / 加载规则不自洽 / 声明未兑现三条判定标准），两份命令只点名与回指。由 `check_self_consistency_audit_guard` 钉住；「某处声明与写法到底对不对得上」属语义判断与运行时事实，交人/子 agent 复核。
+
 **清单一到此为止**：下面「逐项说明」里的 ` NN. ` 是同一批编号的逐项展开，不是第二份索引
 （两处都按"编号清单"读会把它们读成重号与乱序）。
 
@@ -1960,6 +1962,7 @@ _LIBRARY_USAGE_ANCHORS = _RULES_TOKENS["_LIBRARY_USAGE_ANCHORS"]
 # 不是路径**这一点若不写明，"文件改名即断档"会反复出现（本仓库的图书馆自身就搬过落点）。
 _LIBRARY_LOCATING_USAGE_ANCHORS = _RULES_TOKENS["_LIBRARY_LOCATING_USAGE_ANCHORS"]
 _LIBRARY_LOCATING_ANCHORS = _RULES_TOKENS["_LIBRARY_LOCATING_ANCHORS"]
+_LIBRARY_REVERSE_LOOKUP_ANCHORS = _RULES_TOKENS["_LIBRARY_REVERSE_LOOKUP_ANCHORS"]
 # 图书馆主题**文件名**的上限（字符数，含扩展名）：图书馆的检索键是**依据名**
 # （经入口「主题登记」表解析），**文件名不是主键、也不承担语义**——它却被读进每一次链接与每一次
 # 目录列举，故"名字写成一句话"会让每个读者反复为它付上下文，且制造"改名即断档"的错觉。
@@ -11628,6 +11631,12 @@ def check_library_locating_guard():
                 "（游客只有 https，取不到）；须写清作者侧/取用侧的区别、入口=常驻层的固定地址、"
                 "三步取值、版本固化只是可选加固、且不解析页面结构"
                 "（见 library/README.adoc「依据的定位协议」）", "library/README.adoc")
+        miss_r = [q for q in _LIBRARY_REVERSE_LOOKUP_ANCHORS if q not in index_text]
+        if miss_r:
+            err(f"图书馆入口缺失『依据名反查表』要点 {miss_r}——"
+                "规范正文只有依据名，若入口没有'依据名 → 主题文件'的反查映射，"
+                "图书馆实际是孤岛（建了却没人知道何时去取哪一份）"
+                "（见 library/README.adoc「依据名反查」）", "library/README.adoc")
 
     usage_path = os.path.join(LIBRARY_DIR, "usage.adoc")
     if not os.path.isfile(usage_path):
@@ -16834,6 +16843,28 @@ def check_degradation_scan_guard():
     phase_done()
 
 
+def check_self_consistency_audit_guard():
+    """『规范自洽性审视』防线（**用户提出**）：规范声明的加载/准入/分层规则，规范自身条文却违反它。
+
+    失效形态（用户实测）：措辞工整、防线全绿，**规范许下的承诺与规范自身的写法对不上**——
+    「规则与实例分离」的条文里带着实证、「不复述」话音刚落就是整段展开、声明"按需可取"
+    却无人接上检索链。用户口径：review 要查出来、一键优化规范也要处理，且两处共用一份判据。
+
+    判据本体唯一落点在通用层 `specs/general/review.adoc`「review 的默认检查面」的
+    『规范自洽性审视属必查的问题形态』（含三条判定标准与"两份命令共用、本条是真源"），
+    两侧只**点名与回指**：`prompts/review.adoc` 的检查面点名、
+    `prompts/spec-refine.adoc` 的扫描面点名与落地步**借用而不重写**。
+    **按该节自己的正文核**（不是整份文件）。规则数据落点＝`script/specs-rules/review/guards/
+    check_self_consistency_audit_guard.toml`。
+
+    只钉「判据与两份回指是否仍在」——"某处声明与写法到底对不对得上"属**语义判断**
+    （见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("『规范自洽性审视』防线检查（review 必查 + 一键优化规范借用同一份判据）")
+    run_rule_guard("check_self_consistency_audit_guard")
+    phase_done()
+
+
 def check_role_skill_handoff_guard():
     """『专家与技能（默认按角色/技能移交，主 agent 只编排）』防线（**用户提出**）。
 
@@ -17464,6 +17495,7 @@ CHECKS = (
     check_single_flow_guard,
     check_self_serve_guard,
     check_degradation_scan_guard,
+    check_self_consistency_audit_guard,
     check_source_management_guard,
     check_file_role_guard,
     check_site_link_guard,
