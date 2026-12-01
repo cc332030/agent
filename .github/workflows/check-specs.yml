@@ -87,23 +87,69 @@ jobs:
       # 时限一律经 `script/guard/run_with_timeout.py` 施加（与上一步同一件事、同一个工具）。
       - name: Run spec-check unit tests
         run: |
-          mapfile -t files < <(ls script/*_test.py script/guard/*_test.py)
-          if [ "${#files[@]}" -eq 0 ]; then echo "没有找到任何 *_test.py"; exit 1; fi
+          # check_specs_test.py 一个文件就有约 3000 个用例、串行约 50s，是整条流水线
+          # 最大的单片（按文件分片时它独占一片，其余片秒级完成后仍在等它）。按测试类
+          # 再切成 8 片：同一类留在同一进程，避免夹具跨类污染；类内用例仍按原顺序跑。
+          # 其余测试文件各自一片。每片仍自带墙钟时限、日志落文件、失败回放尾巴。
+          python3 - <<'PY' > /tmp/test-shards.txt
+          import glob
+          import unittest
+          suite = unittest.defaultTestLoader.loadTestsFromName('script.check_specs_test')
+          seen, classes = set(), []
+          def walk(node):
+              for item in node:
+                  if isinstance(item, unittest.TestSuite):
+                      walk(item)
+                  elif item.__class__.__name__ not in seen:
+                      seen.add(item.__class__.__name__)
+                      classes.append(item.__class__.__name__)
+          walk(suite)
+          buckets = [[] for _ in range(8)]
+          for i, name in enumerate(classes):
+              buckets[i % 8].append('script.check_specs_test.' + name)
+          for bucket in buckets:
+              if bucket:
+                  print(' '.join(bucket))
+          # 其余测试文件各成一片。用 `discover` 的路径形式而非 `-m unittest <path>`：
+          # 后者按模块名导入 `check_exclusive_landing_test` 时，它 `from check_specs_test
+          # import ...` 找不到同目录模块而报 ImportError——原 CI 就是这样把 13 个反例
+          # 静默跳过的（叠加下面 wait 吞退出码，一直假绿）。discover 会把 script/ 放进
+          # sys.path，同一片里其它文件也都按路径跑，形态一致。
+          for path in sorted(glob.glob('script/*_test.py') + glob.glob('script/guard/*_test.py')):
+              if path.endswith('check_specs_test.py'):
+                  continue
+              parts = path.rsplit('/', 1)
+              print('DISCOVER ' + parts[0] + ' ' + parts[1])
+          PY
+          mapfile -t shards < /tmp/test-shards.txt
+          if [ "${#shards[@]}" -eq 0 ]; then echo "没有找到任何测试分片"; exit 1; fi
           status=0
-          for f in "${files[@]}"; do
+          pids=()
+          for i in "${!shards[@]}"; do
             (
-              log="/tmp/$(basename "$f").log"
+              log="/tmp/shard-$i.log"
+              spec="${shards[$i]}"
+              case "$spec" in
+                DISCOVER*) read -r _ startdir pattern <<< "$spec";
+                           cmd=(python3 -m unittest discover -s "$startdir" -p "$pattern") ;;
+                *) read -ra mods <<< "$spec"; cmd=(python3 -m unittest "${mods[@]}") ;;
+              esac
               if python3 script/guard/run_with_timeout.py --timeout 600 --stdout "$log" \
-                  --quiet -- python3 -m unittest "$f" > /dev/null 2>&1; then
-                echo "PASS $f"
+                  --quiet -- "${cmd[@]}" > /dev/null 2>&1; then
+                echo "PASS shard $i"
               else
-                echo "FAIL $f (exit $?)"; tail -60 "$log"; exit 1
+                echo "FAIL shard $i (exit $?)"; tail -60 "$log"; exit 1
               fi
             ) &
+            pids+=($!)
           done
-          wait || status=1
-          for f in "${files[@]}"; do
-            [ -f "/tmp/$(basename "$f").log" ] || { echo "MISSING $f 没有产出日志——分片没有真的跑起来"; status=1; }
+          # 逐个 `wait <pid>` 收退出码：`wait` 不带参数只返回"最后一个"子进程的码，
+          # 较早分片失败会被后面成功的片盖掉——原 CI 就是这样漏掉失败片的。
+          for pid in "${pids[@]}"; do
+            wait "$pid" || status=1
+          done
+          for i in "${!shards[@]}"; do
+            [ -f "/tmp/shard-$i.log" ] || { echo "MISSING shard $i 没有产出日志——分片没有真的跑起来"; status=1; }
           done
           exit "$status"
       # 本仓库自己也要满足「每一步都须能查到时限」——本步骤就地核本工作流的每一个

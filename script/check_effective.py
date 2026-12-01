@@ -1102,7 +1102,7 @@ MECHANISMS = [
      "specs/platform/cnb.adoc + specs/general/collab.adoc + specs/core/execution.adoc + prompts/_common.txt",
      "script/check_specs.py",
      "check_comment_language_guard",
-     "check_comment_language_guard 钉住四处落点（平台层「评论语言」节：适用面与边界、中文表达与点名 LGTM/PTAL 一类四字母套话、判定标准含嵌在中文句里与自我豁免不成立、不可译标识符不算违规、结论须带可核对的事实理由、与汇报送达的分工、存量与编辑同效的边界；通用层「派发入口」的平台无关同口径条且适用面由平台层限定；必加载层一行入口；delivery 片段给复制出去的那一份同口径）；**重点拦『四字母空评论重新被当成合格结论』与『把禁令外推成任何场合只能用中文』两种降级**；『某条具体评论是否违规、事实理由够不够』属运行时事实与语义判断"),
+     "check_comment_language_guard 钉住四处落点（平台层「评论语言」节：适用面与边界、中文表达与点名 LGTM/PTAL 一类四字母套话、判定标准含嵌在中文句里与自我豁免不成立、不可译标识符不算违规、结论须带可核对的事实理由、与汇报送达的分工、存量与编辑同效的边界；通用层「派发入口」的平台无关同口径条且适用面由平台层限定；必加载层一行入口；delivery 片段给复制出去的那一份同口径）；**重点拦『四字母空评论重新被当成合格结论』与『把禁令外推成任何场合只能用中文』两种降级**；本轮再扩面钉『外部 skill / 工具默认文案不覆盖本规范』（评审 skill 的 `approve --body` 只有 LGTM、只走评审渠道一类默认不是例外，输出的语言/理由/渠道数以本规范为准）——堵住规范文本齐备却因 skill 默认反复复发；『某条具体评论是否违规、事实理由够不够』属运行时事实与语义判断"),
     ("评论不得删除：任何情况下不得删除 Issue/PR 的评论（含 NPC 生成的）",
      "specs/platform/cnb.adoc + specs/core/execution.adoc + specs/general/collab.adoc", "script/check_specs.py",
      "check_comment_preservation_guard",
