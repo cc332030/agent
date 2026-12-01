@@ -1,0 +1,52 @@
+= 本轮记账：规范自洽性审视（review 与一键优化规范共用一份判据）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（规范自洽性审视） | 新增 `check_self_consistency_audit_guard` | 226 → **227** | 用户（明非）在本轮 Issue 点名：此前几轮答复所用的角度（判据本体见 `specs/general/review.adoc`）要固化进「规范 review」和「一键优化规范」两条流程，每次都执行。判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」的『规范自洽性审视属必查的问题形态』（三条判定标准见判据本体），两份命令只点名与回指（共用同一份判据）；规则数据 `script/specs-rules/review/guards/check_self_consistency_audit_guard.toml`，台账 `script/check_effective.py` 同步一行。本行不复述判据与逐条说明。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/review.adoc`「review 的默认检查面」。
+* **两处承接**：`prompts/review.adoc`「全量检查」步的『规范自洽性审视』检查面；`prompts/spec-refine.adoc` 第 2 步扫描面与第 3 步「判据借用而不重写」。
+* **统一入口登记**：`PROMPTS.adoc` 两条登记行各补一处检查/扫描面名称与回指（可发现性，不抄判定标准）。
+* **机械抓手**：`check_self_consistency_audit_guard`；规则数据 `script/specs-rules/review/guards/check_self_consistency_audit_guard.toml`（8 条反例含一处入口登记被抽）。
+* **与既有条目的边界**：本条治「规范自身的声明与规范自身的写法对不上」，「降级式表述」治「结论与事实对不上」（判据本体同在 `specs/general/review.adoc`「review 的默认检查面」）；「精炼性」（`specs/general/review.adoc`「精炼性」）治跨处重复、本条治声明与落点自洽——三者互不替代。
+
+== 三视角复核（B/C 档收尾，降级路径：本环境无干净子 agent 通道，执行者串行核对并标注独立性边界）
+
+[cols="1,2,4", options="header"]
+|===
+| 视角 | 状态 | 结论与事实
+
+| ①完整性 | 通过 | 判据本体（三条判定标准 + 真源声明）、字典条、两份命令的检查面/扫描面与借用句、统一入口两行、机械防线（规则数据 + 零字节哨兵 + `CHECKS` 接线 + 清单表生成物 + 8 条反例）、台账与本记账，逐项齐全。原有判据一条未删；接线 226 → 227。
+| ②有效性与认知质量 | 通过 | 判据可判定（三条命中即报/即收敛）、与「降级式表述」「精炼性」分工写明、修复方向取「兑现」不取「删规则」；无标准冒名（本条为本仓库取舍，未假托外部标准）。发现并修掉两处自身不自洽：① 字典条初稿指向不存在的节名（悬空引用）→ 改为真实节名；② 台账描述仍写旧措辞「本条是真源」→ 改为「本条是本审视的唯一真源」并与 PROMPTS 登记对齐。两处均属本条自己要治的「声明未兑现」形态，已按兑现修复。机械只核文本与落点，「某处声明与写法是否真的对得上」属语义判断，见下悬置。
+| ③接纳面 | 通过 | 公共内容自足：新增引用均指向 `specs/` 内真实节；规则与实例分离（规范与提示词正文无 Issue 号、本机路径、轮次，实例只在 ledger/任务单）；常驻层未新增字节（`specs/general/` 与提示词均为懒加载/按需面），`RESIDENT_BUDGET` 不动；`specs/general/review.adoc` 31188 字节超软阈值 30000（提醒、不阻断），归属与层级均成立、不满足拆分硬条件，按「下一轮新增前先评估」记录、不拆。
+|===
+
+[cols="2,1,4", options="header"]
+|===
+| 复核项 | 三态 | 说明
+
+| 机械手段（check_specs / check_effective / gen_derived / 五套 unittest） | 通过 | check_specs OK；check_effective 共 227 条、抓手缺失 0；gen_derived 一致；check_specs_test 2964 / rules_engine_test 151 / check_effective_test 37 / check_exclusive_landing_test 13 / fetch_specs_test 46 全绿。
+| 新增判据本身被独立干净上下文复核 | 悬置 | 本环境无干净子 agent 通道（无对应环境变量与派发工具），本轮按降级路径由执行者串行核对、独立性受限；剩余风险＝语义层面遗漏未被本轮自洽扫描覆盖的存量形态，已在 `tmp/issue-515/scan.adoc` 记为「超出本次范围、只记录」。
+| 本次执行是否真的按新视角逐条核对 | 未发现问题 | 执行中对本轮改动应用三条判定标准，查出并修复了上述两处自身不自洽；其余改动面未再发现同类问题。
+|===
+
+== 全量重构（规则与实例分离 + 图书馆检索链接线）
+
+[cols="1,3,3,3", options="header"]
+|===
+| 视角 | 通过 | 未发现问题 | 悬置
+
+| ① 完整性 | `check_specs.py` 全绿、五套单测全绿、`gen_derived`/`check_effective` 一致；公共层 8 处实例括注删除后逐条复核判据仍在；`AGENTS.adoc` 四条按"规则+判定标准+依据名"核对无缺项 | 外置到 `library/cases.adoc` 的四段实证与入口可达引用一一对应；反查表与主题登记双向一致 | —
+
+| ② 有效性与认知质量 | 新增反例实测报红：入口去掉 `library/cases.adoc` 引用、删掉实证段、删掉反查表三处均被挡住 | `AGENTS.adoc` 四条压缩后仍可读、级别未降、依据名齐全；公共层删实例后句子通顺 | —
+
+| ③ 接纳面 | 公共内容 `specs/` + `AGENTS_COMMON.adoc` 中 `library/` 引用为 0，自足性保持；图书馆新增主题已登记入口 | 维护方层（AGENTS/图书馆）承担实例登记，符合"对谁成立"归属判据 | 干净子 agent 复核：本环境无该通道，按降级路径串行自查替代，独立复核结论悬置
+|===
+

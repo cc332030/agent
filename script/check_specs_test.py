@@ -4177,7 +4177,10 @@ def _valid_locating_index_body() -> str:
     缺一即"馆无限大时定位退回整馆下载或按文件名猜"。
     """
     head = "= 图书馆\n\n本目录是本项目的图书馆。\n\n"
-    return head + "\n".join("- " + q for q in cm._LIBRARY_LOCATING_ANCHORS) + "\n"
+    body = "\n".join("- " + q for q in cm._LIBRARY_LOCATING_ANCHORS) + "\n"
+    body += "\n== 依据名反查（从规范正文的依据名到主题）\n\n"
+    body += "\n".join("- " + q for q in cm._LIBRARY_REVERSE_LOOKUP_ANCHORS) + "\n"
+    return head + body
 
 
 def _valid_locating_source_body() -> str:
@@ -4223,6 +4226,18 @@ class TestCheckLibraryLocatingGuard(CheckSpecsTestCase):
         self.write("library/usage.adoc", _valid_usage_body())
         self.write("library/adoption.adoc", _valid_adoption_body())
         self.write("library/sources.adoc", _valid_locating_source_body())
+
+    def test_reverse_lookup_dropped_reports(self):
+        # 反例：入口删掉『依据名 → 主题』反查表——图书馆建了却接不上检索链，成孤岛
+        self._write_valid()
+        path = os.path.join(self.root, "library", "README.adoc")
+        with open(path, encoding="utf-8") as fh:
+            s = fh.read()
+        s = s.replace("== 依据名反查（从规范正文的依据名到主题）", "== 其他")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(s)
+        cm.check_library_locating_guard()
+        self.assertIn("依据名反查表", self.error_texts())
 
     def test_valid_locating_passes(self):
         self._write_valid()
@@ -8942,7 +8957,15 @@ class TestCheckRuleInstanceSeparationGuard(CheckSpecsTestCase):
                    "**默认动作是「不写」**：用户说\"调整项目规范\"时改的是规则本身，**不得**"
                    "顺手把原话抄进规范。失效形态是把用户某次说过的话当成规则的一部分登记下来，"
                    "读者拿不到这句话的场景就会静默改写本集合规则（用户指出）。"
+                   "实证见 `library/cases.adoc`「规则与实例分离的实证」。"
                    "由 `script/check_specs.py` 的 `check_rule_instance_separation_guard` 钉住。\n")
+        self.write("library/cases.adoc",
+                   "= 本仓库的实证与实例\n\n"
+                   "本文件只补依据、不复制规则。\n\n"
+                   "== 规则与实例分离的实证\n\n"
+                   "== 返工须在目标分支之上（本仓库实证）\n"
+                   "== 压缩前并入目标分支（本仓库实证）\n"
+                   "== NPC 不得合并（本仓库实证）\n")
         # 登记表侧须是**单行**：该行同时给出抓手名与「规范保持通用」这条口径
         self.write("script/check_effective.py",
                    "ROWS = [\n"
@@ -8988,6 +9011,30 @@ class TestCheckRuleInstanceSeparationGuard(CheckSpecsTestCase):
                    "由 `script/check_specs.py` 的 `check_rule_instance_separation_guard` 钉住。\n")
         cm.check_rule_instance_separation_guard()
         self.assertIn("library/adoption.adoc", self.error_texts())
+
+    def test_cases_reference_dropped_reports(self):
+        # 反例⑦：入口去掉指向实例落点的可达引用——实证被外置后无人知道去哪里取
+        self._write_valid()
+        path = os.path.join(self.root, "AGENTS.adoc")
+        with open(path, encoding="utf-8") as fh:
+            s = fh.read()
+        s = s.replace("`library/cases.adoc`", "根目录变更日志")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(s)
+        cm.check_rule_instance_separation_guard()
+        self.assertIn("library/cases.adoc", self.error_texts())
+
+    def test_cases_evidence_section_dropped_reports(self):
+        # 反例⑧：实例落点被删掉实证段——"为什么加这道防线"丢失
+        self._write_valid()
+        path = os.path.join(self.root, "library/cases.adoc")
+        with open(path, encoding="utf-8") as fh:
+            s = fh.read()
+        s = s.replace("== NPC 不得合并（本仓库实证）", "== 其他")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(s)
+        cm.check_rule_instance_separation_guard()
+        self.assertIn("NPC 不得合并（本仓库实证）", self.error_texts())
 
     def test_effective_registry_missing_reports(self):
         # 反例④：check_effective 未登记该条（定义了却没抓手＝又变成靠自觉）
@@ -33265,6 +33312,84 @@ class TestCheckDegradationScanGuard(CheckSpecsTestCase):
         # 反例⑥：复制面漏了同口径——片段复制到未知项目后只剩"先自取"、没有背面那句
         self._mutate(self.PROMPT, "降级式表述与本节同罪", "")
         self.assertIn("降级式表述与本节同罪", self._run())
+
+
+class TestCheckSelfConsistencyAuditGuard(CheckSpecsTestCase):
+    """钉住『规范自洽性审视』（用户提出）：review 要查出来、一键优化规范也要处理，**两处共用一份判据**。
+
+    用户口径：规范自己声明的加载/准入/分层规则，规范自身条文却违反它——「规则与实例分离」的
+    条文里带着实证、「不复述」后紧接整段展开、声明"按需可取"却无人接上检索链。
+    判据本体落在 `specs/general/review.adoc`「review 的默认检查面」，两侧只点名与回指。
+    """
+
+    REVIEW_SPEC = "specs/general/review.adoc"
+    REVIEW_PROMPT = "prompts/review.adoc"
+    REFINE = "prompts/spec-refine.adoc"
+    REGISTRY = "PROMPTS.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+
+    def _write_valid(self):
+        for rel in (self.REVIEW_SPEC, self.REVIEW_PROMPT, self.REFINE, self.REGISTRY):
+            self.write_real_file(rel)
+        self.write_rules_fixture()
+
+    def _mutate(self, rel, removed, replacement=""):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(cm.__file__)))
+        with open(os.path.join(repo_root, rel), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(removed, text)
+        self._write_valid()
+        self.write(rel, text.replace(removed, replacement, 1))
+
+    def _run(self):
+        cm.check_self_consistency_audit_guard()
+        return self.error_texts()
+
+    def test_valid_passes(self):
+        self._write_valid()
+        cm.check_self_consistency_audit_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_criterion_dropped_reports(self):
+        # 反例①：判据本体被抽——"必查的问题形态"标题没了，review 也没有可回指的真源
+        self._mutate(self.REVIEW_SPEC, "**规范自洽性审视属必查的问题形态（L1，用户提出）**",
+                     "可以顺手看看")
+        self.assertIn("规范自洽性审视属必查的问题形态", self._run())
+
+    def test_judgment_axes_dropped_reports(self):
+        # 反例②：三条判定标准被抽——只剩轴名时"声明与写法对不上"照样没人报
+        self._mutate(self.REVIEW_SPEC, "**加载规则不自洽**", "")
+        self.assertIn("加载规则不自洽", self._run())
+
+    def test_shared_source_dropped_reports(self):
+        # 反例③："本条是真源"被抽——两份命令失去唯一可回指的判据
+        self._mutate(self.REVIEW_SPEC, "**本条是本审视的唯一真源**", "各写各的")
+        self.assertIn("本条是本审视的唯一真源", self._run())
+
+    def test_review_scan_dropped_reports(self):
+        # 反例④：review 题面没点名这一类——按题面逐条检查，正好不查它
+        self._mutate(self.REVIEW_PROMPT, "**检查面另含『规范自洽性审视』（L1）**", "")
+        self.assertIn("检查面另含『规范自洽性审视』", self._run())
+
+    def test_refine_scan_dropped_reports(self):
+        # 反例⑤：一键优化规范的扫描面没点名这一类
+        self._mutate(self.REFINE, "**另含『规范自洽性审视』**", "")
+        self.assertIn("另含『规范自洽性审视』", self._run())
+
+    def test_refine_borrow_dropped_reports(self):
+        # 反例⑥：一键优化规范没写"借用而不重写"——要么不扫、要么自写第二份判据
+        self._mutate(self.REFINE, "**判据借用而不重写（L1）**", "")
+        self.assertIn("借用而不重写", self._run())
+
+    def test_registry_dropped_reports(self):
+        # 反例⑦：统一入口登记表的检查面登记被抽——读者按入口判断查什么面时读不到
+        self._mutate(self.REGISTRY, "全量检查面含**规范自洽性审视**", "")
+        self.assertIn("全量检查面含**规范自洽性审视**", self._run())
 
 
 class TestCheckHandoffDurabilityGuard(CheckSpecsTestCase):

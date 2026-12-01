@@ -1814,6 +1814,7 @@ LIBRARY_SOURCE_MARKERS = [
     "未逐字取回",
 ]
 LIBRARY_TOPICS = [
+    "cases.adoc",
     "sources.adoc",
     "adoption.adoc",
     "usage.adoc",
@@ -2722,6 +2723,15 @@ _LIBRARY_LOCATING_ANCHORS = [
     "**作者侧**",
     "**取用侧**是**游客**",
     "**不解析页面结构**",
+]
+# 『依据名 → 主题文件』反查表（library/README.adoc）：图书馆建了但没接上检索链时，
+# 484KB 的馆实际成孤岛——规范正文只有依据名、读者不知道去哪份主题取。钉住入口的反查表
+# 与"只登记映射不复述正文"，缺它等于把检索链拆掉。
+_LIBRARY_REVERSE_LOOKUP_ANCHORS = [
+    "== 依据名反查（从规范正文的依据名到主题）",
+    "| 依据名（规范正文里的写法） | 主题文件",
+    "link:cases.adoc[]",
+    "link:sources.adoc[]",
 ]
 _LIBRARY_LOCATING_SOURCE_MARKERS = [
     "== 依据的定位与取值（git / RFC 9110）",
