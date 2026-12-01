@@ -122,8 +122,8 @@ mode = "concurrent"
 # 目录布局与命名判据见 `specs/core/execution.adoc`「临时产物」。
 dir = "tmp"
 # 长期驻留、不随清理的本地材料的落点目录名（项目根下）：外部源码副本、离线资源、取证留档等，按来源或对象分目录。
-# 判据见 `specs/general/vendor-dir.adoc`「长期驻留的本地材料（`vendor/`）」——它与 `tmp/` 的分界在那一节。
-vendor_dir = "vendor"
+# 判据见 `specs/general/keep-dir.adoc`「长期驻留的本地材料（`keep/`）」——它与 `tmp/` 的分界在那一节。
+keep_dir = "keep"
 # 更新自身时新版本脚本的文件名后缀（与本轮真身同名不同后缀）与"待换标记"的文件名后缀
 self_update_suffix = ".update"
 self_handoff_suffix = ".handoff"
