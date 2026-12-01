@@ -35387,7 +35387,7 @@ class TestCheckCleanupGuard(CheckSpecsTestCase):
     """
 
     CI = "specs/general/cleanup.adoc"
-    # 外部源码副本的判据本体在通用层 vendor-dir.adoc；本防线也核它的要点（与清理同族），
+    # 长期驻留材料的判据本体在通用层 vendor-dir.adoc；本防线也核它的要点（与清理同族），
     # 夹具须把这份真文件落进来，否则"缺整节"与"要点被抽"两类反例会撞同一条报错。
     VENDOR = "specs/general/vendor-dir.adoc"
 
