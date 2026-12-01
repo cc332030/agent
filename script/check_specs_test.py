@@ -35617,6 +35617,11 @@ class TestCheckCommentLanguageGuard(CheckSpecsTestCase):
         self._run_without(self.CNB, "不追认为违规")
         self.assertIn("不追认为违规", self.error_texts())
 
+    def test_external_skill_defaults_clause_removed_reports(self):
+        # 反例：『外部 skill/工具默认文案不覆盖本规范』被抽 → skill 默认 LGTM + 双渠道重新无裁决（本轮复发根因）
+        self._run_without(self.CNB, "外部 skill / 工具的默认文案不覆盖本规范")
+        self.assertIn("外部 skill", self.error_texts())
+
     def test_general_clause_removed_reports(self):
         # 反例：通用层同口径条被抽 → 非 CNB 环境读不到
         self._run_without(self.COLLAB, "评论只用中文写、结论带事实理由")
