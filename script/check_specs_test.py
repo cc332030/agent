@@ -33392,6 +33392,102 @@ class TestCheckSelfConsistencyAuditGuard(CheckSpecsTestCase):
         self.assertIn("全量检查面含**规范自洽性审视**", self._run())
 
 
+class TestCheckKnowledgeDistillGuard(CheckSpecsTestCase):
+    """钉住『知识提炼 + 优化文档的步骤』：判据本体在 doc.adoc、执行在 refactor、从 review 移除。
+
+    用户口径：每个 review 步骤下自动提炼本项目的步骤文档（"提炼知识"），把踩过的坑、
+    被否掉的方案、必确认点沉淀成"下次照着做"的文档（正面样例：某网关项目收尾时总结的 onboarding
+    文档）；随后纠正判据归文档规范，最后定为"从 review 下移除、统一放重构下，作为文档规范里
+    优化文档的步骤"——物理结构 + 逻辑结构两维都过、一次迁移所有引用、按需拆分合并一次性收敛。
+    归类口径记进公共规范（doc.adoc「判据归内容规范、执行归活动规范」）。
+    """
+
+    DOC_SPEC = "specs/general/doc.adoc"
+    REVIEW_SPEC = "specs/general/review.adoc"
+    REFACTOR_SPEC = "specs/general/refactor.adoc"
+    REVIEW_PROMPT = "prompts/review.adoc"
+    REFACTOR = "prompts/refactor.adoc"
+    REFINE = "prompts/spec-refine.adoc"
+    REGISTRY = "PROMPTS.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+
+    def _write_valid(self):
+        for rel in (self.DOC_SPEC, self.REVIEW_SPEC, self.REFACTOR_SPEC, self.REVIEW_PROMPT, self.REFACTOR, self.REFINE, self.REGISTRY):
+            self.write_real_file(rel)
+        self.write_rules_fixture()
+
+    def _mutate(self, rel, removed, replacement=""):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(cm.__file__)))
+        with open(os.path.join(repo_root, rel), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(removed, text)
+        self._write_valid()
+        self.write(rel, text.replace(removed, replacement, 1))
+
+    def _run(self):
+        cm.check_knowledge_distill_guard()
+        return self.error_texts()
+
+    def test_valid_passes(self):
+        self._write_valid()
+        cm.check_knowledge_distill_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_criterion_body_dropped_reports(self):
+        # 反例①：判据本体被抽——文档规范里找不到判定标准，重构也无可回指的真源
+        self._mutate(self.DOC_SPEC, "**判定标准（任一命中即须落成项目内的步骤文档）**", "")
+        self.assertIn("判定标准（任一命中即须落成项目内的步骤文档）", self._run())
+
+    def test_unique_source_dropped_reports(self):
+        # 反例②："唯一真源"声明被抽——判据不再明确归文档规范
+        self._mutate(self.DOC_SPEC, "**本节是\"知识提炼\"判据的唯一真源**", "各写各的")
+        self.assertIn("本节是\"知识提炼\"判据的唯一真源", self._run())
+
+    def test_optimize_steps_dropped_reports(self):
+        # 反例③：优化文档的步骤被抽——两维结构 + 一次迁移 + 按需拆分合并的本体没了
+        self._mutate(self.DOC_SPEC, "**一次迁移所有引用位置（L1）**", "")
+        self.assertIn("一次迁移所有引用位置", self._run())
+
+    def test_classification_lesson_dropped_reports(self):
+        # 反例④：归类口径（本轮教训）被抽——下一次仍会把判据本体放反到活动规范
+        self._mutate(self.DOC_SPEC, "== 判据归内容规范、执行归活动规范（判据本体放对位置）", "")
+        self.assertIn("判据归内容规范、执行归活动规范", self._run())
+
+    def test_knowledge_back_in_review_spec_reports(self):
+        # 反例⑤：知识提炼又被写进 review 规范——已从 review 移除、统一归重构
+        self._mutate(self.REVIEW_SPEC, "== 问题记录", "== 问题记录\n\n**知识提炼（步骤文档沉淀）**：见 doc.adoc")
+        self.assertIn("从 review 移除", self._run())
+
+    def test_knowledge_back_in_review_prompt_reports(self):
+        # 反例⑥：知识提炼又被写进 review 题面——review 只查问题、不做文档结构改动
+        self._mutate(self.REVIEW_PROMPT, "2. 全量检查", "2. 全量检查（另含知识提炼（步骤文档沉淀））")
+        self.assertIn("从 review 移除", self._run())
+
+    def test_refactor_execution_dropped_reports(self):
+        # 反例⑦：重构题面缺文档重构执行面——题面不点名时执行者正好不做文档结构重构
+        self._mutate(self.REFACTOR, "**一次迁移所有引用位置**", "")
+        self.assertIn("一次迁移所有引用位置", self._run())
+
+    def test_refactor_spec_execution_body_dropped_reports(self):
+        # 反例：重构活动规范（与 review 并列）缺执行面回指——判据本体与执行面失联
+        self._mutate(self.REFACTOR_SPEC, "== 重构须落地的检查面", "")
+        self.assertIn("执行面归重构规范", self._run())
+
+    def test_refine_scan_dropped_reports(self):
+        # 反例⑧：一键优化规范的扫描面没点名这一类
+        self._mutate(self.REFINE, "**另含『知识提炼（步骤文档沉淀）』**", "")
+        self.assertIn("另含『知识提炼（步骤文档沉淀）』", self._run())
+
+    def test_registry_dropped_reports(self):
+        # 反例⑨：统一入口登记表缺文档重构登记——读者按入口判断重构查什么面时读不到
+        self._mutate(self.REGISTRY, "**文档重构按 `specs/general/doc.adoc`「优化文档的步骤」执行**", "")
+        self.assertIn("文档重构按", self._run())
+
 class TestCheckHandoffDurabilityGuard(CheckSpecsTestCase):
     """钉住『交接：什么必须扛过中断』（用户提出）。
 

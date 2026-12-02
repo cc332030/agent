@@ -1,0 +1,117 @@
+# 『知识提炼（步骤文档沉淀）』+『优化文档的步骤』防线。
+# 用户点名的失效：同类工作反复做过却无可复用步骤文档、踩过的坑/必确认点只留在口头与历史里；
+# 优化文档时只改措辞、不动物理结构（文件）与逻辑结构（内容）、不一次迁移所有引用、不按需拆分合并。
+# 用户口径演变：先说"每个 review 步骤下自动提炼步骤文档（提炼知识）"，随后纠正"归文档规范、
+# review 引入"，最后定为"从 review 下移除、统一放重构下，作为文档规范里优化文档的步骤"。
+# 故判据本体与优化步骤在 `specs/general/doc.adoc`，执行规范在 `specs/general/refactor.adoc`
+# （再由它回指可复制的执行步骤 `prompts/refactor.adoc`），review 规范与 review 命令**不得**
+# 再承载这两面（file_forbidden 钉住）。
+# 本文件只给"要点在不在"，判定标准不抄第二份（抄了就是第二真源，改一处必漏另一处）。
+
+# 判据本体（唯一真源）：文档规范的「知识提炼（步骤文档沉淀）」节。
+[[guards.check_knowledge_distill_guard]]
+file = "specs/general/doc.adoc"
+section = "知识提炼（步骤文档沉淀）"
+kind = "section_groups"
+groups = [
+    [
+        "知识提炼的判定标准",
+        [
+            "**本节是\"知识提炼\"判据的唯一真源**",
+            "**判定标准（任一命中即须落成项目内的步骤文档）**",
+            "**可沉淀的面（回答\"还有哪些可以做的\"",
+            "**落点与形态（L1）**",
+            "**边界（L1）**",
+        ],
+        "缺它时文档规范里找不到判据本体：反复做过却没沉淀、踩坑没落文档、步骤文档过时的形态失去唯一可回指的真实来源",
+    ],
+]
+message = "『知识提炼』判据本体被破坏：{file} 的「知识提炼（步骤文档沉淀）」节缺失要点 {missing}——{desc}；本体必须归文档规范、不得写进 review 规范"
+
+# 优化文档的步骤（本次新增）：文档规范的「优化文档的步骤」节。
+[[guards.check_knowledge_distill_guard]]
+file = "specs/general/doc.adoc"
+section = "优化文档的步骤（物理结构 + 逻辑结构 + 一次迁移所有引用）"
+kind = "section_groups"
+groups = [
+    [
+        "优化文档的判据本体",
+        [
+            "**两个维度都要过、不得只调内容（L1）**",
+            "**一次迁移所有引用位置（L1）**",
+            "**按需拆分或合并，一次性迁移（L1）**",
+            "**一次性的触发与边界（L1）**",
+            "**执行归重构、不从 review 发起（L1）**",
+        ],
+        "缺它时『优化文档』只改措辞、不动物理/逻辑结构、不一次迁移引用、不按需拆分合并，且找不到唯一可回指的判据本体",
+    ],
+]
+message = "『优化文档的步骤』判据本体被破坏：{file} 的该节缺失要点 {missing}——{desc}；两维结构 + 一次迁移所有引用 + 按需拆分合并是本类任务的本体"
+
+# 归类口径：本体归内容规范、执行归活动规范。
+[[guards.check_knowledge_distill_guard]]
+file = "specs/general/doc.adoc"
+kind = "file_tokens"
+tokens = ["== 判据归内容规范、执行归活动规范（判据本体放对位置）",
+          "**先判本体讲的是什么、归到那类内容的规范（L1）**",
+          "**放反即归位、并把教训记进公共规范（L1）**"]
+message = "『判据归内容、执行归活动』这条归类口径被破坏：{file} 缺 {missing}——下一次新增判据仍会把本体放反到活动规范里"
+
+# review 规范侧：不得再承载知识提炼/优化文档这两面（已从 review 移除、统一归重构）。
+[[guards.check_knowledge_distill_guard]]
+file = "specs/general/review.adoc"
+kind = "file_forbidden"
+forbidden = ["term-knowledge-distill", "知识提炼", "优化文档的步骤"]
+message = "『从 review 移除』被破坏：{file} 又出现了 {hit}——知识提炼与优化文档执行面已从 review 移除、统一归重构线，不得在 review 规范里重建"
+
+# review 命令侧：不得再检查知识提炼（已从 review 检查面移除）。
+[[guards.check_knowledge_distill_guard]]
+file = "prompts/review.adoc"
+kind = "file_forbidden"
+forbidden = ["知识提炼", "步骤文档沉淀"]
+message = "『从 review 移除』被破坏：{file} 又出现了 {hit}——review 只查问题、不做结构改动，知识提炼与文档重构执行面归重构提示词"
+
+# 重构活动规范侧：**执行规范本体**（与 review 并列的活动规范）——承接两维结构、一次迁移、
+# 按需拆分合并、知识提炼沉淀的执行面，逐面回指 doc.adoc 的判据本体，不复述。
+[[guards.check_knowledge_distill_guard]]
+file = "specs/general/refactor.adoc"
+kind = "file_tokens"
+tokens = ["== 重构须落地的检查面",
+          "specs/general/doc.adoc",
+          "「优化文档的步骤」",
+          "「知识提炼（步骤文档沉淀）」",
+          "不从评审发起",
+          "specs/general/review.adoc"]
+message = "『执行面归重构规范』被破坏：{file} 缺 {missing}——重构活动的规范本体（与 review 并列）未承接文档重构执行面，判据本体与执行面失联"
+
+# 重构命令侧：**执行面**（两维 + 一次迁移 + 按需拆分合并 + 知识提炼沉淀），回指 doc.adoc 本体。
+[[guards.check_knowledge_distill_guard]]
+file = "prompts/refactor.adoc"
+kind = "file_tokens"
+tokens = ["**文档重构检查面（L1）**",
+          "specs/general/doc.adoc",
+          "「优化文档的步骤」",
+          "**一次迁移所有引用位置**",
+          "**按需拆分或合并并一次性迁移**",
+          "知识提炼（步骤文档沉淀）",
+          "**这两面都在重构里执行，不在 review 里做**"]
+message = "『执行归重构』被破坏：{file} 的文档重构执行面缺失要点 {missing}——题面不点名时执行者正好不做文档结构重构；规范本体在 specs/general/refactor.adoc、判据本体回指 doc.adoc"
+
+# 一键优化规范侧：**借用而不重写**、回指判据本体。
+[[guards.check_knowledge_distill_guard]]
+file = "prompts/spec-refine.adoc"
+kind = "file_tokens"
+tokens = ["**另含『知识提炼（步骤文档沉淀）』**",
+          "specs/general/doc.adoc",
+          "执行归重构提示词 `prompts/refactor.adoc`"]
+message = "『知识提炼』防线被破坏：{file} 的扫描面与落地步缺失要点 {missing}——缺它时本命令会自己再写一份判定标准（第二真源），或干脆不扫这一类"
+
+# 统一入口登记表（PROMPTS.adoc）。
+[[guards.check_knowledge_distill_guard]]
+file = "PROMPTS.adoc"
+kind = "file_tokens"
+tokens = ["**文档重构按 `specs/general/doc.adoc`「优化文档的步骤」执行**",
+          "**扫描面另含知识提炼（步骤文档沉淀）**",
+          "specs/general/refactor.adoc",
+          "specs/general/doc.adoc"]
+message = "『防线登记』被破坏：{file} 登记表缺 {missing}——按入口判断重构查什么面的读者读不到文档重构，且判据本体落点指错"

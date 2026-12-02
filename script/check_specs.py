@@ -134,6 +134,8 @@
 
  104. 规范自洽性审视防线（**用户提出**）：用户口径——规范自己声明的加载/准入/分层规则，规范自身条文却违反它（「规则与实例分离」的条文里带着实证、「不复述」后紧接整段展开、声明"按需可取"却无人接上检索链）；review 要查出来、一键优化规范也要处理，且**借用 review 的部分逻辑、不写两份**。判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」的『规范自洽性审视属必查的问题形态』（自相矛盾 / 加载规则不自洽 / 声明未兑现三条判定标准），两份命令只点名与回指。由 `check_self_consistency_audit_guard` 钉住；「某处声明与写法到底对不对得上」属语义判断与运行时事实，交人/子 agent 复核。
 
+ 105. 知识提炼 + 优化文档的步骤防线（**用户提出**）：用户口径演变——先要『每个 review 步骤下自动提炼本项目步骤文档（提炼知识）』，再纠正『判据归文档规范、review 引入』，最后定为『从 review 下移除、统一放重构下，作为文档规范里优化文档的步骤』：优化文档须同时调整文件与内容两层结构，并全量改写引用、按需要拆分或合并。**判据本体唯一落点在通用层 `specs/general/doc.adoc`**：「知识提炼（步骤文档沉淀）」（三条判定标准：反复做过却无可复用步骤文档 / 踩过的坑与必确认点没落文档 / 已有步骤文档与实际做法脱节；可沉淀面清单回指既有判据）与「优化文档的步骤」（两维结构 + 一次迁移所有引用 + 按需拆分合并 + 一次性的触发与边界）。**执行规范归通用层 `specs/general/refactor.adoc`（与 review 并列的重构活动规范，逐面回指本体）、执行步骤在 `prompts/refactor.adoc` 的文档重构一类**，`specs/general/review.adoc` 与 `prompts/review.adoc` **不得再承载这两面**（file_forbidden 钉住）；一键优化规范借用同一份判据本体、不重写。**归类口径固化成公共规范** `specs/general/doc.adoc` 的「本体归内容、执行归活动」条。由 `check_knowledge_distill_guard` 钉住；『某类工作算不算反复做过、该不该沉淀、文档写得好不好、该不该拆并』属语义判断与运行时事实，交人/子 agent 复核，边界见判据本体。
+
 **清单一到此为止**：下面「逐项说明」里的 ` NN. ` 是同一批编号的逐项展开，不是第二份索引
 （两处都按"编号清单"读会把它们读成重号与乱序）。
 
@@ -16865,6 +16867,33 @@ def check_self_consistency_audit_guard():
     phase_done()
 
 
+def check_knowledge_distill_guard():
+    """『知识提炼 + 优化文档的步骤』防线（**用户提出**）：判据在文档规范、执行在重构、从 review 移除。
+
+    用户口径演变：先要"每个 review 步骤下自动提炼本项目步骤文档（提炼知识）"，再纠正
+    "判据归文档规范、review 引入"，最后定为"从 review 下移除、统一放重构下，作为文档规范里
+    优化文档的步骤"——优化文档须做物理结构（文件）与逻辑结构（内容）两维调整、一次迁移所有
+    引用、按需拆分合并并一次性收敛。
+
+    判据本体唯一落点在通用层 `specs/general/doc.adoc` 的两节：「知识提炼（步骤文档沉淀）」
+    （三条判定标准 + "可沉淀的面"清单回指既有判据）与「优化文档的步骤」（两维结构 + 一次迁移
+    所有引用 + 按需拆分合并 + 一次性的触发与边界）；归类口径 `doc.adoc`「判据归内容规范、
+    执行归活动规范」把"本体归内容、执行归活动"固化成公共规范。执行规范归通用层
+    `specs/general/refactor.adoc`（与 review 并列的活动规范，逐面回指本体），执行步骤在
+    `prompts/refactor.adoc` 的文档重构一类；`specs/general/review.adoc` 与 `prompts/review.adoc`
+    **不得再承载这两面**
+    （file_forbidden 钉住）；一键优化规范 `prompts/spec-refine.adoc` 借用同一份判据本体、不重写；
+    登记表 `PROMPTS.adoc` 在重构行登记。**按各节自己的正文核**（不是整份文件）。
+    规则数据落点＝`script/specs-rules/review/guards/check_knowledge_distill_guard.toml`。
+
+    只钉「判据与回指是否仍在」——"某类工作算不算反复做过、该沉淀什么、文档写得好不好、
+    该不该拆并"属**语义判断**（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("『知识提炼 + 优化文档的步骤』防线检查（判据在 doc、执行在 refactor、从 review 移除）")
+    run_rule_guard("check_knowledge_distill_guard")
+    phase_done()
+
+
 def check_role_skill_handoff_guard():
     """『专家与技能（默认按角色/技能移交，主 agent 只编排）』防线（**用户提出**）。
 
@@ -17496,6 +17525,7 @@ CHECKS = (
     check_self_serve_guard,
     check_degradation_scan_guard,
     check_self_consistency_audit_guard,
+    check_knowledge_distill_guard,
     check_source_management_guard,
     check_file_role_guard,
     check_site_link_guard,
