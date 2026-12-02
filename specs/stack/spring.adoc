@@ -6,6 +6,7 @@
 
 * **依赖注入默认使用构造器注入**；无注入字段时添加 `@AllArgsConstructor` 属正常写法，不作问题提醒。
 * **禁止字段注入（`@Autowired` 直接标注字段）、setter 注入**：构造器注入保证依赖不为 null、便于测试与不可变，除非确有必要（循环依赖等）并说明原因。
+* **构造器注入的 lombok 注解优先用 `@AllArgsConstructor`（L2）**：**本集合的判据化取值，不是 Spring 或 lombok 官方要求**（规范只要求构造器注入、未点名任何 lombok 注解）。用 lombok 生成注入构造器时**默认取全参构造注解 `@AllArgsConstructor`**。判定看注解选型，不看"当作哪种写法"的主观理解；**确有必要用 `@RequiredArgsConstructor` 时允许，须在代码注释写明理由**（优先是 L2、可偏离）。**边界**：① 本条只管注入构造器的注解选型，`specs/stack/java.adoc`「编码」的「无参 / 必参 / 全参构造优先用 lombok、不手写」不受影响——必参/全参构造的语义区分仍按该处执行；② 存量 `@RequiredArgsConstructor` 随动迁移（见 `specs/core/execution.adoc`），不一次性整改；③ 确有必要（如循环依赖）不走构造器注入时按上一条说明原因。**依据（标准名/编号）**：Project Lombok 官方文档（`@RequiredArgsConstructor` 只为 `final`/`@NonNull` 且未在声明处初始化的字段生成构造、`@AllArgsConstructor` 为每个实例字段生成构造参数），ISO/IEC 25010（可维护性：同一注入形态只有一处来源）。
 * **注入的 Bean 优先用接口/抽象类型声明**：面向接口注入便于替换实现与测试，除非确无多实现。
 * **实现由注解处理器生成的类型（映射/转换一类）同样按容器 Bean 取用（L2）**：这类类型的实现**不在源码里**（由注解处理器在编译期生成），须让生成的实现成为容器 Bean、**取用一律靠注入**——不得在调用点自己取实例。取值与判定标准见 `specs/stack/java.adoc`「对象转换（MapStruct）」那一节，本处只指向、不复述。
 

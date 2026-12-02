@@ -26256,6 +26256,111 @@ class TestCheckGetterBridgeGuard(_StackGuardTestCase):
         self.assertIn("访问器桥接", self.error_texts())
 
 
+class TestCheckConstructorInjectionGuard(_StackGuardTestCase):
+    """钉住『构造器注入的 lombok 注解优先用 `@AllArgsConstructor`』（用户提出）。
+
+    用户指出规范原文只要求构造器注入、并未点名 `@RequiredArgsConstructor`，要求改成优先
+    使用 `@AllArgsConstructor`。最易被冲掉的是条文（改成"优先必参"或删掉）、取舍定性
+    （被读成官方要求）、判定标准（退化成主观理解、或丢了 L2 豁免）、边界（不得推翻
+    java.adoc 的构造注解语义）与依据名。判据按「注入」节核。
+    """
+
+    DOC = "specs/stack/spring.adoc"
+    CONST = "SPRING_STACK_FILE"
+
+    def test_valid_passes(self):
+        # 正例兼锚点自检：真文档逐字进夹具时防线必须报绿
+        self._write_valid()
+        cm.check_constructor_injection_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_entry_bullet_removed_reports(self):
+        # 反例①：整条被摘掉 -> 该条失去落点
+        self._write_mutated("* **构造器注入的 lombok 注解优先用 `@AllArgsConstructor`（L2）**",
+                            "* **注入怎么写都行**")
+        cm.check_constructor_injection_guard()
+        self.assertIn("构造器注入的 lombok 注解优先用", self.error_texts())
+
+    def test_level_removed_reports(self):
+        # 反例②：L2 标注被抽 -> 该条被静默改级
+        self._write_mutated("优先用 `@AllArgsConstructor`（L2）", "优先用 `@AllArgsConstructor`")
+        cm.check_constructor_injection_guard()
+        self.assertIn("L2", self.error_texts())
+
+    def test_default_allargs_removed_reports(self):
+        # 反例③：默认取全参构造注解被抽 -> 只剩"优先"、落不到具体注解
+        self._write_mutated("默认取全参构造注解 `@AllArgsConstructor`")
+        cm.check_constructor_injection_guard()
+        self.assertIn("默认取全参构造注解", self.error_texts())
+
+    def test_discretion_removed_reports(self):
+        # 反例④：取舍定性被删 -> 被读成官方要求
+        self._write_mutated("本集合的判据化取值，不是 Spring 或 lombok 官方要求")
+        cm.check_constructor_injection_guard()
+        self.assertIn("不是 Spring 或 lombok 官方要求", self.error_texts())
+
+    def test_discretion_moved_to_end_reports(self):
+        # 反例④b：取舍定性被挪到条目末尾 -> 加载方先读到条文、被读成官方要求
+        # （只核"定性句子在不在"的锚点会被兜住，须连"紧接条文标题"的位置一起钉）
+        text = self.TEXT
+        qual = ("**本集合的判据化取值，不是 Spring 或 lombok 官方要求**"
+                "（规范只要求构造器注入、未点名任何 lombok 注解）。")
+        self.assertIn(qual, text)
+        moved = []
+        for line in text.replace(qual, "", 1).split("\n"):
+            if line.startswith("* **构造器注入的 lombok 注解优先用"):
+                moved.append(line + qual)
+            else:
+                moved.append(line)
+        self.write(self.DOC, "\n".join(moved))
+        self.write("AGENTS_COMMON.adoc", self.COMMON)
+        cm.check_constructor_injection_guard()
+        self.assertIn("本集合的判据化取值，不是 Spring 或 lombok 官方要求", self.error_texts())
+
+    def test_criteria_removed_reports(self):
+        # 反例⑤：判定标准被抽 -> 退化成主观理解
+        self._write_mutated("判定看注解选型")
+        cm.check_constructor_injection_guard()
+        self.assertIn("判定看注解选型", self.error_texts())
+
+    def test_subjective_clause_removed_reports(self):
+        # 反例⑤b：『不看主观理解』半句被抽 -> 判定退化为"当作哪种写法"的主观理解
+        self._write_mutated('不看"当作哪种写法"的主观理解')
+        cm.check_constructor_injection_guard()
+        self.assertIn("主观理解", self.error_texts())
+
+    def test_exception_removed_reports(self):
+        # 反例⑥：L2 豁免被抽 -> "优先"被写成强制
+        self._write_mutated("确有必要用 `@RequiredArgsConstructor` 时允许，须在代码注释写明理由")
+        cm.check_constructor_injection_guard()
+        self.assertIn("须在代码注释写明理由", self.error_texts())
+
+    def test_boundary_java_semantics_removed_reports(self):
+        # 反例⑦：与 java.adoc 构造注解语义的边界被抽 -> 本条被读成推翻 java.adoc
+        self._write_mutated("无参 / 必参 / 全参构造优先用 lombok、不手写")
+        cm.check_constructor_injection_guard()
+        self.assertIn("无参 / 必参 / 全参构造优先用 lombok", self.error_texts())
+
+    def test_boundary_legacy_removed_reports(self):
+        # 反例⑧：存量边界被抽 -> 等于要求一次性整改
+        self._write_mutated("随动迁移")
+        cm.check_constructor_injection_guard()
+        self.assertIn("随动迁移", self.error_texts())
+
+    def test_basis_removed_reports(self):
+        # 反例⑨：依据名被删 -> 无从追溯
+        self._write_mutated("Project Lombok 官方文档")
+        cm.check_constructor_injection_guard()
+        self.assertIn("Project Lombok 官方文档", self.error_texts())
+
+    def test_section_missing_reports(self):
+        # 反例⑩：整节被删 -> 该条失去落点
+        self.write("specs/stack/spring.adoc", "= Spring 规范\n\n== 配置\n\n* 略。\n")
+        self.write("AGENTS_COMMON.adoc", self.COMMON)
+        cm.check_constructor_injection_guard()
+        self.assertIn("注入", self.error_texts())
+
+
 class TestCheckValidationEntryGuard(_StackGuardTestCase):
     """钉住『方法参数校验入口统一用 `@Validated`』（用户从存量项目规范引入）。
 

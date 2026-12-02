@@ -16482,6 +16482,26 @@ def check_getter_bridge_guard():
         run_rule_guard("check_getter_bridge_guard")
 
 
+def check_constructor_injection_guard():
+    """『构造器注入的 lombok 注解优先用 `@AllArgsConstructor`』防线（用户提出）。
+
+    用户指出规范原文只要求构造器注入、并未点名 `@RequiredArgsConstructor`，要求改成
+    优先使用 `@AllArgsConstructor`。要治的失效：规范读成"点名了必参注解"、或该条被降级/
+    删除后又被写回 `@RequiredArgsConstructor`。`@AllArgsConstructor`/`@RequiredArgsConstructor`
+    都是 Spring + lombok 语境下的概念，故只核技术栈层（`specs/stack/spring.adoc`「注入」）。
+    "某处算不算注入构造器、存量该不该改"属语义判断（见 `GUARD_CHECK_LIMITS`），
+    交人/子 agent 复核。
+    """
+    phase("构造器注入注解选型防线检查")
+    rel = os.path.relpath(SPRING_STACK_FILE, REPO_ROOT).replace("\\", "/")
+    if not os.path.isfile(SPRING_STACK_FILE):
+        err(f"缺少文件 {rel}——『构造器注入注解选型』的落点丢失"
+            "（`@AllArgsConstructor`/`@RequiredArgsConstructor` 都是 Spring + lombok 语境，须落在技术栈层）", rel)
+    else:
+        run_rule_guard("check_constructor_injection_guard")
+    phase_done()
+
+
 def check_validation_entry_guard():
     """『方法参数校验入口统一用 `@Validated`』防线（从存量项目规范引入）。
 
@@ -17478,6 +17498,7 @@ CHECKS = (
     check_javadoc_path_base_guard,
     check_java_test_naming_hint_guard,
     check_javadoc_test_direction_guard,
+    check_constructor_injection_guard,
     check_validation_entry_guard,
     check_http_contract_guard,
     check_baseline_sync_guard,
