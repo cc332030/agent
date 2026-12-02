@@ -190,6 +190,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_javadoc_path_base_guard` | `script/specs-rules/doc/guards/check_javadoc_path_base_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_java_test_naming_hint_guard` | `script/specs-rules/java/guards/check_java_test_naming_hint_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_javadoc_test_direction_guard` | `script/specs-rules/java/guards/check_javadoc_test_direction_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_constructor_injection_guard` | `script/specs-rules/spring/guards/check_constructor_injection_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_validation_entry_guard` | `script/specs-rules/spring/guards/check_validation_entry_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_http_contract_guard` | `script/specs-rules/spring/guards/check_http_contract_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_baseline_sync_guard` | `script/specs-rules/check_baseline_sync_guard.adoc`

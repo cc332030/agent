@@ -1,0 +1,10 @@
+= 逐轮记账：构造器注入的 lombok 注解优先用 `@AllArgsConstructor`
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（构造器注入的 lombok 注解优先用 `@AllArgsConstructor`） | `check_constructor_injection_guard`（新增 #229） | 228 → **229** | 用户口径（Issue）：规范原文只要求构造器注入、并未点名 `@RequiredArgsConstructor`（"为什么用 RequiredArgsConstructor？哪里要求的"），要求改成优先使用 `@AllArgsConstructor`。**要治的失效**：规范被读成"点名了必参注解"、或该条被降级/删除后又写回 `@RequiredArgsConstructor`。**改动**：① `specs/stack/spring.adoc`「注入」新增一条（L2：默认取全参构造注解；取舍定性前置为非官方要求；按注解选型判、确有必要用必参注解时允许并注释写理由；三条边界——只管注入注解选型不改 java.adoc 的构造注解语义 / 存量随动迁移 / 循环依赖等例外按禁止字段注入条；依据名）；② 新防线规则数据 `script/specs-rules/spring/guards/check_constructor_injection_guard.toml`（一条 `section_groups` + 六组锚点），旁边零字节 `.adoc` 标记；③ `check_specs.py` 定义 `check_constructor_injection_guard` 并入 `CHECKS` 序列、`check_effective.py` 台账登记、`check_specs_test.py` 反例用例（十二例）；④ 依据两侧：`library/sources.adoc` 记 Spring 官方文档只要求构造器注入未点名 lombok 注解、lombok 两个构造注解的字段集合差异，`library/adoption.adoc` 登记"优先 AllArgsConstructor"是本集合判据化取舍。**只钉「判据是否仍在」**——「某处算不算注入构造器」「存量该不该改」属语义判断与运行时事实，交人/子 agent 复核。
+|===
