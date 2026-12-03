@@ -35518,6 +35518,109 @@ class TestCheckDependencyDirectAddGuard(CheckSpecsTestCase):
         self.assertIn("maven.adoc", self.error_texts())
 
 
+
+class TestCheckBuildToolDependencyGuard(CheckSpecsTestCase):
+    """钉住『构建期命令与工具须经依赖声明保证可用』防线（**用户提出**）。
+
+    用户口径：构建包不能依赖 7-zip 一类手动安装的第三方软件（跨端不一致、获取麻烦、无法
+    由包依赖保证），构建过程用到的命令、工具须经依赖等方式保证绝对可用。
+
+    最易被冲掉的几件事（故逐条覆盖）：**条文与 L1**（降成"能跑就行"即失效）、**判定标准**
+    （退化成无抓手的口号）、**下载渠道例外的条件**（缺则被读成绝对禁止或一句"先装"即可）、
+    **依据与取舍定性**（缺则被读成标准要求）、**加载门与公开面登记**（缺则写了却读不到）。
+    夹具用真文件副本 + 一处定点改动。
+    """
+
+    DEP = "specs/general/dependency.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    SOURCES = "library/sources.adoc"
+    ADOPTION = "library/adoption.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.base = {rel: self.read_real(rel) for rel in
+                     (self.DEP, self.COMMON, self.README, self.SOURCES, self.ADOPTION)}
+        self.write_rules_fixture()
+        for rel, text in self.base.items():
+            self.write(rel, text)
+
+    def _run_guard(self) -> None:
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_build_tool_dependency_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_without(self, rel: str, old: str) -> None:
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到要点 `{old}`")
+        self.write(rel, self.base[rel].replace(old, "", 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        # 正例兼锚点自检：真文档逐字进夹具时防线必须报绿
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        # 反例①：整节被删 → 本条失去落点
+        text = self.base[self.DEP]
+        start = text.index("== 构建期命令与工具的可用性")
+        end = text.index("\n== 包源（包仓库/镜像站）的选用", start)
+        self.write(self.DEP, text[:start] + text[end + 1:])
+        self._run_guard()
+        self.assertIn("构建期命令与工具的可用性", self.error_texts())
+
+    def test_rule_body_removed_reports(self):
+        # 反例②：条文与 L1 被抽 → 本条退回"能跑就行"
+        self._run_without(self.DEP, "构建期命令与工具须由依赖声明保证可用（L1）")
+        self.assertIn("构建期命令与工具须由依赖声明保证可用（L1）", self.error_texts())
+
+    def test_manual_install_ban_removed_reports(self):
+        # 反例③：手动安装禁令被抽 → 7-zip 一类工具重新可用
+        self._run_without(self.DEP, "不得**依赖执行者机器上手动安装")
+        self.assertIn("依赖执行者机器上手动安装", self.error_texts())
+
+    def test_criteria_removed_reports(self):
+        # 反例④：判定标准被抽 → 本条退化成无抓手口号
+        self._run_without(self.DEP, "未出现在任何依赖清单/构建声明里的外部命令")
+        self.assertIn("未出现在任何依赖清单/构建声明", self.error_texts())
+
+    def test_download_exception_removed_reports(self):
+        # 反例⑤：下载渠道例外被抽 → 要么读成绝对禁止、要么一句"先装"即可
+        self._run_without(self.DEP, "例外（L2，附条件可豁，须写明理由）")
+        self.assertIn("例外（L2", self.error_texts())
+
+    def test_discretion_removed_reports(self):
+        # 反例⑥：取舍定性被抽 → 本站加严取值被读成标准要求
+        self._run_without(self.DEP, "本集合的判据化取舍")
+        self.assertIn("本集合的判据化取舍", self.error_texts())
+
+    def test_dispatch_trigger_removed_reports(self):
+        # 反例⑦：加载门被抽 → "构建期工具"这一触发形态不加载 dependency.adoc
+        self._run_without(self.COMMON, "构建/打包用到外部命令或工具")
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_public_face_removed_reports(self):
+        # 反例⑧：公开面漏登记 → 引用方按 README 学习时看不到这条判据
+        self._run_without(self.README, "构建期命令与工具须由依赖声明保证可用")
+        self.assertIn("README.adoc", self.error_texts())
+
+    def test_library_basis_removed_reports(self):
+        # 反例⑨：依据侧的整段被删 → 读者分不清是本站取舍还是标准要求
+        text = self.base[self.SOURCES]
+        start = text.index("== 构建期命令与工具的可用性依据")
+        self.write(self.SOURCES, text[:start])
+        self._run_guard()
+        self.assertIn("library/sources.adoc", self.error_texts())
+
+    def test_library_adoption_removed_reports(self):
+        # 反例⑩：取舍侧被抽 → 本站加严口径被读成标准规定
+        self._run_without(self.ADOPTION, "构建期命令与工具须由依赖声明保证可用")
+        self.assertIn("library/adoption.adoc", self.error_texts())
+
 class TestCheckNoMemoryStoreGuard(CheckSpecsTestCase):
     """钉住『记录只落项目文档、不进任何"记忆"类载体』防线（**用户提出**）。
 
@@ -36866,11 +36969,94 @@ class TestCheckSolutionsPlanDesignGuard(CheckSpecsTestCase):
         self.assertEqual(cm.errors, [])
 
 
-class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
-    """钉住『Windows 上 PowerShell 最低优先级』防线（用户提出）。
+class TestCheckShellAvailabilityGuard(CheckSpecsTestCase):
+    """钉住『全端手段可得性排序』防线（用户提出，把 Windows 那条扩到全端）。
 
-    用户口径：Windows 下安全软件会拦截 PowerShell 执行，除非无法被替代，否则不允许使用。
-    反例逐项抽掉判据本体的六组锚点、调度器识别特征、公开面登记与 PowerShell 栈回指；
+    用户口径：按「能不能拿到、拿到能不能稳定跑」排序手段，系统内嵌优先，不限于 Windows。
+    反例逐项抽掉通用节的五组锚点、调度器识别特征、公开面登记与 Windows 栈回指；
+    夹具用真文件副本 + 一处定点改动，不手抄判据。
+    """
+
+    SCRIPT = "specs/general/script.adoc"
+    WIN = "specs/stack/windows.adoc"
+    GENERIC = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+        self.write_rules_fixture()
+        for rel in (self.SCRIPT, self.WIN, self.GENERIC, self.README):
+            self.write_real_file(rel)
+
+    def _run_guard(self) -> None:
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_shell_availability_guard()
+
+    def _mutate(self, rel: str, old: str, new: str = "") -> str:
+        text = self.read_real(rel)
+        self.assertIn(old, text, f"夹具失效：{rel} 找不到锚点 `{old}`")
+        self.write(rel, text.replace(old, new, 1))
+        return old
+
+    def test_valid_passes(self):
+        self._run_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_section_removed_reports(self):
+        self._mutate(self.SCRIPT, "== 手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）\n", "== 别的节\n")
+        self._run_guard()
+        self.assertIn("手段可得性排序", self.error_texts())
+
+    def test_method_removed_reports(self):
+        self._mutate(self.SCRIPT, "需**另装/另取**才能拿到的手段", "")
+        self._run_guard()
+        self.assertIn("排序方法", self.error_texts())
+
+    def test_system_embedded_removed_reports(self):
+        self._mutate(self.SCRIPT, "拿到就能用，不必先下载、安装、改配置或写专门的获取逻辑")
+        self._run_guard()
+        self.assertIn("系统内嵌先取", self.error_texts())
+
+    def test_command_form_removed_reports(self):
+        self._mutate(self.SCRIPT, "对命令与脚本两种形态一视同仁")
+        self._run_guard()
+        self.assertIn("命令与脚本两种形态", self.error_texts())
+
+    def test_fallback_removed_reports(self):
+        self._mutate(self.SCRIPT, "拿不到就按上面的次序退到系统内嵌手段")
+        self._run_guard()
+        self.assertIn("拿不到就退回内嵌", self.error_texts())
+
+    def test_local_value_backlink_removed_reports(self):
+        self._mutate(self.SCRIPT, "写在对应平台/栈文件里并回指本节")
+        self._run_guard()
+        self.assertIn("各端取值回指", self.error_texts())
+
+    def test_dispatcher_entry_removed_reports(self):
+        self._mutate(self.GENERIC, "选执行/脚本手段（全端）")
+        self._run_guard()
+        self.assertIn("加载调度器", self.error_texts())
+
+    def test_readme_registration_removed_reports(self):
+        self._mutate(self.README, "全端共用的执行/脚本手段可得性排序")
+        self._run_guard()
+        self.assertIn("README", self.error_texts())
+
+    def test_windows_backlink_removed_reports(self):
+        self._mutate(self.WIN, "本节只给 Windows 的取值")
+        self._run_guard()
+        self.assertIn("Windows 平台栈", self.error_texts())
+
+
+class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
+    """钉住『Windows 上命令/脚本手段优先级』防线（用户提出）。
+
+    用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；防隐藏式拦截与语法易写错。
+    反例逐项抽掉判据本体的七组锚点、调度器识别特征、公开面登记与 PowerShell 栈回指；
     夹具用真文件副本 + 一处定点改动，不手抄判据。
     """
 
@@ -36904,29 +37090,38 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self.assertEqual("", self.error_texts())
 
     def test_section_removed_reports(self):
-        self._mutate(self.WIN, "== 命令与脚本形态的取舍：PowerShell 排最后\n", "== 别的节\n")
+        self._mutate(self.WIN, "== 命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前\n", "== 别的节\n")
         self._run_guard()
-        self.assertIn("命令与脚本形态的取舍：PowerShell 排最后", self.error_texts())
+        self.assertIn("命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前", self.error_texts())
 
     def test_default_priority_removed_reports(self):
-        self._mutate(self.WIN, "PowerShell 是最低优先级、不默认使用（L1）")
+        self._mutate(self.WIN, "先取系统内嵌的，三方软件排最后（L1）")
         self._run_guard()
-        self.assertIn("最低优先级", self.error_texts())
+        self.assertIn("三方软件", self.error_texts())
 
-    def test_interception_reason_removed_reports(self):
-        self._mutate(self.WIN, "进程创建阶段")
+    def test_syntax_error_risk_removed_reports(self):
+        # 抽掉『语法易写错反复重试』这枚锚点：两道风险里的第二道（语法易错）
+        # 是 PowerShell 排在原生/批处理之后的一条独立理由，缺了则这道防点消失。
+        self._mutate(self.WIN, "语法与多数语言差异大、AI 易写错反复重试")
         self._run_guard()
-        self.assertIn("拦截理由", self.error_texts())
+        self.assertIn("两道风险", self.error_texts())
 
     def test_command_form_removed_reports(self):
         self._mutate(self.WIN, "日常直接敲一条命令")
         self._run_guard()
-        self.assertIn("命令与脚本两种形态都算", self.error_texts())
+        self.assertIn("命令与脚本两种形态", self.error_texts())
+
+    def test_third_party_ordering_removed_reports(self):
+        # 抽掉『拿不到的三方软件再好用也不构成换掉 PowerShell 的理由』——
+        # 这条是本轮新增的核心排序，缺了则 PowerShell 又会被降到三方软件之下。
+        self._mutate(self.WIN, "拿不到的三方软件再好用也不构成")
+        self._run_guard()
+        self.assertIn("系统内嵌优先于不可靠三方软件", self.error_texts())
 
     def test_exception_removed_reports(self):
-        self._mutate(self.WIN, "例外只有一类：PowerShell 能力无法被替代（L1）")
+        self._mutate(self.WIN, "例外：确需 PowerShell 专属能力或三方软件不可得（L1）")
         self._run_guard()
-        self.assertIn("不可替代例外", self.error_texts())
+        self.assertIn("三方软件不可得", self.error_texts())
 
     def test_criteria_removed_reports(self):
         self._mutate(self.WIN, "判定标准（任一命中即不合规）")
@@ -36951,7 +37146,7 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
 
     def test_readme_registration_removed_reports(self):
-        self._mutate(self.README, "Windows 上 PowerShell 排最后、不可替代才用")
+        self._mutate(self.README, "Windows 上系统自带优先、PowerShell 排在不可靠三方软件之前")
         self._run_guard()
         self.assertIn("README", self.error_texts())
 

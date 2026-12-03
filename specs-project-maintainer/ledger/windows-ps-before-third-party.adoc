@@ -1,0 +1,19 @@
+= 本轮记账：Windows 手段优先级纠正（PowerShell 高于不可靠三方软件）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（纠正上轮『PowerShell 排最后』的过度降权）
+| 沿用 `check_windows_ps_priority_guard`（不新开一道，只改判据与锚点）
+| 230 → **230**（不抬接线数：只换这一道的判据措辞与锚点组，由 6 组扩为 7 组）
+| 用户口径『刚刚说 powershell 不让用，但是转头用了 7-zip（需要单独下载甚至手动安装的三方软件）……powershell 优先级还是在不可靠的三方软件之上……主要防的是两点：安全软件拦截隐藏式 powershell、powershell 语言与很多语言都不一样 AI 经常写错重试很多遍』。上轮把 PowerShell 降到「最低优先级、仅不可被替代时用」，导致为躲 PowerShell 去用要单独下载/手动安装的三方软件（7-Zip 一类）——那类软件可能根本装不上，风险比 PowerShell 更根本。本轮把排序改为**系统内嵌优先（原生命令、`.bat`/`.cmd`、跨语言运行时入口）→ PowerShell → 需另装/可能装不上的三方软件**：PowerShell 至少系统内嵌、拿到就能用，三方软件拿不到时退到 PowerShell。两道风险仍钉住：① 安全软件拦的是**隐藏式** PowerShell 调用（拦的是这个进程，命令与脚本两种形态一视同仁），不是一律禁用；② PowerShell 语法与多数语言不同、AI 易写错反复重试，故按 `specs/stack/powershell.adoc` 跨版本口径取值。机械侧沿用同一道防线：锚点组 6→7（增『系统内嵌优先于不可靠三方软件』与『两道风险』）、README/调度器/PS 栈回指同步、反例用例补『三方软件排序被抽』一条；「本机三方软件是否真装得上、是否真被拦」属运行时事实与语义判断，交人/子 agent 复核。
+|===
+
+== 落到哪
+
+* 判据本体：`specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」。
+* 机械抓手：`script/specs-rules/verify/guards/check_windows_ps_priority_guard.toml`（沿用）+ `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`（6→7 组）+ `script/check_specs.py` 的 `check_windows_ps_priority_guard` + 反例用例 `TestCheckWindowsPsPriorityGuard`。
+* 与上一轮同一道防线：治的是同一处失效面（Windows 上选什么手段），拆成两道会让"排序"与"两道风险"各自漂移，故扩面不新开。
