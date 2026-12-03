@@ -29,15 +29,16 @@ token_list = "DOC_SYNC_SECTION_ANCHORS"
 min = 7
 
 [[guards.check_doc_sync_guard]]
-file = "AGENTS_COMMON.adoc"
+file = "specs/core/CORE.adoc"
 kind = "line_tokens"
-anchor = ["注释与文档"]
+anchor = ["每次任务收尾都逐项核对并同步受影响的文档"]
 tokens = [
-    "，任务完成后同步更新文档**",
-    "注释也算文档",
+    "设计/功能全览/进度/代码注释四类逐个问",
+    "注释也算",
+    "漏一项与没做同判",
     "specs/general/doc.adoc",
 ]
-message = "任务完成后同步更新文档防线：调度器 {file} 的「注释与文档」行未登记识别特征 {missing}——收尾时读不到'要核对文档同步'，规则实际失效"
+message = "任务完成后同步更新文档防线：必加载层 {file} 的浓缩底线缺 {missing}——这条只在通用层按需加载时，纯代码任务不命中文档主题就收尾不核对，规则实际失效"
 
 [[guards.check_doc_sync_guard]]
 file = "README.adoc"
