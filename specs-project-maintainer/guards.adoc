@@ -72,6 +72,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_test_data_desensitize_guard` | `script/specs-rules/check_test_data_desensitize_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_adoption_guard` | `script/specs-rules/check_adoption_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_ci_cd_guard` | `script/specs-rules/check_ci_cd_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_build_script_guard` | `script/specs-rules/build/guards/check_build_script_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_yaml_string_quote_guard` | `script/specs-rules/check_yaml_string_quote_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_no_mechanism_claims_in_public` | `script/specs-rules/check_no_mechanism_claims_in_public.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_public_facing_docs_stay_self_contained` | `script/specs-rules/check_public_facing_docs_stay_self_contained.adoc`
