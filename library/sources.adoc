@@ -775,3 +775,21 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：规则本体与判定标准见 `specs/general/dependency.adoc`「构建期命令与工具的可用性」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料只给"依赖显式声明、可移植、单一来源"的方向与下限，**未**点名"构建期命令与外部工具"这一类对象、**未**规定"必须由包依赖保证可用"这一具体取值，**也未**规定无包依赖形态时的下载渠道例外——该取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成某个标准的要求。
 * 实证反例（**本项目真实记录**）：用户指出构建包不能依赖 7-zip 一类手动安装的第三方软件（跨端不一致、获取麻烦、无法由包依赖保证），要求构建期工具经依赖等方式保证绝对可用。
+
+== 安装程序三种模式的依据（Microsoft 标准安装程序选项 / POSIX Exit Status）
+
+* 材料（**逐字取回**）：**Microsoft Learn「Standard Installer command-line options」**（本次联网取回并逐字核对）——`/quiet`："The installer runs an installation without displaying a user interface. No prompts, messages, or dialog boxes display to the user. The user can't cancel the installation."；`/passive`："The installer displays a progress bar to the user that indicates that an installation is in progress, but displays no prompts or error messages to the user. The user can't cancel the installation."；**Microsoft Learn「Command-line options」**（本次联网取回）——`/L [flags] Logfile`："Writes logging information into a logfile at the specified existing path…Flags indicate which information to log."
+* 材料（**按公开章节与语义定位、未逐字取回**）：**POSIX Exit Status**（进程退出码 0 表示成功、非 0 表示失败）；**ISO/IEC 25010**（可靠性、易用性、可维护性）；**ISO/IEC/IEEE 29148**（要求无歧义、可验证）；**ISO 9241-110**（可控与自解释）；**RFC 2119 / RFC 8174**（MUST 与 SHOULD/MAY 的分级）。
+* 依据要点（逐字部分照上、其余为**要点转述非逐字摘录**）：① 微软把"界面显示程度"与"是否弹提示/是否可取消"分成不同开关——`/passive` 显示进度条但无提示、`/quiet` 连界面都不显示，**两个维度正交**；② `/L` 把日志落到指定文件；③ POSIX 给退出码的方向约定。
+* 用途与真源：规则本体与判定标准见 `specs/general/coding-artifact.adoc`「安装程序（setup exe）的运行模式与停服务/关进程归口」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料给的是**机制与方向**——微软给的是界面/提示/日志的开关形态、POSIX 给的是退出码约定，**均未**规定"三种模式须成套提供""无人值守失败须停在错误界面且成功须关界面""静默错误只入日志并返回正确状态码"，也**未**规定"停服务/关进程强制归口安装程序、兜底默认关闭"。这些取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成微软或 POSIX 的要求。规则本体里的状态码语义只回指 `specs/general/script.adoc`「退出码约定」、日志只回指 `specs/general/coding.adoc`「日志」，本处不复制其正文。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/installer-modes.adoc`。
+* 返工追加要求的材料与边界（**按公开方向引用、未逐字取回**）：**ISO 9241-110**（可控、自解释、符合预期）支撑"无人值守自动确认不等待、界面跟随系统语言"的方向；**WCAG 2.2 SC 4.1.3**（状态消息可被程序播报）支撑"每个流程步骤给状态"可感知的方向；**ISO/IEC 25010**（易用性、可靠性）支撑"同版本默认覆盖、托盘交互、操作超时"的质量方向。这些材料给**方向与下限**，**均未**规定同版本默认覆盖、控制台与日志双通道、系统语言回退策略、托盘左右键与菜单项具体取值、超时数值——这些取值是本集合自定（取舍见 `library/adoption.adoc`），不引作标准原文。
+
+== 桌面应用单实例/测试隔离与套壳 exe 数据落盘的依据（Microsoft Learn / ISO）
+
+* 材料（**按公开章节与语义定位、未逐字取回**）：**Microsoft Learn**（命名互斥量/命名管道是进程间可见的全局标识——唯一实例据此判断"已有一个在跑"；`SHGetKnownFolderPath` 与 `FOLDERID_Documents` 按用途取 KnownFolder、随注册表重定向现取；`%USERPROFILE%` 是登录时按注册表设的环境变量、与"我的文档"是两个不同 KnownFolder）；**ISO/IEC/IEEE 29119**（测试对象须可辨识、结果须可追溯）；**ISO 9241-110**（可控性与符合用户预期）；**ISO/IEC 25010**（易用性、可靠性、可维护性）；**ISO 10007**（配置项须单一受控识别）；**Tauri/Electron 官方文档**（应用数据目录与本地存储机制）。
+* 依据要点（**要点转述，非逐字摘录**）：① 唯一实例靠进程间可见的全局标识判断，第二次启动据此交给既有实例；② KnownFolder 按用途区分、随重定向现取，环境变量只是登录时快照；③ 测试对象须可辨识才能把结果追溯到那一份；④ 本地存储机制给"数据可落磁盘"的方向。
+* 用途与真源：规则本体与判定标准见 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」与 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）」这一唯一真源节；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料给的是**机制与方向**，**均未**规定"默认单实例""测试另开独立进程且不与在用实例互相影响""关窗默认最小化到托盘""默认落我的文档""文件名点号开头加小写中划线""缓存并入统一入口"这一组取值——这些是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。"我的文档"现取口径的规则本体在 `specs/stack/windows.adoc`「个人目录（家目录）须每轮现取、不写死」与「命令行的 `%USERPROFILE%` 与『我的文档』是两件事」；缓存判据本体在 `specs/general/coding-runtime.adoc`「缓存」，本处不复制其正文。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/desktop-app-single-instance.adoc`。

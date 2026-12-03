@@ -1,0 +1,73 @@
+# 『桌面应用的单实例/测试隔离/关窗行为 + 套壳 exe 的数据落盘』防线（**用户提出**）。
+#
+# 用户口径（两段）：
+#   ① 公共规范——桌面应用默认单实例，但测试时不能影响已安装/正在用的进程，须另开一个进程
+#      （不遵守单实例，可换配置路径、换端口之类的实现，包括但不限于）；关闭窗口默认最小化到托盘。
+#   ② 套壳 exe 规范——所有数据默认保存到本地（不允许保存到浏览器相关存储路径），遵守统一缓存管理，
+#      保存路径取正确的『我的文档』位置（可重定向，须现取），文件名以点号开头、单词小写中划线。
+#
+# 判据本体唯一在两处：通用层 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与
+# 关窗行为」节，与技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、
+# 我的文档、统一缓存、点号小写中划线）」节。前者与同文件的安装程序/托盘节同属桌面分发产物；
+# 后者是套壳 exe 持久存储的**唯一真源**——禁用 Web Storage / 宿主落盘机制那组锚点由
+# `check_desktop_storage_guard` 钉住，缓存判据本体由 `check_cache_guard` 钉住，本道只钉本节的
+# 形态取值锚点，按锚点分工、不复述。
+# 三处登记在调度器、公开面与台账。本道只钉**文本与落点**；某次测试是否真另开独立进程、
+# 是否真的没触及在用实例、某文件是否真落在重定向后的『我的文档』属运行时事实与语义判断
+# （见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
+
+[[guards.check_desktop_app_guard]]
+file = "specs/general/coding-artifact.adoc"
+section = "桌面应用的单实例、测试隔离与关窗行为"
+kind = "section_groups"
+token_list = "DESKTOP_APP_LIFECYCLE_ANCHORS"
+message = "桌面应用防线：{file}「桌面应用的单实例、测试隔离与关窗行为」缺失要点 {missing}——{desc}"
+
+[[guards.check_desktop_app_guard]]
+file = "script/specs-rules/desktop-app/tokens.toml"
+kind = "anchor_count"
+token_list = "DESKTOP_APP_LIFECYCLE_ANCHORS"
+min = 4
+
+[[guards.check_desktop_app_guard]]
+file = "specs/stack/web.adoc"
+section = "套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）"
+kind = "section_groups"
+token_list = "SHELL_EXE_STORAGE_ANCHORS"
+message = "套壳 exe 形态取值防线：{file}「套壳 exe 的持久存储」缺失要点 {missing}——{desc}"
+
+[[guards.check_desktop_app_guard]]
+file = "script/specs-rules/desktop-app/tokens.toml"
+kind = "anchor_count"
+token_list = "SHELL_EXE_STORAGE_ANCHORS"
+min = 6
+
+[[guards.check_desktop_app_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "定义/改造桌面应用的单实例、测试隔离或关窗行为",
+    "specs/general/coding-artifact.adoc",
+]
+message = "桌面应用防线：调度器 {file} 未登记识别特征 {missing}——定义单实例/测试隔离/关窗行为时不会加载该节"
+
+[[guards.check_desktop_app_guard]]
+file = "specs/general/coding.adoc"
+kind = "file_tokens"
+tokens = ["停服务关进程归口、桌面应用的单实例、测试隔离与关窗行为"]
+message = "桌面应用防线：族入口 {file} 的「本族怎么加载」未登记触发面 {missing}——按族加载时取不到该份"
+
+[[guards.check_desktop_app_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "桌面应用默认单实例",
+    "Tauri/Electron 套壳 exe 的持久存储",
+]
+message = "桌面应用防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_desktop_app_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_desktop_app_guard 钉住 `specs/general/coding-artifact.adoc`"]
+message = "桌面应用防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

@@ -1,0 +1,64 @@
+# 『安装程序（setup exe）三种运行模式与停服务/关进程归口』防线（**用户提出**）。
+#
+# 用户口径：setup exe 需要三种模式（正常 / 无人值守 / 静默），无人值守界面正常显示但不弹
+# 提示、失败停错误界面显示错误、成功正常关界面；静默无界面、全流程日志落文件、错误入日志、
+# 不阻塞、返回正确状态码给调用方。停服务、关进程统一交给 setup exe 强制处理，最多做个兜底、
+# 默认不做兜底（防用户手动启动的情形）。
+#
+# 判据本体唯一落 specs/general/coding-artifact.adoc「安装程序（setup exe）的运行模式与停服务/
+# 关进程归口」与「系统托盘图标的交互」两节：按五个行为形态判三模式、无人值守界面显示不弹提示不阻塞且失败停错误界面
+# 成功关界面、静默无界面日志落文件含错误且返回正确状态码、两种模式都不得把错误做成无人知、
+# 状态码回指 script.adoc「退出码约定」与日志回指 coding.adoc「日志」不另立第二套、停服务关进程
+# 强制归口安装程序、兜底默认关闭显式开启才生效、依据与取舍声明。三处登记在调度器、公开面与
+# 台账。本道只钉判据本体、加载门与登记是否仍在；某安装程序实际是否真按某模式运行、某次
+# 失败是否真返回了正确状态码属运行时事实与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
+
+[[guards.check_installer_modes_guard]]
+file = "specs/general/coding-artifact.adoc"
+section = "安装程序（setup exe）的运行模式与停服务/关进程归口"
+kind = "section_groups"
+token_list = "INSTALLER_MODES_SECTION_ANCHORS"
+message = "安装程序模式防线：{file}「安装程序运行模式与停服务/关进程归口」缺失要点 {missing}——{desc}"
+
+[[guards.check_installer_modes_guard]]
+file = "specs/general/coding-artifact.adoc"
+section = "系统托盘图标的交互"
+kind = "section_groups"
+token_list = "INSTALLER_TRAY_SECTION_ANCHORS"
+message = "系统托盘防线：{file}「系统托盘图标的交互」缺失要点 {missing}——{desc}"
+
+[[guards.check_installer_modes_guard]]
+file = "script/specs-rules/installer-modes/tokens.toml"
+kind = "anchor_count"
+token_list = "INSTALLER_MODES_SECTION_ANCHORS"
+min = 14
+
+[[guards.check_installer_modes_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "要**定义/改造安装程序或系统托盘**",
+    "specs/general/coding-artifact.adoc",
+]
+message = "安装程序模式防线：调度器 {file} 未登记识别特征 {missing}——定义安装程序模式时不会加载该节"
+
+[[guards.check_installer_modes_guard]]
+file = "specs/general/coding.adoc"
+kind = "file_tokens"
+tokens = ["安装程序（setup exe/安装包）的运行模式/覆盖/日志/界面/进度与超时/托盘、停服务关进程归口"]
+message = "安装程序模式防线：族入口 {file} 的「本族怎么加载」未登记触发面 {missing}——按族加载时取不到该份"
+
+[[guards.check_installer_modes_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "安装程序（setup exe/安装包）三种运行模式",
+    "coding-artifact.adoc",
+]
+message = "安装程序模式防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_installer_modes_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_installer_modes_guard 钉住 `specs/general/coding-artifact.adoc`"]
+message = "安装程序模式防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
