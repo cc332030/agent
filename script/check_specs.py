@@ -559,7 +559,7 @@
  125. 并行改动的独占落点：逐行登记表须是生成物（**用户提出**）：同一批内容被**逐行抄成
      第二份**（编号跨越全区的索引表、按主题排列的台账）时，每一轮改动都要往中间插一行、
      其后各行整体位移——这是本仓库剩下最硬的独占落点。判据是**派生件不由人工手作、与本体
-     同一次产出**（`specs/general/coding-source.adoc`「分发产物的体积与按需加载」的「派生件与本体
+     同一次产出**（`specs/general/coding-artifact.adoc`「分发产物的体积与按需加载」的「派生件与本体
      同处一个构建步骤」条在**本仓库自身的登记表**上的落地）：那一份整段由生成器
      （`script/gen_derived.py`）按**已经唯一的那一份真源**现算产出，现场与重算结果**逐字节
      一致**；生成物不得成为第二份真源（不许反过来被读去驱动别处）。**判定标准（任一命中即
@@ -684,7 +684,7 @@
      `check_java_mock_bean_injection_guard` 钉住；「某个类算不算构造器注入的 bean」「这次依赖变化是不是
      真的让测试跟着改构造器」属语义判断与运行时事实，交人/子 agent 复核。
 
- 133. 桌面壳持久存储防线（**用户提出**）：用户口径『tauri 和 electron 下，禁止 localStorage 和 sessionStorage 这一类浏览器存储数据的地方，一律存储到本地磁盘』。判据本体落技术栈层 `specs/stack/web.adoc`「桌面壳的持久存储（Tauri / Electron；浏览器 Web Storage 禁用）」：桌面壳内禁用 `localStorage`/`sessionStorage`/`indexedDB`/Cookie/Cache Storage 一类浏览器持久载体，需跨启动留存的数据一律经宿主磁盘 API 写到宿主可写目录；读写收在项目自己的一处入口（含键与清理规则），应用数据与只读产物分家，敏感取值不走明文缓存，存量随用随迁；Web 版仍按 `specs/stack/web.adoc`「缓存（载体）」、缓存判据本体仍在通用层。由 `check_desktop_storage_guard` 钉住；「某次是否真写到磁盘、某目录算不算宿主可写目录」属运行时事实与语义判断，交人/子 agent 复核。
+ 133. 桌面壳持久存储防线（**用户提出**）：用户口径『tauri 和 electron 下，禁止 localStorage 和 sessionStorage 这一类浏览器存储数据的地方，一律存储到本地磁盘』。判据本体落技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）」这一**唯一真源**：禁用 `localStorage`/`sessionStorage`/`indexedDB`/Cookie/Cache Storage 一类浏览器持久载体，需跨启动留存的数据一律经宿主磁盘 API 写到宿主可写目录；读写收在项目自己的一处入口（含键与清理规则），应用数据与只读产物分家，敏感取值不走明文缓存，存量随用随迁。同节形态取值（落本地磁盘/统一缓存/我的文档现取/点号小写中划线）由 `check_desktop_app_guard` 钉住，两道按锚点分工、不复述彼此；Web 版仍按 `specs/stack/web.adoc`「缓存（载体）」、缓存判据本体仍在通用层。由 `check_desktop_storage_guard` 钉住；「某次是否真写到磁盘、某目录算不算宿主可写目录」属运行时事实与语义判断，交人/子 agent 复核。
 
  134. 易变取值不得写死防线（**用户提出**）：用户口径『写看门狗、自动化脚本、docker podman、甚至包括代码等东西，不能写死 ip、网段、设备名、网卡名等（不限定这几个，需要再扩）容易变化的东西，不然一变就试下了』。判据本体落通用层 `specs/general/coding-runtime.adoc`「易变的取值不得写死（代码、脚本、配置、容器定义等一切产出物）」：按形态判不按名单判、覆盖一切产出物、首次落点也不许写死、换环境要不要改产出物作判定问句、三类例外（协议固定常量/本机回环开发占位/用户主动声明）、存量随动迁移；与「取值的唯一来源」边界各立、互不豁免。由 `check_volatile_value_guard` 钉住；某处取值是否真随环境变、是否真构成写死属运行时事实与语义判断，交人/子 agent 复核。
 
@@ -707,6 +707,8 @@
   148. Windows 上命令/脚本手段优先级防线（**用户提出，纠正上一轮"PowerShell 排最后"的过度降权**）：用户口径『刚刚说 powershell 不让用，但是转头用了 7-zip（需要单独下载甚至手动安装的三方软件）……powershell 优先级还是在不可靠的三方软件之上……主要防的是两点：安全软件拦截隐藏式 powershell、powershell 语言与多数语言不同 AI 易写错反复重试』，指派『调整公共规范』。判据本体落 Windows 平台栈 `specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」：**排序改为系统内嵌优先（原生命令、`.bat`/`.cmd`、跨语言逻辑入口）→ PowerShell → 需另装/可能装不上的三方软件（如 7-Zip 一类）**；PowerShell 高于三方软件的理由＝系统内嵌、拿到就能用，三方软件可能根本没装/要手动下载安装/专门写自动下载；仍防两道风险（隐藏式调用被 EDR 在进程创建阶段拦、语法易错反复重试），命令与脚本两种形态一视同仁，只在专属能力不可被替代或三方软件不可得时落 PowerShell 并写明理由。由 `check_windows_ps_priority_guard` 钉住（锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`，由 6 组扩为 7 组，含『系统内嵌优先于不可靠三方软件』与『两道风险』）；『某件事到底能不能被批处理替代、本机三方软件是否真装得上、是否真被拦』属运行时事实与语义判断，交人/子 agent 复核。
   149. 全端手段可得性排序防线（**用户提出，把上一条从 Windows 扩到全端**）：用户口径『按「能不能拿到、拿到能不能稳定跑」排序手段：系统内嵌（原生命令、.bat/.cmd、跨语言运行时入口）优先。需要扩展一下，不仅仅是 windows，是全端』。判据本体落通用层 `specs/general/script.adoc`「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」：排序按可得性不按顺手程度（系统内嵌 → 需另装/另取的手段）、命令与脚本两种形态一视同仁、拿不到就退回内嵌手段且不为它加下载安装环节、各端取值回指本节不列全端清单；Windows 取值保留在 `specs/stack/windows.adoc` 并回指本节（形态不同、不属双份真源）。由 `check_shell_availability_guard` 钉住（锚点清单 `_tokens.toml` 的 `SHELL_AVAILABILITY_TOKENS` 五组）；调度器脚本语言栈行、公开面 README 与 Windows 栈回指同步登记。只钉文本与落点；「某端本机到底自带哪些入口、某手段是否真装得上」属运行时事实与语义判断，交人/子 agent 复核。
   150. 构建期命令与工具须经依赖声明保证可用防线（**用户提出**）：用户口径『构建包不能依赖三方软件，比如 7-zip，这种无法通过包依赖来保证可用的工具不能使用……构建过程中使用到的命令、工具，需要通过依赖之类的方式保证绝对可用』。判据本体落通用层 `specs/general/dependency.adoc`「构建期命令与工具的可用性」：构建/打包用到的命令与外部工具须作为项目依赖或由构建工具声明式获取、随依赖解析到位（取值＝构建工具能据声明自动取到该工具），不得依赖执行者机器上手动安装、未纳入依赖声明的第三方软件；三条判定标准、下载渠道例外的条件（稳定可靠渠道 + 约定位置 + 写明跨端保证，只写"先装某软件"不算理由）、依据行与本集合取舍定性。调度器依赖行与公开面 README 同步登记识别特征。由 `check_build_tool_dependency_guard` 钉住；「某工具是否有包依赖形态、某下载渠道是否可靠」属运行时事实与语义判断，交人/子 agent 复核。
+ 151. 安装程序（setup exe）三种运行模式、覆盖/日志/界面/进度状态/超时与系统托盘防线（**用户提出**）：用户口径——setup exe 需要三种模式：正常；无人值守（界面正常显示、不弹任何提示、不阻塞、自动确认，失败/错误停留在错误界面显示错误信息，成功完成正常关闭安装界面）；静默（相对无人值守连界面也不显示、全流程日志落文件、错误入日志、不阻塞、返回正确状态码给调用方）。同时停服务、关进程统一交给 setup exe 处理（强制），最多做个兜底、默认不做兜底（防用户手动启动的情形）。判据本体落通用层 `specs/general/coding-artifact.adoc`（产物规范，非源码规范）「安装程序（setup exe）的运行模式与停服务/关进程归口」与「系统托盘图标的交互」：按界面是否显示/是否弹提示与阻塞/失败呈现/日志/退出码五个行为形态定义三模式、不按模式名判；无人值守失败停错误界面且成功关界面；静默无界面、日志落文件含错误、返回正确状态码且口径回指 `script.adoc`「退出码约定」与 `coding.adoc`「日志」不另立第二套；停服务关进程强制归口安装程序、兜底默认关闭显式开启才生效。调度器『任何代码活动』行、族入口 `coding.adoc` 加载表、公开面 README 同步登记。返工补充口径（同一防线扩面）：同版本安装默认走覆盖（保留配置与数据、不弹确认）；无人值守自动确认含下一步/许可/覆盖不得停在任何提示；全流程日志落文件且错误入日志、控制台同步输出信息与日志（安装程序属 coding.adoc「日志」的控制台展示例外）；界面默认跟随系统语言；关进程/停服务/起服务等每个流程步骤给明确状态使长安装可观察、每个可能阻塞的操作设可判定超时（回指 collab.adoc）；系统托盘单击开窗、右键菜单（重启服务[如果有]+退出）、退出关界面停服务（如果有）。产物不算源码：判据本体从 coding-source.adoc 迁到 coding-artifact.adoc。由 `check_installer_modes_guard` 钉住；某安装程序实际是否真按某模式运行、失败是否真返回正确状态码属运行时事实与语义判断，交人/子 agent 复核。
+  152. 桌面应用单实例/测试隔离/关窗行为与套壳 exe 数据落盘防线（**用户提出**）：用户口径两段——① 公共规范：桌面应用默认单实例，但测试时不能影响已安装/正在用的进程，须另开独立进程（不遵守单实例，可换配置路径、换端口之类，包括但不限于）；关闭窗口默认最小化到托盘。② 套壳 exe 规范：所有数据默认保存到本地（不允许保存到浏览器相关存储路径），遵守统一缓存管理，保存路径取正确的『我的文档』位置（可重定向、须现取），文件名以点号开头、单词小写中划线。判据本体两处：通用层 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」与技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）」：前者定默认单实例（交给既有实例、新进程退出）、测试另开独立进程绕过单实例（换配置/换端口/测试开关/无界面入口，验收"被测那份在跑 + 在用实例没被动过"）、关窗默认最小化到托盘；后者是套壳 exe 持久存储的**唯一真源**，本道钉其形态取值锚点（一律本地磁盘不写浏览器存储/统一缓存管理/我的文档经 KnownFolder 现取/点号开头小写中划线命名），禁用与宿主落盘机制那组锚点归 `check_desktop_storage_guard`、缓存判据本体归 `check_cache_guard`，三道按锚点分工、不复述彼此。调度器『任何代码活动』行与缓存识别特征、族入口 `coding.adoc` 加载表、公开面 README 同步登记。由 `check_desktop_app_guard` 钉住；某次测试是否真另开独立进程、是否真没触及在用实例、某文件是否真落在重定向后的『我的文档』属运行时事实与语义判断，交人/子 agent 复核。
 """
 
 import argparse
@@ -3834,21 +3836,21 @@ def check_cache_guard():
 
 
 def check_desktop_storage_guard():
-    """『桌面壳的持久存储（Tauri / Electron；禁用 Web Storage）』防线（**用户提出**）。
+    """『套壳 exe 的持久存储（Tauri / Electron）：禁用 Web Storage / 宿主落盘机制』防线（**用户提出**）。
 
     用户口径：『tauri 和 electron 下，禁止 localStorage 和 sessionStorage 这一类浏览器存储
     数据的地方，一律存储到本地磁盘』。
 
-    要治的失效：桌面壳里照搬 Web 版的 `localStorage` / `sessionStorage` / `indexedDB` 一类
+    要治的失效：套壳 exe 里照搬 Web 版的 `localStorage` / `sessionStorage` / `indexedDB` 一类
     浏览器存储来留跨启动数据，它们不在项目可核对的磁盘落点里、清理与迁移没有判据；而
-    「浏览器也能跑」又常被拿来当保留第二份入口的理由。本道钉技术栈层判据本体六组要点、
+    「浏览器也能跑」又常被拿来当保留第二份入口的理由。本道钉技术栈层唯一真源节的禁用/宿主落盘机制六组要点、
     加载门识别特征、公开面登记与台账登记；通用层缓存判据的唯一真源仍由 `check_cache_guard`
     钉住，本道不复述。只核**文本与落点**；「某次到底写没写进磁盘、某目录算不算宿主可写目录」
     属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
     """
-    phase("桌面壳持久存储防线检查（Tauri / Electron，禁用 Web Storage）")
+    phase("套壳 exe 持久存储防线检查（Tauri / Electron，禁用 Web Storage / 宿主落盘）")
     if not _rules_topic_present("desktop-storage"):
-        err("缺少 script/specs-rules/desktop-storage——『桌面壳的持久存储』的锚点"
+        err("缺少 script/specs-rules/desktop-storage——『套壳 exe 持久存储禁用/宿主落盘机制』的锚点"
             "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
         phase_done()
         return
@@ -11156,7 +11158,7 @@ def check_ledger_table_generated_guard():
     插一行、其后各行整体位移，而每次改动都落在那两百多行里，两个并行改动必撞。台账
     `script/check_effective.py` 的 `MECHANISMS` 是同一个成因的另一处。
 
-    判据是**派生件不得由人工手作**（`specs/general/coding-source.adoc`「分发产物的体积与按需加载」
+    判据是**派生件不得由人工手作**（`specs/general/coding-artifact.adoc`「分发产物的体积与按需加载」
     的「派生件与本体同处一个构建步骤」条在本仓库自身登记表上的落地）：整段由
     `script/gen_derived.py` 按**已经唯一的那一份真源**现算产出、现场与重算结果逐字节一致。
 
@@ -16168,6 +16170,52 @@ SITE_ERROR_BOUNDARY_CASES = (
 )
 
 
+def check_installer_modes_guard():
+    """『安装程序（setup exe）三种运行模式与停服务/关进程归口』防线（**用户提出**）。
+
+    用户口径：setup exe 要三种模式——正常、无人值守（界面显示、不弹提示不阻塞、
+    失败停错误界面显示错误、成功关界面）、静默（无界面、全流程日志落文件含错误、
+    不阻塞、返回正确状态码）；停服务/关进程统一交给 setup exe 强制处理，兜底最多
+    做一个、默认不做。此前公共内容没有任何安装程序运行模式的判据。本道钉通用层
+    `specs/general/coding-artifact.adoc` 该节十四组锚点 + 托盘节两组、族入口加载表、调度器识别特征、
+    公开面与台账登记；只核**文本与落点**；「某安装程序实际是否按某模式运行、
+    某次失败是否真返回了正确状态码」属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），
+    交人/子 agent 复核。
+    """
+    phase("安装程序三种运行模式防线检查")
+    if not _rules_topic_present("installer-modes"):
+        err("缺少 script/specs-rules/installer-modes——『安装程序三种运行模式』"
+            "的锚点（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_installer_modes_guard")
+    phase_done()
+
+
+def check_desktop_app_guard():
+    """『桌面应用单实例/测试隔离/关窗行为 + 套壳 exe 数据落盘』防线（**用户提出**）。
+
+    用户口径两段：① 公共规范——桌面应用默认单实例，但测试时不能影响已安装/在用的进程，
+    须另开独立进程（不遵守单实例，可换配置路径、换端口之类，包括但不限于）；关闭窗口
+    默认最小化到托盘。② 套壳 exe 规范——所有数据默认落本地磁盘（不写浏览器相关存储路径）、
+    遵守统一缓存管理，保存路径取『我的文档』经 KnownFolder 现取的真实位置（可重定向），
+    文件名以点号开头、单词小写中划线。本道钉通用层 `specs/general/coding-artifact.adoc`
+    桌面应用运行形态节四组锚点、技术栈层 `specs/stack/web.adoc` 套壳 exe 持久存储节的形态取值六组，
+    及族入口加载表、调度器识别特征、公开面与台账登记；缓存与桌面壳存储判据本体仍由
+    `check_cache_guard` 与 `check_desktop_storage_guard` 钉住，本道只钉形态取值锚点、不复述。只核**文本与落点**；
+    「某次测试是否真另开进程、是否真没触及在用实例、某文件是否真落在重定向后的文档目录」
+    属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("桌面应用单实例/测试隔离与套壳 exe 数据落盘防线检查")
+    if not _rules_topic_present("desktop-app"):
+        err("缺少 script/specs-rules/desktop-app——『桌面应用单实例/测试隔离与套壳 exe 数据落盘』"
+            "的锚点（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_desktop_app_guard")
+    phase_done()
+
+
 def check_global_error_guard():
     """『未捕获错误必须有全局兜底』防线（**用户提出**）。
 
@@ -17654,6 +17702,8 @@ CHECKS = (
     check_site_link_guard,
     check_site_include_guard,
     check_site_error_guard,
+    check_installer_modes_guard,
+    check_desktop_app_guard,
     check_global_error_guard,
     check_unattended_task_guard,
     check_integration_flow_guard,

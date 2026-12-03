@@ -1,0 +1,44 @@
+= 逐轮记账：桌面应用单实例/测试隔离/关窗行为与套壳 exe 数据落盘（公共规范）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（桌面应用默认单实例 + 测试另开独立进程 + 关窗最小化到托盘；套壳 exe 数据落本地/我的文档/统一缓存/点号小写中划线） | `check_desktop_app_guard`（新增） | 233 → **234** | 用户口径两段：① 公共规范——桌面应用默认单实例，但测试时不能影响已安装/正在用的进程，须另开独立进程（不遵守单实例，可换配置路径、换端口之类，包括但不限于）；关闭窗口默认最小化到托盘。② 套壳 exe 规范——所有数据默认保存到本地（不允许保存到浏览器相关存储路径），遵守统一缓存管理，保存路径取正确的『我的文档』位置（可重定向，须现取），文件名以点号开头、单词小写中划线。**改动**：① 判据本体两处——通用层 `specs/general/coding-artifact.adoc` 新增「桌面应用的单实例、测试隔离与关窗行为」节（默认单实例交给既有实例并退出；测试另开独立进程绕过单实例，手段含换配置/数据目录、换端口、测试开关或入口、无界面入口，验收"被测那份在跑 + 在用实例没被动过"；关窗默认最小化到托盘、真正退出走托盘菜单），与同文件安装程序/托盘节同属桌面分发产物；技术栈层 `specs/stack/web.adoc` 新增「套壳 exe 的数据落盘」节（一律本地磁盘不写浏览器相关存储、遵守统一缓存管理、保存路径取『我的文档』经 `FOLDERID_Documents`/`SHGetKnownFolderPath` 现取不写死不拼环境变量、文件名点号开头+单词小写中划线），在桌面壳持久存储之上只补套壳 exe 形态，缓存/桌面壳存储判据本体仍归 `check_cache_guard` 与 `check_desktop_storage_guard`、不另立第二真源。② 调度器『任何代码活动』与缓存识别特征、族入口 `coding.adoc` 加载表、公开面 README 同步登记。③ 新防线规则数据 `script/specs-rules/desktop-app/`（两份锚点清单 + guard toml + 零字节行正文标记），`check_specs.py` 定义 `check_desktop_app_guard` 并入 `CHECKS`、头部清单第 152 项，`check_specs_test.py` 增反例类 `TestCheckDesktopAppGuard`（15 条），`check_effective.py` 台账登记，`guards.adoc` 清单表由 `--write-guards-table` 重算。④ 图书馆 adoption/sources 记本轮取舍与材料边界。**只钉文本与落点**——某次测试是否真另开独立进程、是否真没触及在用实例、某文件是否真落在重定向后的『我的文档』属运行时事实与语义判断，交人/干净子 agent 复核。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」；`specs/stack/web.adoc`「套壳 exe 的持久存储」。
+* **机械抓手**：`check_desktop_app_guard`；规则数据 `script/specs-rules/desktop-app/`。
+* **与既有落点的边界**：单实例挡路时验证取值在 `specs/stack/windows.adoc`「要跑的那一份须是本次构建的那一份（单实例与安装副本）」、最轻路径在 `specs/general/verify.adoc`；缓存判据本体在 `specs/general/coding-runtime.adoc`「缓存」、桌面壳存储本体在 `specs/stack/web.adoc`「套壳 exe 的持久存储」、我的文档现取口径在 `specs/stack/windows.adoc`「个人目录（家目录）须每轮现取、不写死」。本节只把它们接到桌面应用/套壳 exe 这些形态上、只回指不复制正文。
+
+== 复核实录（C 档，一次读取分三栏）
+
+档位：**C 档**——新增判据（桌面应用三条 L1 + 套壳 exe 四条 L1）+ 多份联动（判据本体两处/族入口/调度器/README/防线/反例/台账/图书馆），一件不免。
+
+机械四套结果：`gen_derived.py` 无漂移；`check_specs.py` 仅本机缺 AsciiDoc 处理器这一项（只有降级 `asciidoc`、没有 `asciidoctor`，与既有基线一致）标悬置、其余绿灯；`check_effective.py` 共 234 条（抓手 231、无抓手 3、缺失 0）；`check_specs_test.py` 3051 → **3066**（本轮新增 15 条反例，OK/skipped=6）；`check_effective_test.py` 保持 37 条 OK。
+
+[cols="1,3,4", options="header"]
+|===
+| 视角 | 结论 | 依据
+
+| ①完整性 | 通过 | 用户两段口径逐条落位并带判定标准：默认单实例（交给既有实例、新进程退出）、测试另开独立进程绕过单实例（换配置/换端口/测试开关/无界面入口，两个都没问题的验收判据）、关窗默认最小化到托盘（真正退出走托盘菜单）；套壳 exe 一律本地磁盘不写浏览器存储、统一缓存管理、我的文档经 KnownFolder 现取（不写死不拼环境变量）、文件名点号开头+小写中划线。
+| ②有效性与认知质量 | 通过 | 按行为形态取值、不按框架/控件名判；判定标准可核对；缓存/桌面壳存储/我的文档现取/最轻路径分别回指 `coding-runtime.adoc`「缓存」、`web.adoc`「套壳 exe 的持久存储」、`windows.adoc`「个人目录…」与 `verify.adoc`，不另立第二真源；依据行与取舍声明齐备。
+| ③接纳面 | 通过 | 公共内容自足，回指均为完整 `specs/` 路径+节名；正文无 Issue 编号、本机绝对路径、私有脚本名、相对自指或泛指落点；常驻层压在上限内；机械四套全绿。
+|===
+
+复核方式：以干净上下文的一次性 AI 调用完成（`cnb ai ai-chat-completions --stream`），输入只有两段用户口径、两节全文与三视角分栏要求，不挂工具、不给探查权；历经多轮——依其指出的『「单实例为前提」表述张力』『同文件/跨文件回指写法不统一』『跨文件回指缺节名（execution.adoc、windows.adoc 两处）』逐条修订后，完整性、有效性与认知质量、接纳面三栏均判通过，无悬置。AsciiDoc 语法编译因本机没有 `asciidoctor`（环境所限、同基线）据实标悬置，由 CI 环境承担。
+
+== 追加一轮：两节合并为唯一真源（同一件事不再留两处）
+
+用户口径：『套壳 exe 其实就是 Tauri 和 Electron，之前已经记了一部分了，现在搞在一起吧』——`specs/stack/web.adoc` 原「桌面壳的持久存储（Tauri / Electron；浏览器 Web Storage 禁用）」与「套壳 exe 的数据落盘（本地、我的文档、统一缓存、点号小写中划线）」讲的是同一件事（Tauri/Electron 套壳 exe），本轮合并为「套壳 exe 的持久存储」一节，作唯一真源。
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 追加（两节合并） | 无（沿用 `check_desktop_storage_guard` 与 `check_desktop_app_guard`） | 234（不变） | 判据本体合为一节：`specs/stack/web.adoc`「套壳 exe 的持久存储」——禁用浏览器存储/宿主落盘机制/一处入口/应用数据与产物分家/敏感取值/存量边界（原桌面壳持久存储节六条）＋所有数据落本地磁盘/统一缓存/我的文档经 KnownFolder 现取/点号小写中划线命名（原套壳 exe 数据落盘节四条）同处一节。两道防线按锚点分工钉同一节：`check_desktop_storage_guard` 钉禁用与宿主落盘机制那组、`check_desktop_app_guard` 钉形态取值那组、缓存本体仍归 `check_cache_guard`，不复述彼此。删去合并后失效的「与上节的真源分工」表述，改掉自我指向引用。同步 README（两条并一条）、AGENTS_COMMON 识别特征、library adoption/sources、两道 guard 的 toml/tokens 与反例、check_specs.py 清单与函数文案、check_effective.py 台账，全部改指向新节；常驻层仍压在上限内。
+|===
+
+复核（C 档，干净上下文三视角）：首轮指出「所有数据落本地磁盘」条残留「回指本文件桌面壳持久存储一节」的自我指向、宿主可写目录与我的文档目录口径未对齐、迁移读取与禁用缓存无例外、一处入口与统一缓存入口关系不清；次轮指出「现取」粒度与关窗驻留态冲突且判定②与正文自相矛盾、存量迁移以谁为准未定、「不复述」声明与实际复述 TTL 矛盾、测试专用目录与单一数据根边界未打通——逐条修订后第三轮三栏全通过、无悬置。AsciiDoc 语法编译因本机无 `asciidoctor`（同基线）据实标悬置、交 CI 承担。机械四套：`gen_derived` 一致、`check_effective` 234 条（缺失 0）、`check_specs_test` 3065 条 OK（skipped=6）、`check_effective_test` 37 条 OK；`check_specs.py` 除本机 AsciiDoc 处理器一项外全绿。

@@ -30883,7 +30883,7 @@ class TestCheckUiStyleGuard(CheckSpecsTestCase):
 
 
 class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
-    """钉住『桌面壳的持久存储（Tauri / Electron；禁用 Web Storage）』防线。
+    """钉住『套壳 exe 的持久存储（Tauri / Electron）中的禁用 Web Storage / 宿主落盘机制』防线。
 
     用户口径：tauri/electron 下禁用 localStorage/sessionStorage 一类浏览器存储，
     数据一律存储到本地磁盘。夹具取真文件的逐字副本，按点改动后跑防线；
@@ -30929,7 +30929,7 @@ class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
     def test_section_removed_reports(self):
         self._write_all_valid()
         t = self.base[self.WEB]
-        start = t.index("== 桌面壳的持久存储（Tauri / Electron；浏览器 Web Storage 禁用）")
+        start = t.index("== 套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）")
         end = t.index("\n== ", start + 1)
         self.write(self.WEB, t[:start] + t[end + 1:])
         self._run_guard()
@@ -30975,7 +30975,7 @@ class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
 
     def test_readme_registration_removed_reports(self):
         self._run_guard_with(self.README,
-                             "Tauri/Electron 桌面壳禁用浏览器存储",
+                             "Tauri/Electron 套壳 exe 的持久存储",
                              "桌面壳存储")
         self.assertTrue(cm.errors)
 
@@ -36287,6 +36287,330 @@ class TestCheckConfigHotReloadGuard(CheckSpecsTestCase):
         self._run_guard_with(self.LEDGER,
                              "check_volatile_value_guard 钉住 `specs/general/coding-runtime.adoc` 的配置热生效",
                              "该防线钉住 `specs/general/coding-runtime.adoc`")
+        self.assertTrue(cm.errors)
+
+
+class TestCheckInstallerModesGuard(CheckSpecsTestCase):
+    """钉住『安装程序（setup exe）三种运行模式与停服务/关进程归口』防线（用户提出）。
+
+    用户口径：setup exe 三种模式（正常/无人值守/静默），无人值守界面显示不弹提示、
+    失败停错误界面显示错误、成功正常关界面；静默无界面、全流程日志落文件含错误、
+    不阻塞、返回正确状态码；停服务/关进程强制归口安装程序，兜底默认不做。
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，不把"某安装程序实际
+    是否真按某模式运行、失败是否真返回正确状态码"这类运行时事实交给机械判据。
+    """
+
+    FILES = ("specs/general/coding-artifact.adoc", "specs/general/coding.adoc",
+             "AGENTS_COMMON.adoc", "README.adoc", "script/check_effective.py")
+    SOURCE, CODING, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_installer_modes_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.SOURCE]
+        start = t.index("== 安装程序（setup exe）的运行模式与停服务/关进程归口")
+        self.write(self.SOURCE, t[:start])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_shape_not_name_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**按形态判、不按名字判**",
+                             "**按模式名判**")
+        self.assertTrue(cm.errors)
+
+    def test_unattended_no_prompt_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**不弹任何提示、不等待人确认、不阻塞**",
+                             "**按需弹提示、等待人确认**")
+        self.assertTrue(cm.errors)
+
+    def test_unattended_error_screen_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**失败或有错误时停留在错误界面显示错误信息**",
+                             "**失败时直接退出**")
+        self.assertTrue(cm.errors)
+
+    def test_unattended_success_close_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**安装成功完成即正常关闭安装界面**",
+                             "**安装成功完成即保留安装界面**")
+        self.assertTrue(cm.errors)
+
+    def test_silent_no_ui_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "相对无人值守**连界面也不显示**",
+                             "相对无人值守**同样显示界面**")
+        self.assertTrue(cm.errors)
+
+    def test_silent_log_to_file_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**安装全流程日志落到文件**",
+                             "**安装日志只在内存里**")
+        self.assertTrue(cm.errors)
+
+    def test_silent_error_to_log_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**错误也记入日志文件**",
+                             "**错误不记入日志**")
+        self.assertTrue(cm.errors)
+
+    def test_silent_status_code_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**向调用方返回正确的状态码**",
+                             "**不向调用方返回状态码**")
+        self.assertTrue(cm.errors)
+
+    def test_no_error_silent_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**无人值守与静默都不得把错误做成无人知（L1）**",
+                             "**无人值守与静默可以吞掉失败（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_exit_code_backreference_removed_reports(self):
+        self._write_all_valid()
+        old = "`specs/general/script.adoc`「退出码约定」"
+        self.assertIn(old, self.base[self.SOURCE])
+        self.write(self.SOURCE, self.base[self.SOURCE].replace(old, "`specs/general/script.adoc`「脚本约定」"))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_service_ownership_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**停服务、关进程统一归口安装程序（L1）**",
+                             "**停服务、关进程各方可自行处理（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_fallback_default_off_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**默认关闭**",
+                             "**默认开启**")
+        self.assertTrue(cm.errors)
+
+    def test_artifact_not_in_source_spec_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**产物判据不写进源码规范（L1）**",
+                             "**产物判据写进源码规范（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_unattended_autoconfirm_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**无人值守自动确认、不得停在任何提示等人（L1）**",
+                             "**无人值守可以在提示处停等人（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_same_version_overwrite_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**同版本安装默认走覆盖（L1）**",
+                             "**同版本安装默认报已安装退出（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_console_log_dual_channel_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**全流程日志落到文件、错误入日志，控制台同时输出信息与日志（L1）**",
+                             "**日志只在内存里、控制台无需输出（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_system_language_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**界面语言跟随系统语言（L1）**",
+                             "**界面语言写死为中文（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_flow_state_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**每个流程步骤给状态，让长安装过程可观察（L1）**",
+                             "**安装过程无需给步骤状态（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_operation_timeout_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**每个操作有超时、不得无限等待（L1）**",
+                             "**操作无需超时、可无限等待（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_tray_interaction_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**单击打开窗口、右键打开菜单（L1）**",
+                             "**单击与右键都打开主窗口（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_tray_exit_stops_service_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**退出时关界面、停服务（如果有）（L1）**",
+                             "**退出只关界面、不停服务（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_scheduler_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要**定义/改造安装程序或系统托盘**",
+                             "要**定义/改造普通业务逻辑**")
+        self.assertTrue(cm.errors)
+
+    def test_family_registration_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "安装程序（setup exe/安装包）的运行模式/覆盖/日志/界面/进度与超时/托盘、停服务关进程归口",
+                             "源码管理：常规档还是并发档（工作分支、落点排布、派生件与锁）")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_installer_modes_guard 钉住 `specs/general/coding-artifact.adoc`",
+                             "check_installer_modes_guard 钉住 `specs/general/nowhere.adoc`")
+        self.assertTrue(cm.errors)
+
+
+class TestCheckDesktopAppGuard(CheckSpecsTestCase):
+    """钉住『桌面应用单实例/测试隔离/关窗行为 + 套壳 exe 持久存储的形态取值』防线（用户提出）。
+
+    用户口径：桌面应用默认单实例，测试另开独立进程不触及在用实例、关窗默认最小化到托盘；
+    套壳 exe 所有数据默认落本地磁盘不写浏览器存储、遵守统一缓存管理、保存路径取『我的文档』
+    经 KnownFolder 现取、文件名点号开头小写中划线。夹具取真文件逐字副本，按点改动后跑防线；
+    只钉文本与落点，不把运行时事实（是否真另开进程、是否真落在重定向后的文档目录）交给机械判据。
+    """
+
+    FILES = ("specs/general/coding-artifact.adoc", "specs/stack/web.adoc",
+             "specs/general/coding.adoc", "AGENTS_COMMON.adoc", "README.adoc",
+             "script/check_effective.py")
+    ARTIFACT, WEB, CODING, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_desktop_app_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_lifecycle_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.ARTIFACT]
+        start = t.index("== 桌面应用的单实例、测试隔离与关窗行为")
+        self.write(self.ARTIFACT, t[:start])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_single_instance_removed_reports(self):
+        self._run_guard_with(self.ARTIFACT, "**默认单实例（L1）**", "**默认允许多个实例（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_test_isolation_removed_reports(self):
+        self._run_guard_with(self.ARTIFACT,
+                             "**测试不得影响已安装/已在运行的进程，另开独立进程（L1）**",
+                             "**测试可复用已安装进程（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_close_minimize_removed_reports(self):
+        self._run_guard_with(self.ARTIFACT,
+                             "**关闭窗口默认最小化到托盘（L1）**",
+                             "**关闭窗口默认退出进程（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_storage_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.WEB]
+        start = t.index("== 套壳 exe 的持久存储")
+        self.write(self.WEB, t[:start])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_no_browser_storage_removed_reports(self):
+        self._run_guard_with(self.WEB,
+                             "**所有数据默认落本地磁盘、不写浏览器相关存储（L1）**",
+                             "**数据可写入浏览器存储（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_unified_cache_removed_reports(self):
+        self._run_guard_with(self.WEB, "**遵守统一缓存管理（L1）**", "**缓存各自管理（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_documents_path_removed_reports(self):
+        self._run_guard_with(self.WEB,
+                             '**保存路径取"我的文档"的真实位置（L1）**',
+                             '**保存路径取写死的文档目录（L1）**')
+        self.assertTrue(cm.errors)
+
+    def test_file_naming_removed_reports(self):
+        self._run_guard_with(self.WEB,
+                             "**文件名以点号开头、单词小写中划线（L1）**",
+                             "**文件名按驼峰命名（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_scheduler_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "定义/改造桌面应用的单实例、测试隔离或关窗行为",
+                             "定义/改造普通业务逻辑")
+        self.assertTrue(cm.errors)
+
+    def test_family_registration_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "停服务关进程归口、桌面应用的单实例、测试隔离与关窗行为",
+                             "停服务关进程归口")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README, "桌面应用默认单实例", "桌面应用可多开")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_desktop_app_guard 钉住 `specs/general/coding-artifact.adoc`",
+                             "check_desktop_app_guard 钉住 `specs/general/nowhere.adoc`")
         self.assertTrue(cm.errors)
 
 

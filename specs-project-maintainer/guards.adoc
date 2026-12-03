@@ -247,6 +247,8 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_site_link_guard` | `script/specs-rules/check_site_link_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_site_include_guard` | `script/specs-rules/check_site_include_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_site_error_guard` | `script/specs-rules/check_site_error_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_installer_modes_guard` | `script/specs-rules/installer-modes/check_installer_modes_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_desktop_app_guard` | `script/specs-rules/desktop-app/check_desktop_app_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_global_error_guard` | `script/specs-rules/global-error-fallback/check_global_error_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_unattended_task_guard` | `script/specs-rules/unattended-task/check_unattended_task_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_integration_flow_guard` | `script/specs-rules/integration-flow/guards/check_integration_flow_guard.adoc`
@@ -280,7 +282,7 @@
 
 **为什么它必须生成**：头部那份清单是**连续编号**的，本表逐行抄第二份时，每新增一项都要往中间插一行、其后
 编号整体位移——每次改动都落在这两百多行里，两个并行改动必撞在同一片区域。派生件与本体同一次产出（判据本体见
-`specs/general/coding-source.adoc`「分发产物的体积与按需加载」的「派生件与本体同处一个构建步骤」条），改动的落点就
+`specs/general/coding-artifact.adoc`「分发产物的体积与按需加载」的「派生件与本体同处一个构建步骤」条），改动的落点就
 只剩头部那一处。
 
 [cols="1,2", options="header"]
