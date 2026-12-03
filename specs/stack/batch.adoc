@@ -1,6 +1,6 @@
 = Windows 批处理脚本规范（技术栈层）
 
-适用于 Windows 批处理脚本（`.bat`/`.cmd`，由 `cmd.exe` 解释执行）。通用格式规则见 `specs/general/script.adoc`；行尾的例外口径见 `specs/general/encoding.adoc`「换行符」。**本文件是批处理（`.bat`/`.cmd`）专属规则的唯一落点**——`.ps1` 的规则见 `specs/stack/powershell.adoc`，需要 PowerShell 能力时按该文件「启动脚本（同名 `.bat`）」由同名 `.bat` 承接。
+适用于 Windows 批处理脚本（`.bat`/`.cmd`，由 `cmd.exe` 解释执行）。通用格式规则见 `specs/general/script.adoc`；行尾的例外口径见 `specs/general/encoding.adoc`「换行符」。**本文件是批处理（`.bat`/`.cmd`）专属规则的唯一落点**——`.ps1` 的规则见 `specs/stack/powershell.adoc`，需要 PowerShell 能力时按该文件「启动脚本（同名 `.bat`）」由同名 `.bat` 承接；在 Windows 上**先按 `specs/stack/windows.adoc` 的手段优先级选定手段**（直接敲命令与写脚本一视同仁），本栈是默认优先的那个。
 
 == 编码与行尾
 

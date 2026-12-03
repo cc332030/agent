@@ -1,0 +1,52 @@
+# Windows 上 PowerShell 最低优先级（`check_windows_ps_priority_guard`）
+#
+# 用户口径：Windows 下安全软件会拦截 PowerShell 执行，除非无法被替代，
+# 否则不允许使用。判据本体落在 `specs/stack/windows.adoc`
+# 「命令与脚本形态的取舍：PowerShell 排最后」；此处只按节核锚点（清单在
+# `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`，正文不在这里再写一遍），并核
+# 三处交付面：调度器识别特征、公开面 README、PowerShell 栈对该优先级的回指。
+# 「某件事到底能不能被批处理替代、本机是否真被安全软件拦截」属运行时事实与语义判断，
+# 交人/子 agent 复核，机械只核文本仍在。
+
+[[guards.check_windows_ps_priority_guard]]
+file = "specs/stack/windows.adoc"
+section = "命令与脚本形态的取舍：PowerShell 排最后"
+token_list = "WINDOWS_PS_PRIORITY_TOKENS"
+kind = "section_groups"
+
+# 锚点清单自身被削项时正文一字不少也应报红（与正文那道成对）。
+[[guards.check_windows_ps_priority_guard]]
+file = "script/specs-rules/_tokens.toml"
+kind = "anchor_count"
+min = 6
+token_list = "WINDOWS_PS_PRIORITY_TOKENS"
+
+# 调度器：Windows 平台那一行须在，且那一行要带"选命令/脚本手段"识别特征。
+# 只钉 `specs/stack/windows.adoc` 这一枚链接不够——它在新增本防线前就已在调度器里，
+# 抽掉识别特征时这道关口照样全绿，读者日常临时敲 powershell 命令时不会被带去加载该节。
+[[guards.check_windows_ps_priority_guard]]
+file = "AGENTS_COMMON.adoc"
+tokens = ["specs/stack/windows.adoc", "选命令/脚本手段", "PowerShell 排最后"]
+kind = "file_tokens"
+message = "加载调度器 Windows 平台行未登记 PowerShell 优先级识别特征 {missing}——缺则 `specs/stack/windows.adoc` 虽会随该栈加载，但选命令/脚本手段时没有触发线索，这条判据对日常临时敲 powershell 命令的人形同虚设"
+
+# 公开面：引用方只看 README，漏登记则这条按平台取值对读者不存在。
+[[guards.check_windows_ps_priority_guard]]
+file = "README.adoc"
+tokens = [
+    "Windows 上 PowerShell 排最后、不可替代才用",
+    "specs/stack/windows.adoc",
+]
+kind = "file_tokens"
+message = "公开面 README 未登记 Windows 上 PowerShell 最低优先级 {missing}——引用方只看公开面，这条取值对他们不存在"
+
+# PowerShell 栈回指：判据本体不在本栈，但执行者翻到它时须知道"是否该用"另有一条。
+[[guards.check_windows_ps_priority_guard]]
+file = "specs/stack/powershell.adoc"
+tokens = [
+    "是否该用 PowerShell 的优先级判据",
+    "PowerShell 排最后",
+    "仅不可被替代时用",
+]
+kind = "file_tokens"
+message = "PowerShell 栈缺了 Windows 手段优先级的回指 {missing}——写 .ps1 的人翻到本栈若看不到『是否该用』另有一条，会默认 PowerShell 是可选风格而非最低优先级"
