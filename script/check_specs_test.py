@@ -32978,9 +32978,9 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
     文档、注释该不该改"属运行时事实与语义判断，交人/子 agent 复核。
     """
 
-    FILES = ("specs/general/doc.adoc", "AGENTS_COMMON.adoc",
+    FILES = ("specs/general/doc.adoc", "specs/core/CORE.adoc",
              "README.adoc", "script/check_effective.py")
-    DOC, COMMON, README, LEDGER = FILES
+    DOC, CORE, README, LEDGER = FILES
 
     def setUp(self) -> None:
         super().setUp()
@@ -33059,10 +33059,12 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
                              "是标准要求")
         self.assertTrue(cm.errors)
 
-    def test_dispatcher_registration_removed_reports(self):
-        self._run_guard_with(self.COMMON,
-                             "，任务完成后同步更新文档**（要写文档注释",
-                             "**（要写文档注释")
+    def test_required_layer_digest_removed_reports(self):
+        # 反例（本轮复发根因）：必加载层浓缩底线被摘掉——这条退回通用层按需加载后，
+        # 纯代码任务不命中文档主题就收尾不核对，正是用户点名的失效形态
+        self._run_guard_with(self.CORE,
+                             "**每次任务收尾都逐项核对并同步受影响的文档（L1）**",
+                             "**文档同步按需执行（L1）**")
         self.assertTrue(cm.errors)
 
     def test_readme_registration_removed_reports(self):
