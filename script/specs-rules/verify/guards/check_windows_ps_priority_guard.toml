@@ -1,8 +1,9 @@
-# Windows 上 PowerShell 最低优先级（`check_windows_ps_priority_guard`）
+# Windows 上命令/脚本手段优先级（`check_windows_ps_priority_guard`）
 #
-# 用户口径：Windows 下安全软件会拦截 PowerShell 执行，除非无法被替代，
-# 否则不允许使用。判据本体落在 `specs/stack/windows.adoc`
-# 「命令与脚本形态的取舍：PowerShell 排最后」；此处只按节核锚点（清单在
+# 用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；
+# 防安全软件拦隐藏式 PowerShell 调用、PowerShell 语法易写错反复重试两件事。
+# 判据本体落在 `specs/stack/windows.adoc`
+# 「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」；此处只按节核锚点（清单在
 # `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`，正文不在这里再写一遍），并核
 # 三处交付面：调度器识别特征、公开面 README、PowerShell 栈对该优先级的回指。
 # 「某件事到底能不能被批处理替代、本机是否真被安全软件拦截」属运行时事实与语义判断，
@@ -10,7 +11,7 @@
 
 [[guards.check_windows_ps_priority_guard]]
 file = "specs/stack/windows.adoc"
-section = "命令与脚本形态的取舍：PowerShell 排最后"
+section = "命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前"
 token_list = "WINDOWS_PS_PRIORITY_TOKENS"
 kind = "section_groups"
 
@@ -18,7 +19,7 @@ kind = "section_groups"
 [[guards.check_windows_ps_priority_guard]]
 file = "script/specs-rules/_tokens.toml"
 kind = "anchor_count"
-min = 6
+min = 7
 token_list = "WINDOWS_PS_PRIORITY_TOKENS"
 
 # 调度器：Windows 平台那一行须在，且那一行要带"选命令/脚本手段"识别特征。
@@ -26,7 +27,7 @@ token_list = "WINDOWS_PS_PRIORITY_TOKENS"
 # 抽掉识别特征时这道关口照样全绿，读者日常临时敲 powershell 命令时不会被带去加载该节。
 [[guards.check_windows_ps_priority_guard]]
 file = "AGENTS_COMMON.adoc"
-tokens = ["specs/stack/windows.adoc", "选命令/脚本手段", "PowerShell 排最后"]
+tokens = ["specs/stack/windows.adoc", "选命令/脚本手段", "系统自带优先", "三方软件之前"]
 kind = "file_tokens"
 message = "加载调度器 Windows 平台行未登记 PowerShell 优先级识别特征 {missing}——缺则 `specs/stack/windows.adoc` 虽会随该栈加载，但选命令/脚本手段时没有触发线索，这条判据对日常临时敲 powershell 命令的人形同虚设"
 
@@ -34,19 +35,20 @@ message = "加载调度器 Windows 平台行未登记 PowerShell 优先级识别
 [[guards.check_windows_ps_priority_guard]]
 file = "README.adoc"
 tokens = [
-    "Windows 上 PowerShell 排最后、不可替代才用",
+    "Windows 上系统自带优先、PowerShell 排在不可靠三方软件之前",
     "specs/stack/windows.adoc",
 ]
 kind = "file_tokens"
-message = "公开面 README 未登记 Windows 上 PowerShell 最低优先级 {missing}——引用方只看公开面，这条取值对他们不存在"
+message = "公开面 README 未登记 Windows 上手段优先级 {missing}——引用方只看公开面，这条取值对他们不存在"
 
 # PowerShell 栈回指：判据本体不在本栈，但执行者翻到它时须知道"是否该用"另有一条。
 [[guards.check_windows_ps_priority_guard]]
 file = "specs/stack/powershell.adoc"
 tokens = [
     "是否该用 PowerShell 的优先级判据",
-    "PowerShell 排最后",
+    "系统自带优先",
+    "排在需另装的三方软件之前",
     "仅不可被替代时用",
 ]
 kind = "file_tokens"
-message = "PowerShell 栈缺了 Windows 手段优先级的回指 {missing}——写 .ps1 的人翻到本栈若看不到『是否该用』另有一条，会默认 PowerShell 是可选风格而非最低优先级"
+message = "PowerShell 栈缺了 Windows 手段优先级的回指 {missing}——写 .ps1 的人翻到本栈若看不到『是否该用』另有一条，会默认 PowerShell 是可选风格、看不到它与三方软件的次序"

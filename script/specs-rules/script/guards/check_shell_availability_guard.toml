@@ -1,0 +1,53 @@
+# 全端手段可得性排序（`check_shell_availability_guard`）
+#
+# 用户口径：按「能不能拿到、拿到能不能稳定跑」排序手段：系统内嵌（原生命令、.bat/.cmd、
+# 跨语言运行时入口）优先，不限于 Windows、是全端。判据本体在 `specs/general/script.adoc`
+# 「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」；此处只按节核锚点（清单在
+# `_tokens.toml` 的 `SHELL_AVAILABILITY_TOKENS`，正文不在这里再写一遍），并核三处交付面：
+# 加载调度器的脚本语言栈行、公开面 README、Windows 平台取值对该通用方法的回指。
+# 「某端本机到底自带哪些入口、某手段是否真装得上」属运行时事实与语义判断，
+# 交人/子 agent 复核，机械只核文本仍在。
+
+[[guards.check_shell_availability_guard]]
+file = "specs/general/script.adoc"
+section = "手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）"
+token_list = "SHELL_AVAILABILITY_TOKENS"
+kind = "section_groups"
+
+# 锚点清单自身被削项时正文一字不少也应报红（与正文那道成对）。
+[[guards.check_shell_availability_guard]]
+file = "script/specs-rules/_tokens.toml"
+kind = "anchor_count"
+min = 5
+token_list = "SHELL_AVAILABILITY_TOKENS"
+
+# 加载调度器：脚本语言栈那一行须带全端识别特征，否则选手段时不会被带去加载该节。
+[[guards.check_shell_availability_guard]]
+file = "AGENTS_COMMON.adoc"
+tokens = [
+    "选执行/脚本手段（全端）",
+    "specs/general/script.adoc",
+]
+kind = "file_tokens"
+message = "加载调度器脚本语言栈行未登记全端手段可得性排序的识别特征 {missing}——缺则 `specs/general/script.adoc` 的通用排序对选命令/脚本手段的人没有触发线索"
+
+# 公开面：引用方只看 README，漏登记则这条按全端取值对读者不存在。
+[[guards.check_shell_availability_guard]]
+file = "README.adoc"
+tokens = [
+    "全端共用的执行/脚本手段可得性排序",
+    "specs/general/script.adoc",
+]
+kind = "file_tokens"
+message = "公开面 README 未登记全端手段可得性排序 {missing}——引用方只看公开面，这条取值对他们不存在"
+
+# Windows 平台取值须回指通用方法（形态不同，不属双份真源）。
+[[guards.check_shell_availability_guard]]
+file = "specs/stack/windows.adoc"
+tokens = [
+    "specs/general/script.adoc",
+    "手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）",
+    "本节只给 Windows 的取值",
+]
+kind = "file_tokens"
+message = "Windows 平台栈缺了对全端手段可得性排序的回指 {missing}——写 Windows 取值的人须知道通用方法另有一节，不在平台栈里另立一套排序"

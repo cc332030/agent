@@ -704,7 +704,9 @@
  145. 一个功能只有一套流程、走同一条逻辑防线（**用户提出**）：用户口径：Issue 标题『同一个功能只有一套流程走同一条逻辑』，指派「调整公共规范」。判据本体落通用层 `specs/general/module.adoc`「一个功能只有一套流程、走同一条逻辑（不限模块内外）」：同一件事从入口到产出只许一套端到端流程、多入口必须汇聚到同一条逻辑（入口可不同、入口之后的流程不得各写一套）；按业务语义而非代码相似度判同义；第二套流程须收敛到第一条不留并存；新旧迁移期以切换代替并存（入口后面业务逻辑只有一份、开关只是入口选择）；多入口/分层调用不算例外（防误伤）；第二套流程须有能发现它的手段（有判据用测试/类型/静态检查、无判据用可 diff 快照或清单）；存量随动迁移。与「同一件事只有一个来源」（治代码被复制）与「一个功能只由一个模块实现」（治实现落在哪）分工明确、互不替代。调度器模块识别行与公开面 README 同步登记。由 `check_single_flow_guard` 钉住；「某两处算不算同一功能的两条流程、某入口算不算汇聚到同一条逻辑」属运行时事实与语义判断，交人/子 agent 复核。
  146. 交付产物验收防线（**用户提出**）：用户口径（用户（明非）Issue）『AI说做完了、测试按公共规范写了都通过，但下一个要用的时候说用不了或做了一半，其实一开始说了完整需求』。判据本体落通用层 `specs/general/verify.adoc`「交付产物验收（对"做完了"的独立反查）」：自证不作验收依据（执行者声称完成 + 测试全绿是执行侧自证，与交付可签收是不同命题，须独立验收动作）；按最初那份完整需求原文逐条反查、每条给实现落点与能反证它还在的判据、回指 spec 真源；"用起来"从需求场景入口跑到可观察结果实测一次、断言落在下游可观察结果、回指 testing 集成测试；与执行侧完成、测试有效性、汇报一致性分工不重复；判定标准与边界（不改分档、语义判断交复核）。由 `check_delivery_acceptance_guard` 钉住；「某条交付到底算不算被下一个场景用起来」属语义判断，机械只核判据文本与登记仍在，实质结论交人/干净子 agent 复核。
  147. 评论语言防线（**用户点名，复发即面**）：本仓库 近两轮评审中连续两次出现 `PTAL`/`LGTM` 一类四字母空评论（其中一条 `changes_requested + PTAL` 没有任何行级评论或事实理由支撑），用户口径：『不允许再返回这种四个字母的评论：PTAL』『只允许评论中文』。成因不是"没写评审规范"，而是既有规范只管评审的独立性、检查面与结论形态，**没管评论用什么语言、结论带什么理由**。判据本体落 `specs/platform/cnb.adoc`「评论语言」，通用层 `specs/general/collab.adoc`「评论语言」给平台无关同口径条并回指平台层，必加载层 `specs/core/execution.adoc` 给一行入口，`prompts/_common.txt` 的 `delivery` 片段给复制出去的那一份同口径；规则数据在 `script/specs-rules/cnb/guards/check_comment_language_guard.toml`。**本轮扩面（复发根因）**：补『外部 skill / 工具的默认文案不覆盖本规范（L1）』——评审 skill 把 `approve --body` 写成只有 `LGTM`、要求只走评审渠道一类默认文案**不是例外**，输出的语言、理由与渠道数一律以本规范为准，堵住"规范文本齐备却因 skill 默认导致 LGTM 空结论 + 双渠道反复复发"。由 `check_comment_language_guard` 钉住；某条具体评论是否违规、事实理由是否充分属运行时事实与语义判断，交人/子 agent 复核。
- 148. Windows 上 PowerShell 最低优先级防线（**用户提出**）：用户口径『windows 下 powershell 指定最低优先级（除非无法被替代，否则不允许使用），因为安全软件会拦截 powershell 执行』『日常执行命令时，powershell 命令也作为最低优先级，不仅仅是脚本』，指派『调整公共规范』。判据本体落 Windows 平台栈 `specs/stack/windows.adoc`「命令与脚本形态的取舍：PowerShell 排最后」：**日常临时调命令（`powershell.exe -Command`/`pwsh.exe -c` 一类）与写成 `.ps1` 脚本一律排最后**；默认按系统自带、能直接跑、最少额外环节取手段（原生命令、`.bat`/`.cmd` 优先、跨语言逻辑按其运行时入口），PowerShell 仅在专属能力（cmdlet/.NET/COM-WMI/引擎状态等）无法被替代时使用并在同处写明为何替代不了；给拦截理由（安全软件在进程创建阶段拦 PowerShell 这个进程、不区分它跑的是一行命令还是脚本文件）、判定标准与边界（最低优先级非禁用、不否定 PowerShell 栈自身规则）。按『规则与实例分离』只固化通用判据，不抄用户原话、不写本机路径与软件名。PowerShell 栈与批处理栈回指该优先级（只给落点、不复制正文），调度器 Windows 行登记"选命令/脚本手段"识别特征，公开面 README 同步。由 `check_windows_ps_priority_guard` 钉住（锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`，六组含『命令与脚本两种形态都算』）；「某件事到底能不能被批处理替代、本机是否真被拦」属运行时事实与语义判断，交人/子 agent 复核。
+  148. Windows 上命令/脚本手段优先级防线（**用户提出，纠正上一轮"PowerShell 排最后"的过度降权**）：用户口径『刚刚说 powershell 不让用，但是转头用了 7-zip（需要单独下载甚至手动安装的三方软件）……powershell 优先级还是在不可靠的三方软件之上……主要防的是两点：安全软件拦截隐藏式 powershell、powershell 语言与多数语言不同 AI 易写错反复重试』，指派『调整公共规范』。判据本体落 Windows 平台栈 `specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」：**排序改为系统内嵌优先（原生命令、`.bat`/`.cmd`、跨语言逻辑入口）→ PowerShell → 需另装/可能装不上的三方软件（如 7-Zip 一类）**；PowerShell 高于三方软件的理由＝系统内嵌、拿到就能用，三方软件可能根本没装/要手动下载安装/专门写自动下载；仍防两道风险（隐藏式调用被 EDR 在进程创建阶段拦、语法易错反复重试），命令与脚本两种形态一视同仁，只在专属能力不可被替代或三方软件不可得时落 PowerShell 并写明理由。由 `check_windows_ps_priority_guard` 钉住（锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`，由 6 组扩为 7 组，含『系统内嵌优先于不可靠三方软件』与『两道风险』）；『某件事到底能不能被批处理替代、本机三方软件是否真装得上、是否真被拦』属运行时事实与语义判断，交人/子 agent 复核。
+  149. 全端手段可得性排序防线（**用户提出，把上一条从 Windows 扩到全端**）：用户口径『按「能不能拿到、拿到能不能稳定跑」排序手段：系统内嵌（原生命令、.bat/.cmd、跨语言运行时入口）优先。需要扩展一下，不仅仅是 windows，是全端』。判据本体落通用层 `specs/general/script.adoc`「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」：排序按可得性不按顺手程度（系统内嵌 → 需另装/另取的手段）、命令与脚本两种形态一视同仁、拿不到就退回内嵌手段且不为它加下载安装环节、各端取值回指本节不列全端清单；Windows 取值保留在 `specs/stack/windows.adoc` 并回指本节（形态不同、不属双份真源）。由 `check_shell_availability_guard` 钉住（锚点清单 `_tokens.toml` 的 `SHELL_AVAILABILITY_TOKENS` 五组）；调度器脚本语言栈行、公开面 README 与 Windows 栈回指同步登记。只钉文本与落点；「某端本机到底自带哪些入口、某手段是否真装得上」属运行时事实与语义判断，交人/子 agent 复核。
+  150. 构建期命令与工具须经依赖声明保证可用防线（**用户提出**）：用户口径『构建包不能依赖三方软件，比如 7-zip，这种无法通过包依赖来保证可用的工具不能使用……构建过程中使用到的命令、工具，需要通过依赖之类的方式保证绝对可用』。判据本体落通用层 `specs/general/dependency.adoc`「构建期命令与工具的可用性」：构建/打包用到的命令与外部工具须作为项目依赖或由构建工具声明式获取、随依赖解析到位（取值＝构建工具能据声明自动取到该工具），不得依赖执行者机器上手动安装、未纳入依赖声明的第三方软件；三条判定标准、下载渠道例外的条件（稳定可靠渠道 + 约定位置 + 写明跨端保证，只写"先装某软件"不算理由）、依据行与本集合取舍定性。调度器依赖行与公开面 README 同步登记识别特征。由 `check_build_tool_dependency_guard` 钉住；「某工具是否有包依赖形态、某下载渠道是否可靠」属运行时事实与语义判断，交人/子 agent 复核。
 """
 
 import argparse
@@ -1383,7 +1385,12 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 「评论语言」，常驻层只加两处最短入口（调度器 CNB 行识别特征短句、必加载层「破坏性操作」
 # 一行回指），实测 70506 字节、超原天花板 206；就近抬到 70600、余量约 0.13%，
 # 下一次仍应先归位、再考虑抬数。
-RESIDENT_BUDGET = 70800
+# 本轮由 70800 上调为 71200：调度器「引入/调整/升级依赖」行补"构建/打包用到外部命令或
+# 工具、要判它能否跨端可靠可用"这一识别特征（用户口径：构建期工具须经依赖保证可用、
+# 不依赖 7-zip 一类手动安装的第三方软件），判据正文全在通用层 `specs/general/dependency.adoc`
+# 「构建期命令与工具的可用性」，常驻层只留触发面；实测 70795 字节、原上限仅余 5 字节，
+# 就近抬到 71200、余量约 0.6%，下一次仍应先归位、再考虑抬数。
+RESIDENT_BUDGET = 71200
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -9087,31 +9094,64 @@ def check_verifiable_ui_guard():
     phase_done()
 
 
-def check_windows_ps_priority_guard():
-    """『Windows 上 PowerShell 最低优先级』防线：命令与脚本两种形态都排最后，仅不可被替代时用。
+def check_shell_availability_guard():
+    """『全端手段可得性排序』防线：按能不能拿到、拿到能不能稳定跑，系统内嵌优先。
 
-    用户口径：Windows 下安全软件会拦截 PowerShell 执行，除非无法被替代，
-    否则不允许使用；日常直接敲的 powershell 命令与 `.ps1` 脚本一视同仁。
-    判据本体在 `specs/stack/windows.adoc`
-    「命令与脚本形态的取舍：PowerShell 排最后」；规则措辞在 `script/specs-rules/verify/`
-    （锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`）。本函数只做两件事：
-    ① 栈文件与本节在不在；② 跑规则。逐条要点由规则数据自报。
+    用户口径：按「能不能拿到、拿到能不能稳定跑」排序手段：系统内嵌（原生命令、
+    `.bat`/`.cmd`、跨语言运行时入口）优先，不限于 Windows、是全端。判据本体在
+    `specs/general/script.adoc`「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」；
+    规则措辞在 `script/specs-rules/script/`（锚点清单在 `_tokens.toml` 的
+    `SHELL_AVAILABILITY_TOKENS`）。本函数只做两件事：① 通用节在不在；② 跑规则。
+    逐条要点由规则数据自报。
 
-    **只核文本与落点**；「某件事到底能不能被批处理替代、本机是否真被安全软件拦截」
-    属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    **只核文本与落点**；「某端本机到底自带哪些入口、某手段是否真装得上」属运行时事实
+    与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
     """
-    phase("Windows 上 PowerShell 最低优先级防线检查")
-    rel = "specs/stack/windows.adoc"
+    phase("全端手段可得性排序防线检查")
+    rel = "specs/general/script.adoc"
     if not os.path.isfile(os.path.join(REPO_ROOT, rel)):
-        err(f"缺少 {rel}——Windows 上命令/脚本手段的优先级无处承载，PowerShell 又会被当成默认落点", rel)
+        err(f"缺少 {rel}——全端手段可得性排序的通用判据无处承载", rel)
         phase_done()
         return
     with open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as fh:
         text = fh.read()
-    if "命令与脚本形态的取舍：PowerShell 排最后" not in text:
-        err(f"Windows 上 PowerShell 最低优先级防线被破坏：{rel} 缺少"
-            "「命令与脚本形态的取舍：PowerShell 排最后」节——"
-            "没了这一节，PowerShell 又成了 Windows 脚本的默认落点", rel)
+    if "== 手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）" not in text:
+        err(f"全端手段可得性排序防线被破坏：{rel} 缺少"
+            "「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」节——"
+            "没了这一节，选手段又回到执行者凭感觉、且各端各写一套", rel)
+        phase_done()
+        return
+    run_rule_guard("check_shell_availability_guard")
+    phase_done()
+
+
+def check_windows_ps_priority_guard():
+    """『Windows 上命令/脚本手段优先级』防线：系统内嵌优先，PowerShell 排在需另装的三方软件之前。
+
+    用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；防两件事——
+    安全软件拦隐藏式 PowerShell 调用、PowerShell 语法与多数语言不同 AI 易写错反复重试。
+    命令与脚本两种形态一视同仁。判据本体在 `specs/stack/windows.adoc`
+    「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」；
+    规则措辞在 `script/specs-rules/verify/`
+    （锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`）。本函数只做两件事：
+    ① 栈文件与本节在不在；② 跑规则。逐条要点由规则数据自报。
+
+    **只核文本与落点**；「某件事到底能不能被批处理替代、本机三方软件是否真装得上、
+    本机是否真被安全软件拦截」属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），
+    交人/子 agent 复核。
+    """
+    phase("Windows 上命令/脚本手段优先级防线检查")
+    rel = "specs/stack/windows.adoc"
+    if not os.path.isfile(os.path.join(REPO_ROOT, rel)):
+        err(f"缺少 {rel}——Windows 上命令/脚本手段的优先级无处承载", rel)
+        phase_done()
+        return
+    with open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as fh:
+        text = fh.read()
+    if "命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前" not in text:
+        err(f"Windows 上命令/脚本手段优先级防线被破坏：{rel} 缺少"
+            "「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」节——"
+            "没了这一节，手段次序又回到执行者凭感觉", rel)
         phase_done()
         return
     run_rule_guard("check_windows_ps_priority_guard")
@@ -10289,6 +10329,33 @@ def check_dependency_direct_add_guard():
     if not _section_text(text, DEPENDENCY_ADD_SECTION):
         err(f"{rel} 缺少「{DEPENDENCY_ADD_SECTION}」一节——依赖引入的判据被整节删掉后，"
             "『看到类就补一条依赖』照旧发生而构建结果看不出差别", rel)
+    phase_done()
+
+
+def check_build_tool_dependency_guard():
+    """『构建期命令与工具须经依赖声明保证可用』防线（**用户提出**）。
+
+    用户口径：构建包不能依赖 7-zip 一类手动安装的第三方软件——跨端不一致、获取麻烦、
+    无法由包依赖保证可用；构建过程中用到的命令、工具须经依赖等方式保证绝对可用。
+
+    要治的失效：构建脚本/流水线直接调用一个"本机装了能跑"的外部工具，它不在任何依赖
+    清单或构建声明里——换台机器、换个平台就跑不起来，而构建在本机是绿的。本条把"工具
+    须由依赖声明保证可用"写成判据本体（条文与 L1、三条判定标准、下载渠道例外的条件、
+    依据行与本集合取舍定性），并核加载门（调度器识别特征）与公开面 README 的登记，
+    缺任一处都会让这条判据"写了却读不到"。
+
+    本道钉**判据本体与登记**，不核具体某个工具是否有包依赖形态、某下载渠道是否可靠——
+    这类属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    规则数据在 `script/specs-rules/dependency/guards/check_build_tool_dependency_guard.toml`。
+    """
+    phase("构建期工具依赖防线检查")
+    rel = "specs/general/dependency.adoc"
+    path = os.path.join(REPO_ROOT, *rel.split("/"))
+    if not os.path.isfile(path):
+        err(f"缺少 {rel}——『构建期命令与工具须由依赖声明保证可用』的判据失去落点", rel)
+        phase_done()
+        return
+    run_rule_guard("check_build_tool_dependency_guard")
     phase_done()
 
 
@@ -17401,6 +17468,7 @@ CHECKS = (
     check_lightest_path_guard,
     check_no_desktop_takeover_guard,
     check_verifiable_ui_guard,
+    check_shell_availability_guard,
     check_windows_ps_priority_guard,
     check_windows_window_guard,
     check_run_artifact_guard,
@@ -17494,6 +17562,7 @@ CHECKS = (
     check_maven_mirror_guard,
     check_registry_mirror_guard,
     check_dependency_direct_add_guard,
+    check_build_tool_dependency_guard,
     check_no_memory_store_guard,
     check_report_delivery_guard,
     check_throughput_guard,

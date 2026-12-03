@@ -1,6 +1,6 @@
 = PowerShell 脚本规范（技术栈层）
 
-适用于 PowerShell（`.ps1`）脚本。通用格式规则见 `specs/general/script.adoc`；行尾口径见 `specs/general/encoding.adoc`「换行符」；在 Windows 上执行的通用约束见 `specs/stack/windows.adoc`——**是否该用 PowerShell 的优先级判据也在那里**（Windows 上 PowerShell 排最后、仅不可被替代时用；临时命令与 `.ps1` 脚本一视同仁），本文件只管"决定用 PowerShell 之后怎么写"。
+适用于 PowerShell（`.ps1`）脚本。通用格式规则见 `specs/general/script.adoc`；行尾口径见 `specs/general/encoding.adoc`「换行符」；在 Windows 上执行的通用约束见 `specs/stack/windows.adoc`——**是否该用 PowerShell 的优先级判据也在那里**（Windows 上系统自带优先、PowerShell 排在需另装的三方软件之前、仅不可被替代时用；临时命令与 `.ps1` 脚本一视同仁），其通用排序方法见 `specs/general/script.adoc`「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」，本文件只管"决定用 PowerShell 之后怎么写"。
 
 == 版本口径：先认运行环境，再选写法
 

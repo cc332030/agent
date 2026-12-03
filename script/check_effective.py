@@ -470,6 +470,11 @@ MECHANISMS = [
      "**本条防的不是『没写规则』而是『规则被读成官方建议』**——官方恰恰主张显式声明直接使用的依赖，"
      "本集合按用户口径取更严一侧，依据两侧缺一处读者就分不清它是不是官方要求；"
      "『这次新增的那条依赖，其能力是不是现有依赖面里已有』属运行时事实（要解析依赖树），交人/子 agent 复核"),
+    ("构建期命令与工具须经依赖声明保证可用（不得依赖 7-zip 一类手动安装的第三方软件）",
+     "specs/general/dependency.adoc「构建期命令与工具的可用性」+ AGENTS_COMMON.adoc、README.adoc",
+     "script/check_specs.py",
+     "check_build_tool_dependency_guard",
+     "check_build_tool_dependency_guard 钉住**判据本体**（不是节名）：条文与 L1（工具须作为依赖或由构建工具声明式获取、不得依赖手动安装未纳入声明的第三方软件）、三条判定标准（未出现在依赖清单/构建声明的外部命令、只在部分平台可用或须人工下载放路径、以本机能跑代替声明保证）、下载渠道例外的条件（稳定渠道 + 约定位置 + 写明跨端保证，只写『先装某软件』不算理由）、依据行与本集合取舍定性，以及加载门（调度器识别特征）与公开面 README 的登记。**本条防的是『本机装了能跑』的假绿**——工具不在依赖声明里，换端即失败而本机全绿；『某工具是否有包依赖形态、某下载渠道是否可靠』属运行时事实与语义判断，交人/子 agent 复核"),
     ("记录只落项目文档，不进任何『记忆』类载体（项目记忆/临时记忆/长期记忆/其他类型）",
      "specs/general/doc.adoc「注释与文档」+ specs/general/context.adoc、AGENTS_COMMON.adoc、prompts/_common.txt、README.adoc",
      "script/check_specs.py",
@@ -1291,10 +1296,14 @@ MECHANISMS = [
      "specs/general/testing.adoc", "script/check_specs.py",
      "check_integration_flow_guard",
      "check_integration_flow_guard 钉住 `specs/general/testing.adoc`「业务流程须由集成测试走通」七组锚点（按流程判不按方法数判与 N/A 适用范围、流程入口产出按真实形态取、流程走不通即为缺口、集成用例按真实流程从入口跑到产出与测试替身边界、集成层缺口不得由更细用例顶替、已有等价流程级证据可复用、依赖形态不降低 L1 判定与依据行），另核调度器加载门、公开面 README 与台账登记；只钉文本与落点，『某流程实际走没走通、某断言是否落在产出』属运行时事实与语义判断"),
-    ("Windows 上 PowerShell 排最后、仅不可替代时用（安全软件会拦截其执行）",
+    ("选执行/脚本手段按『能不能拿到、拿到能不能稳定跑』排序（全端，系统内嵌优先）",
+     "specs/general/script.adoc", "script/check_specs.py",
+     "check_shell_availability_guard",
+     "check_shell_availability_guard 钉住通用层 `specs/general/script.adoc`「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」五组锚点（条文与排序方法、系统内嵌先取、命令与脚本两种形态一视同仁、拿不到就退回内嵌且不为它加获取环节、各端取值回指不列全端清单且标本站取舍非标准规定），并核调度器脚本语言栈行的识别特征、公开面 README 登记、Windows 平台取值对该通用方法的回指；Windows 平台的具体取值（PowerShell 与三方软件的次序、两道风险）另由 check_windows_ps_priority_guard 钉住，形态不同不属双份真源。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某端本机到底自带哪些入口、某手段是否真装得上』属运行时事实与语义判断，交人/子 agent 复核"),
+    ("Windows 上系统自带优先、PowerShell 排在需另装的三方软件之前（防隐藏式拦截与语法易写错）",
      "specs/stack/windows.adoc", "script/check_specs.py",
      "check_windows_ps_priority_guard",
-     "check_windows_ps_priority_guard 钉住 `specs/stack/windows.adoc`「命令与脚本形态的取舍：PowerShell 排最后」六组锚点（默认手段优先与 PowerShell 最低优先级、日常临时命令与 `.ps1` 脚本两种形态都算、安全软件在进程创建阶段拦截的理由、仅 PowerShell 专属能力无法被替代时才用并写明为何替代不了、判定标准、最低优先级非禁用且不否定 PowerShell 栈自身规则的边界），并核调度器 Windows 行的『选命令/脚本手段』识别特征、公开面 README 登记、PowerShell 栈对该优先级的回指；用户口径：『windows 下 powershell 指定最低优先级（除非无法被替代，否则不允许使用），因为安全软件会拦截 powershell 执行』『日常执行命令时，powershell 命令也作为最低优先级，不仅仅是脚本』。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某件事到底能不能被批处理替代、本机是否真被拦』属运行时事实与语义判断，交人/子 agent 复核"),
+     "check_windows_ps_priority_guard 钉住 `specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」七组锚点（系统内嵌优先与三方软件排最后、命令与脚本两种形态都算、系统内嵌优先于需另装的三方软件、两道风险（隐藏式调用被拦与语法易写错反复重试）、专属能力或三方软件不可得的例外、判定标准、不否定 PowerShell 栈自身规则且不读成优先用 PowerShell 的边界），并核调度器 Windows 行的『选命令/脚本手段』识别特征、公开面 README 登记、PowerShell 栈对该优先级的回指；用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；防两件事——安全软件拦隐藏式 PowerShell 调用、PowerShell 语法易写错反复重试。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某件事到底能不能被批处理替代、本机三方软件是否真装得上、本机是否真被拦』属运行时事实与语义判断，交人/子 agent 复核"),
 
 ]
 
