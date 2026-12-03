@@ -793,3 +793,11 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：规则本体与判定标准见 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」与 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）」这一唯一真源节；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料给的是**机制与方向**，**均未**规定"默认单实例""测试另开独立进程且不与在用实例互相影响""关窗默认最小化到托盘""默认落我的文档""文件名点号开头加小写中划线""缓存并入统一入口"这一组取值——这些是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。"我的文档"现取口径的规则本体在 `specs/stack/windows.adoc`「个人目录（家目录）须每轮现取、不写死」与「命令行的 `%USERPROFILE%` 与『我的文档』是两件事」；缓存判据本体在 `specs/general/coding-runtime.adoc`「缓存」，本处不复制其正文。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/desktop-app-single-instance.adoc`。
+
+== 项目已有构建脚本作为唯一入口的依据（ISO 10007 / 12207 / 29148）
+
+* 材料（**按公开章节与语义定位、未逐字取回**）：**ISO 10007**（配置项须单一受控识别——构建入口是受控配置项）；**ISO/IEC/IEEE 12207**（软件生命周期过程：按项目既定过程执行、先建后验）；**ISO/IEC/IEEE 29148**（要求须无歧义、可验证，例外须有边界）；**Maven/Gradle 官方文档**的 wrapper（`mvnw`/`gradlew`）与主流构建工具的构建脚本，均体现"项目自带构建入口、统一从这里构建"的通行形态；**The Twelve-Factor App**（构建/发布/运行分离）。
+* 依据要点（**要点转述，非逐字摘录**）：① 构建入口作为配置项须单一受控，绕开它另拼命令等于让第二套构建过程成为未受控来源；② 生命周期过程要求按既定过程执行、结果可复现；③ 要求须可判定、例外须写明边界。
+* 用途与真源：规则本体与判定标准见 `specs/general/build.adoc`「项目已有构建脚本时以其为唯一入口」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料只给"过程单一受控、按既定过程执行、判定可验证"的方向与下限，**未**点名"项目自带的 build.bat/build.sh 一类构建脚本"这一类对象、**未**规定"存在即强制走它""脚本报错就地修而不得绕过"这组取值，也**未**规定诊断绕行与"确认无法修则停下交用户"这两条例外形态——该取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成某个标准的要求。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/build-script-entry.adoc`。

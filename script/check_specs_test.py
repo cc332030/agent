@@ -35621,6 +35621,113 @@ class TestCheckBuildToolDependencyGuard(CheckSpecsTestCase):
         self._run_without(self.ADOPTION, "构建期命令与工具须由依赖声明保证可用")
         self.assertIn("library/adoption.adoc", self.error_texts())
 
+class TestCheckBuildScriptGuard(CheckSpecsTestCase):
+    """钉住『项目已有构建脚本时以其为唯一入口、有问题就修』防线（**用户提出**）。
+
+    用户口径：存在 build.bat/build.sh 时强制使用此脚本构建，有问题就修。
+
+    最易被冲掉的几件事（故逐条覆盖）：**条文与 L1**（降成"优先"即失效）、**失败就修不绕过**
+    （缺则脚本一报错就被绕过）、**判定标准**（退化成无抓手口号）、**例外与取舍定性**
+    （缺则被读成绝对禁止或标准要求）、**回指/加载门/公开面登记**（缺则写了却读不到）。
+    夹具用真文件副本 + 一处定点改动。
+    """
+
+    BUILD = "specs/general/build.adoc"
+    EXEC = "specs/core/execution.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    SOURCES = "library/sources.adoc"
+    ADOPTION = "library/adoption.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.base = {rel: self.read_real(rel) for rel in
+                     (self.BUILD, self.EXEC, self.COMMON, self.README, self.SOURCES, self.ADOPTION)}
+        self.write_rules_fixture()
+        for rel, text in self.base.items():
+            self.write(rel, text)
+
+    def _run_guard(self) -> None:
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_build_script_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_without(self, rel: str, old: str) -> None:
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到要点 `{old}`")
+        self.write(rel, self.base[rel].replace(old, "", 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        # 正例兼锚点自检：真文档逐字进夹具时防线必须报绿
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        # 反例①：整节被删 → 本条失去落点
+        text = self.base[self.BUILD]
+        start = text.index("== 项目已有构建脚本时以其为唯一入口")
+        end = text.index("\n== 运行时版本一次选对", start)
+        self.write(self.BUILD, text[:start] + text[end + 1:])
+        self._run_guard()
+        self.assertIn("项目已有构建脚本时以其为唯一入口", self.error_texts())
+
+    def test_rule_body_removed_reports(self):
+        # 反例②：条文与 L1 被抽 → 强制档退回宽建议
+        self._run_without(self.BUILD, "存在项目构建脚本即强制以其为唯一入口（L1）")
+        self.assertIn("存在项目构建脚本即强制以其为唯一入口（L1）", self.error_texts())
+
+    def test_fix_dont_bypass_removed_reports(self):
+        # 反例③：失败就修不绕过被抽 → 脚本一报错就被绕过
+        self._run_without(self.BUILD, "脚本有问题就地修、不得绕过（L1）")
+        self.assertIn("脚本有问题就地修、不得绕过（L1）", self.error_texts())
+
+    def test_criteria_removed_reports(self):
+        # 反例④：判定标准被抽 → 本条退化成无抓手口号
+        self._run_without(self.BUILD, "手敲等价的命令序列、而不调脚本")
+        self.assertIn("手敲等价的命令序列", self.error_texts())
+
+    def test_exception_removed_reports(self):
+        # 反例⑤：例外被抽 → 被读成绝对禁止
+        self._run_without(self.BUILD, "例外（L2，须写明理由）")
+        self.assertIn("例外（L2", self.error_texts())
+
+    def test_discretion_removed_reports(self):
+        # 反例⑥：取舍定性被抽 → 本站加严取值被读成标准要求
+        self._run_without(self.BUILD, "存在构建脚本即强制走它")
+        self.assertIn("存在构建脚本即强制走它", self.error_texts())
+
+    def test_exec_backlink_removed_reports(self):
+        # 反例⑦：必加载层回指被抽 → 强制档不指向本体
+        self._run_without(self.EXEC, "强制走它、报错就地修，见 `specs/general/build.adoc`")
+        self.assertIn("specs/core/execution.adoc", self.error_texts())
+
+    def test_dispatch_trigger_removed_reports(self):
+        # 反例⑧：加载门被抽 → "已有 build 脚本要构建"这一触发形态不加载 build.adoc
+        self._run_without(self.COMMON, "仓库已有 build 脚本要构建")
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_public_face_removed_reports(self):
+        # 反例⑨：公开面漏登记 → 引用方按 README 学习时看不到这条判据
+        self._run_without(self.README, "项目已有构建脚本时以其为唯一入口")
+        self.assertIn("README.adoc", self.error_texts())
+
+    def test_library_basis_removed_reports(self):
+        # 反例⑩：依据侧的整段被删 → 读者分不清是本站取舍还是标准要求
+        text = self.base[self.SOURCES]
+        start = text.index("== 项目已有构建脚本作为唯一入口的依据")
+        self.write(self.SOURCES, text[:start])
+        self._run_guard()
+        self.assertIn("library/sources.adoc", self.error_texts())
+
+    def test_library_adoption_removed_reports(self):
+        # 反例⑪：取舍侧被抽 → 本站加严口径被读成标准规定
+        self._run_without(self.ADOPTION, "存在即强制走它")
+        self.assertIn("library/adoption.adoc", self.error_texts())
+
 class TestCheckNoMemoryStoreGuard(CheckSpecsTestCase):
     """钉住『记录只落项目文档、不进任何"记忆"类载体』防线（**用户提出**）。
 
