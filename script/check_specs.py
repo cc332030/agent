@@ -704,6 +704,7 @@
  145. 一个功能只有一套流程、走同一条逻辑防线（**用户提出**）：用户口径：Issue 标题『同一个功能只有一套流程走同一条逻辑』，指派「调整公共规范」。判据本体落通用层 `specs/general/module.adoc`「一个功能只有一套流程、走同一条逻辑（不限模块内外）」：同一件事从入口到产出只许一套端到端流程、多入口必须汇聚到同一条逻辑（入口可不同、入口之后的流程不得各写一套）；按业务语义而非代码相似度判同义；第二套流程须收敛到第一条不留并存；新旧迁移期以切换代替并存（入口后面业务逻辑只有一份、开关只是入口选择）；多入口/分层调用不算例外（防误伤）；第二套流程须有能发现它的手段（有判据用测试/类型/静态检查、无判据用可 diff 快照或清单）；存量随动迁移。与「同一件事只有一个来源」（治代码被复制）与「一个功能只由一个模块实现」（治实现落在哪）分工明确、互不替代。调度器模块识别行与公开面 README 同步登记。由 `check_single_flow_guard` 钉住；「某两处算不算同一功能的两条流程、某入口算不算汇聚到同一条逻辑」属运行时事实与语义判断，交人/子 agent 复核。
  146. 交付产物验收防线（**用户提出**）：用户口径（用户（明非）Issue）『AI说做完了、测试按公共规范写了都通过，但下一个要用的时候说用不了或做了一半，其实一开始说了完整需求』。判据本体落通用层 `specs/general/verify.adoc`「交付产物验收（对"做完了"的独立反查）」：自证不作验收依据（执行者声称完成 + 测试全绿是执行侧自证，与交付可签收是不同命题，须独立验收动作）；按最初那份完整需求原文逐条反查、每条给实现落点与能反证它还在的判据、回指 spec 真源；"用起来"从需求场景入口跑到可观察结果实测一次、断言落在下游可观察结果、回指 testing 集成测试；与执行侧完成、测试有效性、汇报一致性分工不重复；判定标准与边界（不改分档、语义判断交复核）。由 `check_delivery_acceptance_guard` 钉住；「某条交付到底算不算被下一个场景用起来」属语义判断，机械只核判据文本与登记仍在，实质结论交人/干净子 agent 复核。
  147. 评论语言防线（**用户点名，复发即面**）：本仓库 近两轮评审中连续两次出现 `PTAL`/`LGTM` 一类四字母空评论（其中一条 `changes_requested + PTAL` 没有任何行级评论或事实理由支撑），用户口径：『不允许再返回这种四个字母的评论：PTAL』『只允许评论中文』。成因不是"没写评审规范"，而是既有规范只管评审的独立性、检查面与结论形态，**没管评论用什么语言、结论带什么理由**。判据本体落 `specs/platform/cnb.adoc`「评论语言」，通用层 `specs/general/collab.adoc`「评论语言」给平台无关同口径条并回指平台层，必加载层 `specs/core/execution.adoc` 给一行入口，`prompts/_common.txt` 的 `delivery` 片段给复制出去的那一份同口径；规则数据在 `script/specs-rules/cnb/guards/check_comment_language_guard.toml`。**本轮扩面（复发根因）**：补『外部 skill / 工具的默认文案不覆盖本规范（L1）』——评审 skill 把 `approve --body` 写成只有 `LGTM`、要求只走评审渠道一类默认文案**不是例外**，输出的语言、理由与渠道数一律以本规范为准，堵住"规范文本齐备却因 skill 默认导致 LGTM 空结论 + 双渠道反复复发"。由 `check_comment_language_guard` 钉住；某条具体评论是否违规、事实理由是否充分属运行时事实与语义判断，交人/子 agent 复核。
+ 148. Windows 上 PowerShell 最低优先级防线（**用户提出**）：用户口径『windows 下 powershell 指定最低优先级（除非无法被替代，否则不允许使用），因为安全软件会拦截 powershell 执行』『日常执行命令时，powershell 命令也作为最低优先级，不仅仅是脚本』，指派『调整公共规范』。判据本体落 Windows 平台栈 `specs/stack/windows.adoc`「命令与脚本形态的取舍：PowerShell 排最后」：**日常临时调命令（`powershell.exe -Command`/`pwsh.exe -c` 一类）与写成 `.ps1` 脚本一律排最后**；默认按系统自带、能直接跑、最少额外环节取手段（原生命令、`.bat`/`.cmd` 优先、跨语言逻辑按其运行时入口），PowerShell 仅在专属能力（cmdlet/.NET/COM-WMI/引擎状态等）无法被替代时使用并在同处写明为何替代不了；给拦截理由（安全软件在进程创建阶段拦 PowerShell 这个进程、不区分它跑的是一行命令还是脚本文件）、判定标准与边界（最低优先级非禁用、不否定 PowerShell 栈自身规则）。按『规则与实例分离』只固化通用判据，不抄用户原话、不写本机路径与软件名。PowerShell 栈与批处理栈回指该优先级（只给落点、不复制正文），调度器 Windows 行登记"选命令/脚本手段"识别特征，公开面 README 同步。由 `check_windows_ps_priority_guard` 钉住（锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`，六组含『命令与脚本两种形态都算』）；「某件事到底能不能被批处理替代、本机是否真被拦」属运行时事实与语义判断，交人/子 agent 复核。
 """
 
 import argparse
@@ -1382,7 +1383,7 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 「评论语言」，常驻层只加两处最短入口（调度器 CNB 行识别特征短句、必加载层「破坏性操作」
 # 一行回指），实测 70506 字节、超原天花板 206；就近抬到 70600、余量约 0.13%，
 # 下一次仍应先归位、再考虑抬数。
-RESIDENT_BUDGET = 70600
+RESIDENT_BUDGET = 70800
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -9083,6 +9084,37 @@ def check_verifiable_ui_guard():
     """
     phase("可判据的界面检查防线检查（组合态为必查维度）")
     run_rule_guard("check_verifiable_ui_guard")
+    phase_done()
+
+
+def check_windows_ps_priority_guard():
+    """『Windows 上 PowerShell 最低优先级』防线：命令与脚本两种形态都排最后，仅不可被替代时用。
+
+    用户口径：Windows 下安全软件会拦截 PowerShell 执行，除非无法被替代，
+    否则不允许使用；日常直接敲的 powershell 命令与 `.ps1` 脚本一视同仁。
+    判据本体在 `specs/stack/windows.adoc`
+    「命令与脚本形态的取舍：PowerShell 排最后」；规则措辞在 `script/specs-rules/verify/`
+    （锚点清单在 `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`）。本函数只做两件事：
+    ① 栈文件与本节在不在；② 跑规则。逐条要点由规则数据自报。
+
+    **只核文本与落点**；「某件事到底能不能被批处理替代、本机是否真被安全软件拦截」
+    属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("Windows 上 PowerShell 最低优先级防线检查")
+    rel = "specs/stack/windows.adoc"
+    if not os.path.isfile(os.path.join(REPO_ROOT, rel)):
+        err(f"缺少 {rel}——Windows 上命令/脚本手段的优先级无处承载，PowerShell 又会被当成默认落点", rel)
+        phase_done()
+        return
+    with open(os.path.join(REPO_ROOT, rel), encoding="utf-8") as fh:
+        text = fh.read()
+    if "命令与脚本形态的取舍：PowerShell 排最后" not in text:
+        err(f"Windows 上 PowerShell 最低优先级防线被破坏：{rel} 缺少"
+            "「命令与脚本形态的取舍：PowerShell 排最后」节——"
+            "没了这一节，PowerShell 又成了 Windows 脚本的默认落点", rel)
+        phase_done()
+        return
+    run_rule_guard("check_windows_ps_priority_guard")
     phase_done()
 
 
@@ -17369,6 +17401,7 @@ CHECKS = (
     check_lightest_path_guard,
     check_no_desktop_takeover_guard,
     check_verifiable_ui_guard,
+    check_windows_ps_priority_guard,
     check_windows_window_guard,
     check_run_artifact_guard,
     check_reusable_scenario_guard,

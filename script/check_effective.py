@@ -1291,6 +1291,10 @@ MECHANISMS = [
      "specs/general/testing.adoc", "script/check_specs.py",
      "check_integration_flow_guard",
      "check_integration_flow_guard 钉住 `specs/general/testing.adoc`「业务流程须由集成测试走通」七组锚点（按流程判不按方法数判与 N/A 适用范围、流程入口产出按真实形态取、流程走不通即为缺口、集成用例按真实流程从入口跑到产出与测试替身边界、集成层缺口不得由更细用例顶替、已有等价流程级证据可复用、依赖形态不降低 L1 判定与依据行），另核调度器加载门、公开面 README 与台账登记；只钉文本与落点，『某流程实际走没走通、某断言是否落在产出』属运行时事实与语义判断"),
+    ("Windows 上 PowerShell 排最后、仅不可替代时用（安全软件会拦截其执行）",
+     "specs/stack/windows.adoc", "script/check_specs.py",
+     "check_windows_ps_priority_guard",
+     "check_windows_ps_priority_guard 钉住 `specs/stack/windows.adoc`「命令与脚本形态的取舍：PowerShell 排最后」六组锚点（默认手段优先与 PowerShell 最低优先级、日常临时命令与 `.ps1` 脚本两种形态都算、安全软件在进程创建阶段拦截的理由、仅 PowerShell 专属能力无法被替代时才用并写明为何替代不了、判定标准、最低优先级非禁用且不否定 PowerShell 栈自身规则的边界），并核调度器 Windows 行的『选命令/脚本手段』识别特征、公开面 README 登记、PowerShell 栈对该优先级的回指；用户口径：『windows 下 powershell 指定最低优先级（除非无法被替代，否则不允许使用），因为安全软件会拦截 powershell 执行』『日常执行命令时，powershell 命令也作为最低优先级，不仅仅是脚本』。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某件事到底能不能被批处理替代、本机是否真被拦』属运行时事实与语义判断，交人/子 agent 复核"),
 
 ]
 

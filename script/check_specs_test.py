@@ -36866,5 +36866,100 @@ class TestCheckSolutionsPlanDesignGuard(CheckSpecsTestCase):
         self.assertEqual(cm.errors, [])
 
 
+class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
+    """钉住『Windows 上 PowerShell 最低优先级』防线（用户提出）。
+
+    用户口径：Windows 下安全软件会拦截 PowerShell 执行，除非无法被替代，否则不允许使用。
+    反例逐项抽掉判据本体的六组锚点、调度器识别特征、公开面登记与 PowerShell 栈回指；
+    夹具用真文件副本 + 一处定点改动，不手抄判据。
+    """
+
+    WIN = "specs/stack/windows.adoc"
+    PS = "specs/stack/powershell.adoc"
+    GENERIC = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+        self.write_rules_fixture()
+        for rel in (self.WIN, self.PS, self.GENERIC, self.README):
+            self.write_real_file(rel)
+
+    def _run_guard(self) -> None:
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_windows_ps_priority_guard()
+
+    def _mutate(self, rel: str, old: str, new: str = "") -> str:
+        text = self.read_real(rel)
+        self.assertIn(old, text, f"夹具失效：{rel} 找不到锚点 `{old}`")
+        self.write(rel, text.replace(old, new, 1))
+        return old
+
+    def test_valid_passes(self):
+        self._run_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_section_removed_reports(self):
+        self._mutate(self.WIN, "== 命令与脚本形态的取舍：PowerShell 排最后\n", "== 别的节\n")
+        self._run_guard()
+        self.assertIn("命令与脚本形态的取舍：PowerShell 排最后", self.error_texts())
+
+    def test_default_priority_removed_reports(self):
+        self._mutate(self.WIN, "PowerShell 是最低优先级、不默认使用（L1）")
+        self._run_guard()
+        self.assertIn("最低优先级", self.error_texts())
+
+    def test_interception_reason_removed_reports(self):
+        self._mutate(self.WIN, "进程创建阶段")
+        self._run_guard()
+        self.assertIn("拦截理由", self.error_texts())
+
+    def test_command_form_removed_reports(self):
+        self._mutate(self.WIN, "日常直接敲一条命令")
+        self._run_guard()
+        self.assertIn("命令与脚本两种形态都算", self.error_texts())
+
+    def test_exception_removed_reports(self):
+        self._mutate(self.WIN, "例外只有一类：PowerShell 能力无法被替代（L1）")
+        self._run_guard()
+        self.assertIn("不可替代例外", self.error_texts())
+
+    def test_criteria_removed_reports(self):
+        self._mutate(self.WIN, "判定标准（任一命中即不合规）")
+        self._run_guard()
+        self.assertIn("判定标准", self.error_texts())
+
+    def test_boundary_removed_reports(self):
+        self._mutate(self.WIN, "不否定 PowerShell 栈自身的规则")
+        self._run_guard()
+        self.assertIn("边界", self.error_texts())
+
+    def test_dispatcher_entry_removed_reports(self):
+        self._mutate(self.GENERIC, "specs/stack/windows.adoc")
+        self._run_guard()
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_dispatcher_ps_feature_removed_reports(self):
+        # 链接仍在，只抽掉"选命令/脚本手段"识别特征——守卫须报红，否则这条
+        # 对日常临时敲 powershell 命令的人没有触发线索。
+        self._mutate(self.GENERIC, "选命令/脚本手段")
+        self._run_guard()
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_readme_registration_removed_reports(self):
+        self._mutate(self.README, "Windows 上 PowerShell 排最后、不可替代才用")
+        self._run_guard()
+        self.assertIn("README", self.error_texts())
+
+    def test_powershell_backlink_removed_reports(self):
+        self._mutate(self.PS, "是否该用 PowerShell 的优先级判据也在那里")
+        self._run_guard()
+        self.assertIn("PowerShell 栈缺了", self.error_texts())
+
+
 if __name__ == "__main__":
     unittest.main()
