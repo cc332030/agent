@@ -1,0 +1,8 @@
+= 逐轮记账：日志文件的落盘路径与命名（公共规范）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（日志落盘路径、命名与轮转判据） | `check_log_path_guard`（新增） | 235 → **236** | 用户口径：日志默认路径为多类日志 `<LOG ROOT>/yyyy-MM-dd/<log type[-level]>[-n].log`、一类日志（如 spring 服务）`<LOG ROOT>/yyyy-MM-dd/<level>[-n].log`；`-n` 是大日志轮转（可按需、按大小、建议超 1G、只有一个文件不加序号）；`LOG ROOT` 默认运行路径下 logs、可修改。后续拍板：`-level` 设计阶段人工判定、不用自动加，编号从 1 起、`-` 固定分隔符，1G 建议默认值，所有日志进 LOG ROOT，`<level>` 就是日志级别（需求原文 `<level]>` 系笔误）。**要治的失效**：此前公共内容只管"日志怎么写"（分级、属性格式、禁止控制台），不管"往哪落、叫什么名、怎么轮转"——落点散在不可预期位置、命名与轮转各自为政让排障找不到文件。**改动**：① 判据本体落通用层 `specs/general/coding.adoc`「日志」新增「日志文件的落盘路径与命名」一节（不新建文件、避免多真源）：一律进可配置覆盖的 `LOG ROOT`（回指 `coding-runtime.adoc`「取值的唯一来源」「易变的取值不得写死」）、两套按日期分目录的路径模板并写明 `<level>` 就是日志级别、`-level` 设计期人工判定不由框架/代码自动生成、`-n` 以 `-` 分隔从 1 起且只有一个文件不带序号、1G 建议默认可调整、五条判定标准与依据行及本集合取舍定性。② 族入口 `coding.adoc`「本族怎么加载」表、调度器「任何代码活动」识别特征（"要写日志落盘路径/命名"）、公开面 README 同步登记；常驻层按实测就近（71911 字节，预算 72500 内、不抬数）。③ 新防线规则数据 `script/specs-rules/log-path/guards/check_log_path_guard.toml` + 零字节哨兵，`check_specs.py` 定义 `check_log_path_guard` 并入 `CHECKS`、头部清单第 154 条，`check_specs_test.py` 增反例类 `TestCheckLogPathGuard`（11 条），`check_effective.py` 台账登记，`guards.adoc` 清单表由 `--write-guards-table` 重算。④ 图书馆 `library/sources.adoc`（只给方向、未规定路径模板与取值）与 `library/adoption.adoc`（本站取舍与用户实证）登记。**只钉文本与落点**——「某次日志实际是否落在 LOG ROOT、某文件是否真按级别拆分、轮转是否真按 1G」属运行时事实与语义判断，交人/干净子 agent 复核。
+|===
