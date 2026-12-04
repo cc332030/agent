@@ -32355,6 +32355,34 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
                              "容器按内容多少判")
         self.assertTrue(cm.errors, "容器判据被抽走须报红")
 
+    def test_write_action_dialog_default_removed_reports(self):
+        # 反例：新增/修改写操作默认弹窗这条 L1 被抽——写操作又退回整页/抽屉各凭临场
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**新增与修改这类写操作，默认用弹窗承载（L1）**",
+                             "写操作容器随它去")
+        self.assertTrue(cm.errors, "写操作默认弹窗被抽走须报红")
+
+    def test_write_action_dialog_reasons_gate_removed_reports(self):
+        # 反例：不弹窗的正当理由门被抽——「弹窗不好用」又成了随口换整页的理由
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**「不能弹窗的理由」只用本文件与取值模板既有的容器口径判、不得随口**",
+                             "不能弹窗的理由由执行者自定")
+        self.assertTrue(cm.errors, "不弹窗理由门被抽走须报红")
+
+    def test_write_action_dialog_patterns_removed_reports(self):
+        # 反例：模板里「写操作默认弹窗」的取值口径被抽——只剩一张容器清单、没人知道哪行是默认
+        self._run_guard_with("templates/ui-patterns.adoc",
+                             "**写操作默认取弹窗、不弹窗要有正当理由**",
+                             "容器按上表自选")
+        self.assertTrue(cm.errors, "模板里写操作默认弹窗的取值口径被抽走须报红")
+
+    def test_write_action_dialog_readme_removed_reports(self):
+        # 反例：公开面 README 的同步被抽——读者按 README 学习时不知道写操作默认弹窗
+        self._run_guard_with("README.adoc",
+                             "**新增/修改这类写操作默认用弹窗承载，换容器要有可核对的理由**",
+                             "写操作容器随它去")
+        self.assertTrue(cm.errors, "README 里写操作默认弹窗的同步被抽走须报红")
+
     def test_style_section_removed_reports(self):
         # 反例⑰（后补）：风格这一层整段被抽走——剩下的判据仍会「一套令牌一个取值」，
         # 但"风格只以形容词存在于设计稿里、换风格要逐页改样式"无人报红
