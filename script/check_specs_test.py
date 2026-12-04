@@ -36801,10 +36801,34 @@ class TestCheckInstallerModesGuard(CheckSpecsTestCase):
                              "**无人值守可以在提示处停等人（L1）**")
         self.assertTrue(cm.errors)
 
-    def test_same_version_overwrite_removed_reports(self):
+    def test_force_overwrite_all_setup_exe_removed_reports(self):
         self._run_guard_with(self.SOURCE,
-                             "**同版本安装默认走覆盖（L1）**",
-                             "**同版本安装默认报已安装退出（L1）**")
+                             "**一切 setup exe 重装一律强制覆盖安装、禁止先卸载再安装（L1）**",
+                             "**同版本安装默认走覆盖（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_force_overwrite_only_default_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**一律强制走覆盖安装**",
+                             "**默认停在覆盖提示等人确认**")
+        self.assertTrue(cm.errors)
+
+    def test_no_uninstall_then_install_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             '**不得**把"先卸载再安装"作为重装路径',
+                             '**允许**把"先卸载再安装"作为重装路径')
+        self.assertTrue(cm.errors)
+
+    def test_no_dump_uninstall_to_caller_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**也不得**把卸载要求甩给调用方/用户",
+                             "**允许**把卸载要求甩给调用方/用户")
+        self.assertTrue(cm.errors)
+
+    def test_no_exemption_by_distro_form_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "不因分发形态或安装包技术栈而豁免",
+                             "按分发形态或安装包技术栈决定是否豁免")
         self.assertTrue(cm.errors)
 
     def test_console_log_dual_channel_removed_reports(self):
