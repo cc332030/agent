@@ -30693,6 +30693,13 @@ class TestCheckUiStyleGuard(CheckSpecsTestCase):
                              "**优先取现成 UI 框架与开源样式方案，不从零写一套（建议）**")
         self.assertIn("优先取现成 UI 框架", self.error_texts())
 
+    def test_open_source_first_exception_clause_removed_reports(self):
+        # 开源优先 / 场景无法支持才例外那条被抽 -> 从零写可把「不支持」随口当结论
+        self._run_guard_with(self.CODING,
+                             "**开源方案优先是默认，从零写只在下面「从零写的唯一正当情形」成立时例外**",
+                             "**可以按需选择现成方案或从零写**")
+        self.assertIn("开源方案优先是默认，从零写只在下面「从零写的唯一正当情形」成立时例外", self.error_texts())
+
     def test_single_source_removed_reports(self):
         # 反例③：同一形态只许一个样式来源那条被抽 -> 各处仍各写一套
         self._run_guard_with(self.CODING, "**同一形态只许一个样式来源（L1）**",

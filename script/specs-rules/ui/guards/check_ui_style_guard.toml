@@ -12,7 +12,7 @@ file = "specs/general/coding.adoc"
 section = "界面与样式"
 kind = "anchor_count"
 token_list = "UI_STYLE_ANCHORS"
-min = 53
+min = 56
 
 # ② 前端载体：技术栈层只给载体、不另立判据（第二真源由本组反向钉住）。
 [[guards.check_ui_style_guard]]
