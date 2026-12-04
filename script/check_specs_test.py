@@ -35730,6 +35730,111 @@ class TestCheckBuildScriptGuard(CheckSpecsTestCase):
         self._run_without(self.ADOPTION, "存在即强制走它")
         self.assertIn("library/adoption.adoc", self.error_texts())
 
+class TestCheckLogPathGuard(CheckSpecsTestCase):
+    """钉住『日志文件的落盘路径与命名』防线（**用户提出**）。
+
+    用户口径：日志一律进 LOG ROOT、按日期分目录、两套路径模板；-level 设计期人工判定、
+    编号从 1 起、`-` 固定分隔符、1G 建议默认、所有日志进 LOG ROOT、`<level>` 是日志级别。
+
+    最易被冲掉的几件事（故逐条覆盖）：**一律进 LOG ROOT**、**两套路径模板**、**level 设计期
+    判定**、**n 序号与 1G**、**判定标准与依据**、**加载门/公开面/依据两侧登记**（缺则写了却读不到）。
+    夹具用真文件副本 + 一处定点改动。
+    """
+
+    LOG = "specs/general/coding.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    SOURCES = "library/sources.adoc"
+    ADOPTION = "library/adoption.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.base = {rel: self.read_real(rel) for rel in
+                     (self.LOG, self.COMMON, self.README, self.SOURCES, self.ADOPTION)}
+        self.write_rules_fixture()
+        for rel, text in self.base.items():
+            self.write(rel, text)
+
+    def _run_guard(self) -> None:
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_log_path_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_without(self, rel: str, old: str) -> None:
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到要点 `{old}`")
+        self.write(rel, self.base[rel].replace(old, "", 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        # 正例兼锚点自检：真文档逐字进夹具时防线必须报绿
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        # 反例①：整节被删 → 本条失去落点
+        text = self.base[self.LOG]
+        start = text.index("=== 日志文件的落盘路径与命名")
+        self.write(self.LOG, text[:start])
+        self._run_guard()
+        self.assertIn("日志文件的落盘路径与命名", self.error_texts())
+
+    def test_log_root_removed_reports(self):
+        # 反例②：一律进 LOG ROOT 被抽 → 落点散在不可预期位置
+        self._run_without(self.LOG, "日志**一律落到统一的日志根目录**")
+        self.assertIn("一律落到统一的日志根目录", self.error_texts())
+
+    def test_path_templates_removed_reports(self):
+        # 反例③：两套路径模板被抽 → 命名各自为政
+        self._run_without(self.LOG, "`<LOG ROOT>/yyyy-MM-dd/<level>[-n].log`")
+        self.assertIn("<level>[-n].log", self.error_texts())
+
+    def test_level_manual_removed_reports(self):
+        # 反例④：level 设计期人工判定被抽 → 被读成框架自动推导
+        self._run_without(self.LOG, "**不自动判断、不运行时按级别动态生成文件名**")
+        self.assertIn("不自动判断", self.error_texts())
+
+    def test_seq_and_1g_removed_reports(self):
+        # 反例⑤：序号从 1 起与 1G 建议值被抽 → 编号与阈值无判据
+        self._run_without(self.LOG, "轮转阈值**建议默认 1G**")
+        self.assertIn("建议默认 1G", self.error_texts())
+
+    def test_criteria_removed_reports(self):
+        # 反例⑥：判定标准被抽 → 退化成无抓手口号
+        self._run_without(self.LOG, "把 1G 当不可改的硬阈值")
+        self.assertIn("硬阈值", self.error_texts())
+
+    def test_discretion_removed_reports(self):
+        # 反例⑦：取舍定性被抽 → 本站取值被读成标准要求
+        self._run_without(self.LOG, "**是本集合的判据化取舍，非标准规定**")
+        self.assertIn("判据化取舍，非标准规定", self.error_texts())
+
+    def test_dispatch_trigger_removed_reports(self):
+        # 反例⑧：加载门被抽 → "写日志落盘路径"这一形态不加载 coding.adoc
+        self._run_without(self.COMMON, "要写日志落盘路径/命名")
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_public_face_removed_reports(self):
+        # 反例⑨：公开面漏登记 → 引用方按 README 学习时看不到这条判据
+        self._run_without(self.README, "日志文件的落盘路径与命名")
+        self.assertIn("README.adoc", self.error_texts())
+
+    def test_library_basis_removed_reports(self):
+        # 反例⑩：依据侧整段被删 → 读者分不清是本站取舍还是标准要求
+        text = self.base[self.SOURCES]
+        start = text.index("== 日志文件落盘路径与命名的依据")
+        self.write(self.SOURCES, text[:start])
+        self._run_guard()
+        self.assertIn("library/sources.adoc", self.error_texts())
+
+    def test_library_adoption_removed_reports(self):
+        # 反例⑪：取舍侧被抽 → 本站取值被读成标准规定
+        self._run_without(self.ADOPTION, "编号从 1 起")
+        self.assertIn("library/adoption.adoc", self.error_texts())
+
 class TestCheckNoMemoryStoreGuard(CheckSpecsTestCase):
     """钉住『记录只落项目文档、不进任何"记忆"类载体』防线（**用户提出**）。
 

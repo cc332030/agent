@@ -801,3 +801,11 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：规则本体与判定标准见 `specs/general/build.adoc`「项目已有构建脚本时以其为唯一入口」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料只给"过程单一受控、按既定过程执行、判定可验证"的方向与下限，**未**点名"项目自带的 build.bat/build.sh 一类构建脚本"这一类对象、**未**规定"存在即强制走它""脚本报错就地修而不得绕过"这组取值，也**未**规定诊断绕行与"确认无法修则停下交用户"这两条例外形态——该取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成某个标准的要求。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/build-script-entry.adoc`。
+
+== 日志文件落盘路径与命名的依据（ISO/IEC 25010 / 29148 / ISO 8601）
+
+* 材料（**按公开章节与语义定位、未逐字取回**）：**ISO/IEC 25010**（可维护性：日志落点可预期、可检索属可分析性）；**ISO/IEC/IEEE 29148**（要求须单一、无歧义、可验证，例外须有边界）；**ISO 8601**（日期表示 `yyyy-MM-dd`）；**The Twelve-Factor App（Logs）**（日志按时间/用途分流到可预期落点的方向）。
+* 依据要点（**要点转述，非逐字摘录**）：① 日志落点可预期属可维护性的方向支撑；② 判定须无歧义、可验证；③ `yyyy-MM-dd` 是 ISO 8601 的日历日期表示。
+* 用途与真源：规则本体与判定标准见 `specs/general/coding.adoc`「日志」的「日志文件的落盘路径与命名」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料只给"落点可预期、判定可验证、日期格式"的方向与下限，**未**规定具体路径模板、**未**规定 `-level` 由设计阶段人工判定、**未**规定轮转序号从 1 起且以 `-` 分隔、**未**规定 1G 建议默认值，也**未**规定"所有日志一律进 `LOG ROOT`"。这些取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成某个标准的要求。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/log-path.adoc`。

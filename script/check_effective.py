@@ -1318,6 +1318,11 @@ MECHANISMS = [
      "check_windows_ps_priority_guard",
      "check_windows_ps_priority_guard 钉住 `specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」七组锚点（系统内嵌优先与三方软件排最后、命令与脚本两种形态都算、系统内嵌优先于需另装的三方软件、两道风险（隐藏式调用被拦与语法易写错反复重试）、专属能力或三方软件不可得的例外、判定标准、不否定 PowerShell 栈自身规则且不读成优先用 PowerShell 的边界），并核调度器 Windows 行的『选命令/脚本手段』识别特征、公开面 README 登记、PowerShell 栈对该优先级的回指；用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；防两件事——安全软件拦隐藏式 PowerShell 调用、PowerShell 语法易写错反复重试。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某件事到底能不能被批处理替代、本机三方软件是否真装得上、本机是否真被拦』属运行时事实与语义判断，交人/子 agent 复核"),
 
+    ("日志文件落盘路径与命名（一律进 LOG ROOT + 按日期分目录两套模板 + -level 设计期人工判定 + -n 从 1 起 + 1G 建议默认）",
+     "specs/general/coding.adoc「日志」的「日志文件的落盘路径与命名」+ AGENTS_COMMON.adoc、README.adoc",
+     "script/check_specs.py",
+     "check_log_path_guard",
+     "check_log_path_guard 钉住判据本体（不是节名）：一律进可配置覆盖的 LOG ROOT、两套按日期分目录的路径模板（多类 `<log type[-level]>`、一类 `<level>` 且 level 就是日志级别）、-level 设计阶段人工判定不由框架自动生成、-n 以 `-` 分隔从 1 起且只有一个文件不带序号、1G 是建议默认可调整、判定标准与依据行；另核调度器识别特征与公开面 README 登记、依据两侧（library/sources.adoc 只给方向、library/adoption.adoc 本站取舍）。**本条防的是日志落点散在不可预期位置、命名与轮转各自为政让排障找不到文件**；「某次日志实际是否落在 LOG ROOT、是否真按级别拆分、轮转是否真按 1G」属运行时事实与语义判断，交人/子 agent 复核"),
 ]
 
 
