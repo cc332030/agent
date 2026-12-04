@@ -1,0 +1,74 @@
+# 『用户个人目录每次现取真实路径（不写死、不缓存）』防线（**用户提出**）。
+#
+# 用户口径：程序要读我的文档或者其他一类目录（桌面、下载、音乐、视频、收藏等），
+# 强制每次动态取读真实路径（不允许写死），因为可以改，写死后下次启动就取不到了。
+# 指派「调整公共规范」。
+#
+# 判据本体唯一在 `specs/general/coding-runtime.adoc`「用户个人目录须每次现取真实路径
+# （不写死、不缓存）」；Windows 栈「个人目录（家目录）须每轮现取、不写死」与
+# `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」只给本端取值形态并回指本体，不另立判据。
+# 本道钉本体六组锚点、两处形态回指、族入口加载表、调度器识别特征、公开面 README
+# 与台账登记。只核**文本与落点**；『某目录是否真被重定向、某程序是否真每次现取』
+# 属运行时事实与语义判断，交人/子 agent 复核。
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "specs/general/coding-runtime.adoc"
+section = "用户个人目录须每次现取真实路径（不写死、不缓存）"
+kind = "section_groups"
+groups_source = "PERSONAL_DIR_LIVE_READ_ANCHORS"
+message = "用户个人目录现取防线被破坏：{file} 该节缺失要点 {missing}——{desc}；判据本体不得删、不得降级、不得把取值形态搬进本节造成第二真源"
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "script/specs-rules/personal-dir/tokens.toml"
+kind = "anchor_count"
+token_list = "PERSONAL_DIR_LIVE_READ_ANCHORS"
+min = 6
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "specs/stack/windows.adoc"
+kind = "file_tokens"
+tokens = [
+    "== 个人目录（家目录）须每轮现取、不写死",
+    "specs/general/coding-runtime.adoc",
+    "本节给 Windows 上的取值形态",
+]
+message = "用户个人目录现取防线：{file}「个人目录（家目录）须每轮现取、不写死」未声明是取值形态并回指本体 {missing}——缺则两处各写一套判据、必然漂移"
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "specs/stack/shell-exe.adoc"
+kind = "file_tokens"
+tokens = [
+    "**判据本体在 `specs/general/coding-runtime.adoc`",
+    "本节只给它在套壳 exe 数据根上的具体形态",
+]
+message = "用户个人目录现取防线：{file}「套壳 exe 的持久存储」未回指通用层本体 {missing}——缺则数据根的现取判据在栈层另立一套"
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "specs/general/coding.adoc"
+kind = "file_tokens"
+tokens = ["用户个人目录每次现取真实路径（不写死）"]
+message = "用户个人目录现取防线：族入口 {file} 的「本族怎么加载」未登记触发面 {missing}——按族加载时取不到该份"
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "要**读写用户个人目录**",
+    "（个人目录现取一节）",
+]
+message = "用户个人目录现取防线：调度器 {file} 未登记识别特征 {missing}——读写这类目录时不会加载判据本体"
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "用户个人目录须每次现取真实路径",
+    "不写死、不拼环境变量、不跨时点缓存",
+]
+message = "用户个人目录现取防线：公开面 {file} 未登记 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_personal_dir_live_read_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_personal_dir_live_read_guard 钉住 `specs/general/coding-runtime.adoc`"]
+message = "用户个人目录现取防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

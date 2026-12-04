@@ -30890,7 +30890,7 @@ class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
     只钉文本与落点，不把运行时事实交给机械判据。
     """
 
-    FILES = ("specs/stack/web.adoc", "AGENTS_COMMON.adoc", "README.adoc",
+    FILES = ("specs/stack/shell-exe.adoc", "AGENTS_COMMON.adoc", "README.adoc",
              "script/check_effective.py")
     WEB, COMMON, README, LEDGER = FILES
 
@@ -30930,8 +30930,8 @@ class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
         self._write_all_valid()
         t = self.base[self.WEB]
         start = t.index("== 套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）")
-        end = t.index("\n== ", start + 1)
-        self.write(self.WEB, t[:start] + t[end + 1:])
+        nxt = t.find("\n== ", start + 1)
+        self.write(self.WEB, t[:start] if nxt < 0 else t[:start] + t[nxt + 1:])
         self._run_guard()
         self.assertTrue(cm.errors)
 
@@ -36787,7 +36787,7 @@ class TestCheckDesktopAppGuard(CheckSpecsTestCase):
     只钉文本与落点，不把运行时事实（是否真另开进程、是否真落在重定向后的文档目录）交给机械判据。
     """
 
-    FILES = ("specs/general/coding-artifact.adoc", "specs/stack/web.adoc",
+    FILES = ("specs/general/coding-artifact.adoc", "specs/stack/shell-exe.adoc",
              "specs/general/coding.adoc", "AGENTS_COMMON.adoc", "README.adoc",
              "script/check_effective.py")
     ARTIFACT, WEB, CODING, COMMON, README, LEDGER = FILES
@@ -36898,6 +36898,109 @@ class TestCheckDesktopAppGuard(CheckSpecsTestCase):
         self._run_guard_with(self.LEDGER,
                              "check_desktop_app_guard 钉住 `specs/general/coding-artifact.adoc`",
                              "check_desktop_app_guard 钉住 `specs/general/nowhere.adoc`")
+        self.assertTrue(cm.errors)
+
+
+class TestCheckPersonalDirLiveReadGuard(CheckSpecsTestCase):
+    """钉住『用户个人目录每次现取真实路径（不写死、不缓存）』防线（用户提出）。
+
+    用户口径：程序要读我的文档或者其他一类目录（桌面、下载、音乐、视频、收藏等），
+    强制每次动态取真实路径、不允许写死——目录可改，写死后下次启动就取不到。
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，不把"某目录是否真被
+    重定向、某程序是否真每次现取"这类运行时事实交给机械判据。
+    """
+
+    FILES = ("specs/general/coding-runtime.adoc", "specs/stack/windows.adoc",
+             "specs/stack/shell-exe.adoc", "specs/general/coding.adoc",
+             "AGENTS_COMMON.adoc", "README.adoc", "script/check_effective.py")
+    RUNTIME, WINDOWS, WEB, CODING, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_personal_dir_live_read_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.RUNTIME]
+        start = t.index("== 用户个人目录须每次现取真实路径")
+        self.write(self.RUNTIME, t[:start])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_live_read_rule_downgraded_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**每次用都现取真实路径、取到即用，不写死也不跨时点缓存（L1）**",
+                             "**个人目录可取默认路径、按需缓存（L2）**")
+        self.assertTrue(cm.errors)
+
+    def test_env_var_concat_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             '**不得**用环境变量拼出该目录',
+                             '**允许**用环境变量拼出该目录')
+        self.assertTrue(cm.errors)
+
+    def test_wrong_directory_back_reference_removed_reports(self):
+        self._run_guard_with(self.WINDOWS,
+                             "本节给 Windows 上的取值形态",
+                             "本节另立一套独立判据")
+        self.assertTrue(cm.errors)
+
+    def test_web_back_reference_removed_reports(self):
+        self._run_guard_with(self.WEB,
+                             "本节只给它在套壳 exe 数据根上的具体形态",
+                             "本节另起一套数据根判据")
+        self.assertTrue(cm.errors)
+
+    def test_family_registration_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "用户个人目录每次现取真实路径（不写死）",
+                             "运行期其他约定")
+        self.assertTrue(cm.errors)
+
+    def test_scheduler_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要**读写用户个人目录**",
+                             "要**读写普通业务数据**")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "用户个人目录须每次现取真实路径",
+                             "个人目录路径按惯例配置")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_personal_dir_live_read_guard 钉住 `specs/general/coding-runtime.adoc`",
+                             "check_personal_dir_live_read_guard 钉住 `specs/general/nowhere.adoc`")
         self.assertTrue(cm.errors)
 
 

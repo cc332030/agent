@@ -3,7 +3,7 @@
 # 用户口径：『tauri 和 electron 下，禁止 localStorage 和 sessionStorage 这一类浏览器存储
 # 数据的地方，一律存储到本地磁盘』。
 #
-# 判据本体落技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、
+# 判据本体落技术栈层 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、
 # 我的文档、统一缓存、点号小写中划线）」：套壳 exe 内禁用 localStorage/sessionStorage/
 # indexedDB/Cookie/Cache Storage 一类浏览器持久载体，需留存的数据一律经宿主磁盘 API 写到
 # 宿主可写目录，读写收在一处入口，应用数据与只读产物分家，敏感取值不走明文缓存，存量随用随迁。
@@ -13,7 +13,7 @@
 # 只核文本与落点；某次是否真的写进磁盘、某目录算不算宿主可写目录属运行时事实与语义判断。
 
 [[guards.check_desktop_storage_guard]]
-file = "specs/stack/web.adoc"
+file = "specs/stack/shell-exe.adoc"
 section = "套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）"
 kind = "section_groups"
 token_list = "DESKTOP_STORAGE_ANCHORS"

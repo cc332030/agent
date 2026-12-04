@@ -252,6 +252,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_site_error_guard` | `script/specs-rules/check_site_error_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_installer_modes_guard` | `script/specs-rules/installer-modes/check_installer_modes_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_desktop_app_guard` | `script/specs-rules/desktop-app/check_desktop_app_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_personal_dir_live_read_guard` | `script/specs-rules/personal-dir/guards/check_personal_dir_live_read_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_global_error_guard` | `script/specs-rules/global-error-fallback/check_global_error_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_unattended_task_guard` | `script/specs-rules/unattended-task/check_unattended_task_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_integration_flow_guard` | `script/specs-rules/integration-flow/guards/check_integration_flow_guard.adoc`
