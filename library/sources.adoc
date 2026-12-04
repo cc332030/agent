@@ -784,7 +784,7 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：规则本体与判定标准见 `specs/general/coding-artifact.adoc`「安装程序（setup exe）的运行模式与停服务/关进程归口」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料给的是**机制与方向**——微软给的是界面/提示/日志的开关形态、POSIX 给的是退出码约定，**均未**规定"三种模式须成套提供""无人值守失败须停在错误界面且成功须关界面""静默错误只入日志并返回正确状态码"，也**未**规定"停服务/关进程强制归口安装程序、兜底默认关闭"。这些取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成微软或 POSIX 的要求。规则本体里的状态码语义只回指 `specs/general/script.adoc`「退出码约定」、日志只回指 `specs/general/coding.adoc`「日志」，本处不复制其正文。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/installer-modes.adoc`。
-* 返工追加要求的材料与边界（**按公开方向引用、未逐字取回**）：**ISO 9241-110**（可控、自解释、符合预期）支撑"无人值守自动确认不等待、界面跟随系统语言"的方向；**WCAG 2.2 SC 4.1.3**（状态消息可被程序播报）支撑"每个流程步骤给状态"可感知的方向；**ISO/IEC 25010**（易用性、可靠性）支撑"同版本默认覆盖、托盘交互、操作超时"的质量方向。这些材料给**方向与下限**，**均未**规定同版本默认覆盖、控制台与日志双通道、系统语言回退策略、托盘左右键与菜单项具体取值、超时数值——这些取值是本集合自定（取舍见 `library/adoption.adoc`），不引作标准原文。续轮「一切 setup exe 强制覆盖安装、禁止先卸载再安装」同样按公开方向引用、未逐字取回：ISO/IEC 25010（可靠性、易用性）、ISO/IEC/IEEE 29148（要求无歧义、可验证）、ISO 9241-110（符合用户预期）给方向与下限，**均未**规定重装必须覆盖而非先卸载再安装、适用面须覆盖一切安装程序、覆盖须保留配置与数据、不得把卸载要求甩给调用方——这些取值是本集合自定（取舍见 `library/adoption.adoc`），不引作标准原文。
+* 返工追加要求的材料与边界（**按公开方向引用、未逐字取回**）：**ISO 9241-110**（可控、自解释、符合预期）支撑"无人值守自动确认不等待、界面跟随系统语言"的方向；**WCAG 2.2 SC 4.1.3**（状态消息可被程序播报）支撑"每个流程步骤给状态"可感知的方向；**ISO/IEC 25010**（易用性、可靠性）支撑"同版本默认覆盖、托盘交互、操作超时"的质量方向。这些材料给**方向与下限**，**均未**规定同版本默认覆盖、控制台与日志双通道、系统语言回退策略、托盘左右键与菜单项具体取值、超时数值——这些取值是本集合自定（取舍见 `library/adoption.adoc`），不引作标准原文。
 
 == 桌面应用单实例/测试隔离与套壳 exe 数据落盘的依据（Microsoft Learn / ISO）
 
@@ -816,3 +816,11 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：规则本体与判定标准见 `specs/general/coding.adoc`「日志」的「日志文件的落盘路径与命名」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料只给"落点可预期、判定可验证、日期格式"的方向与下限，**未**规定具体路径模板、**未**规定 `-level` 由设计阶段人工判定、**未**规定轮转序号从 1 起且以 `-` 分隔、**未**规定 1G 建议默认值，也**未**规定"所有日志一律进 `LOG ROOT`"。这些取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成某个标准的要求。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/log-path.adoc`。
+
+== 页面主框架与 tab 布局滚动归属的依据（WAI-ARIA / WCAG 2.2；组件通行形态）
+
+* 材料（**官方网页已取回、要点转述非逐字**）：**W3C WAI-ARIA Authoring Practices「Tabs Pattern」**（官方页已取回：https://www.w3.org/WAI/ARIA/apg/patterns/tabs/ ）——tablist 有 horizontal / vertical 两种方向，`aria-orientation` 默认 `horizontal`；横排 tablist 不拦上下方向键，把它们留给浏览器的滚动功能（原文：“If the tab list is horizontal, it does not listen for Down Arrow or Up Arrow so those keys can provide their normal browser scrolling functions even when focus is inside the tab list.”）。**W3C WCAG 2.2 SC 1.4.10 Reflow**（Understanding 官方页已取回）——要求内容在 320 CSS px 下只需单方向滚动，明确二维布局的内容（表格、地图一类）属例外；carousel 的滚动容器可独立于页面纵向滚动。**MUI Tabs 官方文档**（raw 已取回）——`Fixed tabs` / `Scrollable tabs`（tab 条自身滚动）/ `Vertical tabs`（`orientation="vertical"`，`visibleScrollbar` 可恢复滚动条）；官方示例 `VerticalTabs.tsx` 把 `Tabs orientation=vertical` 与 `TabPanel` 作为 flex 容器里并列两块。**Ant Design Tabs**——`tabPlacement=top|bottom`（横向）与 `start|end`（竖向），竖向在移动端自动切为横向（官方 demo 逐字取回）。**Material Web / Material Design 3 tabs** 给 tab 组织同级内容的通行形态。均为组件规范与实现、非强制标准。
+* 依据要点（**要点转述，非逐字摘录**）：① tab 的方向在 WAI-ARIA 里是语义与键盘维度，标准并未据此指定"滚动条该落在哪一层 DOM"；② WCAG 1.4.10 只约束滚动方向的下限，不指定页面骨架是否滚动；③ 各组件库把 tab 条自身滚动、竖向 tab 栏与内容区并列作为通行形态，未规定页面主框架与 tab 栏的固定/隔离关系。
+* 用途与真源：判据本体见 `specs/general/ui.adoc`「页面主框架不滚动、滚动归内容区；tab 的滚动归属按放置方向定」，取值见 `templates/ui-patterns.adoc`「页面主框架与 tab 布局的滚动归属（取值口径）」，前端落点见 `specs/stack/web.adoc`「页面主框架与 tab 布局的滚动落点（载体）」；本集合取舍见 `library/adoption.adoc`，本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料**均未**规定"页面最外层主框架不得是滚动容器""tab 水平时只内容区滚、tab 条自身翻页""tab 垂直时 tab 栏与内容区隔离成两块且 tab 栏固定"这组取值，也**未**规定应用内底部状态栏作为页面级固定附着物的归属——它们由用户实证的失效（主框架一滚标题与 tab 全不见）推出，是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/page-tab-scroll.adoc`。

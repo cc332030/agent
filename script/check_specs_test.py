@@ -32337,7 +32337,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
     def test_patterns_dispatcher_entry_removed_reports(self):
         # 反例（后补）：容器与呈现的加载门被抽走——选容器、排表的人永远读不到模板
         self._run_guard_with("AGENTS_COMMON.adoc",
-                             "**选容器或排表**（含定控件宽高、表格要不要滚动条、这一格用什么控件、列对齐、tab/表头/分页滚动归属）",
+                             "**选容器或排表**（含定控件宽高、表格要不要滚动条、这一格用什么控件、列对齐、tab/表头/分页滚动归属、页面主框架固定而内容区滚动的布局）",
                              "")
         self.assertTrue(cm.errors, "容器与呈现的加载门被抽走须报红")
 
@@ -32623,7 +32623,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
         # 反例㊴：调度器不再把「定控件宽高、要不要滚动条」列为识别特征——定表单宽度的人
         # 读不到排布模板，判据存在而走不到它。
         self._run_guard_with("AGENTS_COMMON.adoc",
-                             "、这一格用什么控件、列对齐、tab/表头/分页滚动归属）→ `templates/ui-patterns.adoc`；",
+                             "、这一格用什么控件、列对齐、tab/表头/分页滚动归属、页面主框架固定而内容区滚动的布局）→ `templates/ui-patterns.adoc`；",
                              "）→ `templates/ui-patterns.adoc`；")
         self.assertTrue(cm.errors, "尺寸与滚动的加载门被抽走须报红")
 
@@ -32654,6 +32654,44 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
                              "tab/表头/分页滚动归属",
                              "滚动归属")
         self.assertTrue(cm.errors, "粘连判据的加载门被抹须报红")
+
+    def test_page_frame_tab_scroll_rule_removed_reports(self):
+        # 反例：页面主框架不滚动、滚动归内容区的判据本体被抽——主框架一滚标题与 tab 全不见无人判。
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**页面主框架不滚动、滚动归内容区；tab 的滚动归属按放置方向定（L1）**",
+                             "页面滚动另议")
+        self.assertTrue(cm.errors, "页面主框架滚动归属判据本体被抹须报红")
+
+    def test_page_frame_status_bar_attachment_removed_reports(self):
+        # 反例：页面级固定附着物（应用内底部状态栏）被抽——状态栏随内容区滚走或遮内容无人判。
+        self._write_all_valid()
+        self.assertIn("**应用内底部状态栏**", self.base["specs/general/ui.adoc"])
+        self.write("specs/general/ui.adoc",
+                   self.base["specs/general/ui.adoc"].replace(
+                       "**应用内底部状态栏**", "**状态栏另议**", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors, "页面级固定附着物判据被抹须报红")
+
+    def test_page_frame_tab_scroll_patterns_removed_reports(self):
+        # 反例：模板的取值口径被抽——判据在、没人照着落地。
+        self._run_guard_with("templates/ui-patterns.adoc",
+                             "**页面主框架与 tab 布局的滚动归属（取值口径）**",
+                             "滚动归属不用管")
+        self.assertTrue(cm.errors, "模板里页面主框架滚动归属口径被抹须报红")
+
+    def test_page_frame_tab_scroll_web_carrier_removed_reports(self):
+        # 反例：前端载体被抽——滚动归属在前端没有可核对的落点。
+        self._run_guard_with("specs/stack/web.adoc",
+                             "**页面主框架与 tab 布局的滚动落点（载体）**",
+                             "滚动落点")
+        self.assertTrue(cm.errors, "前端页面主框架滚动落点被抹须报红")
+
+    def test_page_frame_tab_scroll_dispatch_gate_removed_reports(self):
+        # 反例：加载门里页面主框架与 tab 布局的滚动归属被抽——排表的人读不到这条判据。
+        self._run_guard_with("AGENTS_COMMON.adoc",
+                             "页面主框架固定而内容区滚动的布局",
+                             "滚动布局")
+        self.assertTrue(cm.errors, "页面主框架滚动归属的加载门被抹须报红")
 
     def test_column_alignment_rule_removed_reports(self):
         # 反例：表格列按字段语义对齐的判据本体被抽——数字不右对齐、备注里的数字被当数值列无人判。
@@ -36801,34 +36839,10 @@ class TestCheckInstallerModesGuard(CheckSpecsTestCase):
                              "**无人值守可以在提示处停等人（L1）**")
         self.assertTrue(cm.errors)
 
-    def test_force_overwrite_all_setup_exe_removed_reports(self):
+    def test_same_version_overwrite_removed_reports(self):
         self._run_guard_with(self.SOURCE,
-                             "**一切 setup exe 重装一律强制覆盖安装、禁止先卸载再安装（L1）**",
-                             "**同版本安装默认走覆盖（L1）**")
-        self.assertTrue(cm.errors)
-
-    def test_force_overwrite_only_default_removed_reports(self):
-        self._run_guard_with(self.SOURCE,
-                             "**一律强制走覆盖安装**",
-                             "**默认停在覆盖提示等人确认**")
-        self.assertTrue(cm.errors)
-
-    def test_no_uninstall_then_install_removed_reports(self):
-        self._run_guard_with(self.SOURCE,
-                             '**不得**把"先卸载再安装"作为重装路径',
-                             '**允许**把"先卸载再安装"作为重装路径')
-        self.assertTrue(cm.errors)
-
-    def test_no_dump_uninstall_to_caller_removed_reports(self):
-        self._run_guard_with(self.SOURCE,
-                             "**也不得**把卸载要求甩给调用方/用户",
-                             "**允许**把卸载要求甩给调用方/用户")
-        self.assertTrue(cm.errors)
-
-    def test_no_exemption_by_distro_form_removed_reports(self):
-        self._run_guard_with(self.SOURCE,
-                             "不因分发形态或安装包技术栈而豁免",
-                             "按分发形态或安装包技术栈决定是否豁免")
+                             "**同版本安装默认走覆盖（L1）**",
+                             "**同版本安装默认报已安装退出（L1）**")
         self.assertTrue(cm.errors)
 
     def test_console_log_dual_channel_removed_reports(self):
