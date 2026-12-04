@@ -1323,6 +1323,11 @@ MECHANISMS = [
      "script/check_specs.py",
      "check_log_path_guard",
      "check_log_path_guard 钉住判据本体（不是节名）：一律进可配置覆盖的 LOG ROOT、两套按日期分目录的路径模板（多类 `<log type[-level]>`、一类 `<level>` 且 level 就是日志级别）、-level 设计阶段人工判定不由框架自动生成、-n 以 `-` 分隔从 1 起且只有一个文件不带序号、1G 是建议默认可调整、判定标准与依据行；另核调度器识别特征与公开面 README 登记、依据两侧（library/sources.adoc 只给方向、library/adoption.adoc 本站取舍）。**本条防的是日志落点散在不可预期位置、命名与轮转各自为政让排障找不到文件**；「某次日志实际是否落在 LOG ROOT、是否真按级别拆分、轮转是否真按 1G」属运行时事实与语义判断，交人/子 agent 复核"),
+    ("唯一真源核查：同一事实多处完整表述须统一合并取唯一真源（review 必查 + 重构清单 + 优化规范借用）",
+     "specs/general/review.adoc「review 的默认检查面」+ prompts/review.adoc + prompts/refactor.adoc + PROMPTS.adoc",
+     "script/check_specs.py",
+     "check_single_source_check_guard",
+     "check_single_source_check_guard 按判据本体节自己的正文核：唯一真源项属必查的问题形态（判定标准三条、统一合并取唯一真源的收敛形态、判据本体唯一、本条是本核查的唯一真源），并钉四处回指——review 检查面、refactor 重构清单（命中处须统一合并落地）、spec-refine 扫描面借用、PROMPTS 三行登记；分主题落点（coding-runtime 取值唯一来源、coding-ui 同一件事只有一个来源、terminology 数据字典、review 精炼性）是被回指的本条分主题、非第二真源。用户口径：重构时检查唯一真源项、归 review 就加到 review、统一合并取唯一真源；本条只钉文本与回指仍在，『某两处算不算同一事实、该收敛到哪一处真源』属语义判断与运行时事实，交人/子 agent 复核"),
 ]
 
 

@@ -1,0 +1,63 @@
+# 『唯一真源核查』防线（用户点名的失效：同一事实在两处及以上以完整表述各写一遍，改一处必漏另一处）。
+# 用户口径：『重构时，需要检查唯一真源项（如果归 review 检查就加到 review），统一合并取唯一真源』。
+# 判据本体唯一落点在 `specs/general/review.adoc`「review 的默认检查面」的
+# 『唯一真源项属必查的问题形态』；本文件只给"要点在不在"。
+# review 提示词（检查面）、refactor 提示词（重构清单）、spec-refine（借用）与 PROMPTS 登记表
+# 各自**只点名与回指**——判定标准不抄第二份（抄了就是第二真源，改一处必漏另一处）。
+
+[[guards.check_single_source_check_guard]]
+file = "specs/general/review.adoc"
+section = "review 的默认检查面（只查问题，不动存量）"
+kind = "section_groups"
+groups = [
+    [
+        "唯一真源核查的判定标准与收敛形态",
+        [
+            "**唯一真源项属必查的问题形态（L1，用户提出）**",
+            "**判定标准（任一命中即报；判定为重构的任务里命中处须进重构清单并落地）**",
+            "**统一合并取唯一真源（收敛形态，L1）**",
+            "**判据本体唯一**",
+            "**本条是本核查的唯一真源**",
+        ],
+        "缺它时这类问题在 review 里的承接面整个消失：同一事实多处完整表述不会被当成问题报出、重构也不会统一合并，两份命令也就没有可回指的真源",
+    ],
+]
+message = "『唯一真源核查』防线被破坏：{file} 的「review 的默认检查面」节缺失要点 {missing}——{desc}；本条对应用户报告的真实失效（同一事实多处完整表述、改一处漏一处），不得删除、不得降级"
+
+# review 命令侧：**检查面点名**（判定标准不在题面里写第二份，只回指真源）。
+[[guards.check_single_source_check_guard]]
+file = "prompts/review.adoc"
+kind = "file_tokens"
+tokens = ["**检查面另含『唯一真源核查』（L1）**",
+          "specs/general/review.adoc",
+          "**本处不复述正文**"]
+message = "『唯一真源核查』防线被破坏：{file} 的「全量检查」步缺失要点 {missing}——题面不点名这一类时，执行者按题面逐条检查、正好不查它；而判定标准必须回指真源、不得在题面里再写一份"
+
+# refactor 命令侧：**重构清单点名**（命中处须统一合并落地，判定标准回指真源）。
+[[guards.check_single_source_check_guard]]
+file = "prompts/refactor.adoc"
+kind = "file_tokens"
+tokens = ["**唯一真源核查须进重构清单（L1）**",
+          "specs/general/review.adoc",
+          "**本处不复述**"]
+message = "『唯一真源核查』防线被破坏：{file} 的重构检查面缺失要点 {missing}——重构时命中多处真源却不进清单、不统一合并，就只停在『已发现』"
+
+# 一键优化规范侧：**借用而不重写**。
+[[guards.check_single_source_check_guard]]
+file = "prompts/spec-refine.adoc"
+kind = "file_tokens"
+tokens = ["**另含『唯一真源核查』**",
+          "`specs/general/review.adoc`",
+          "**不另写一份**",
+          "**唯一真源核查**"]
+message = "『唯一真源核查』防线被破坏：{file} 的扫描面与落地步缺失要点 {missing}——缺它时本命令会自己再写一份判定标准（第二真源），或干脆不扫这一类"
+
+# 统一入口登记表（PROMPTS.adoc）：读者按"本命令扫什么"判断时先看这一页。
+[[guards.check_single_source_check_guard]]
+file = "PROMPTS.adoc"
+kind = "file_tokens"
+tokens = ["全量检查面含**唯一真源核查**",
+          "重构清单含**唯一真源核查**",
+          "扫描面另含**唯一真源核查**",
+          "specs/general/review.adoc"]
+message = "『唯一真源核查』防线被破坏：{file} 登记表缺 {missing}——按入口判断 review / 重构 / 优化规范查什么面的读者读不到这一面"

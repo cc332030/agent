@@ -33499,6 +33499,79 @@ class TestCheckSelfConsistencyAuditGuard(CheckSpecsTestCase):
         self.assertIn("全量检查面含**规范自洽性审视**", self._run())
 
 
+class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
+    """钉住『唯一真源核查』（用户提出）：同一事实多处完整表述须统一合并取真源。
+
+    用户口径：重构时检查唯一真源项（归 review 检查就加到 review），统一合并取唯一真源。
+    判据本体落在 `specs/general/review.adoc`「review 的默认检查面」，四处只点名回指。
+    """
+
+    REVIEW_SPEC = "specs/general/review.adoc"
+    REVIEW_PROMPT = "prompts/review.adoc"
+    REFACTOR_PROMPT = "prompts/refactor.adoc"
+    REFINE = "prompts/spec-refine.adoc"
+    REGISTRY = "PROMPTS.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+
+    def _write_valid(self):
+        for rel in (self.REVIEW_SPEC, self.REVIEW_PROMPT, self.REFACTOR_PROMPT,
+                    self.REFINE, self.REGISTRY):
+            self.write_real_file(rel)
+        self.write_rules_fixture()
+
+    def _mutate(self, rel, removed, replacement=""):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(cm.__file__)))
+        with open(os.path.join(repo_root, rel), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(removed, text)
+        self._write_valid()
+        self.write(rel, text.replace(removed, replacement, 1))
+
+    def _run(self):
+        cm.check_single_source_check_guard()
+        return self.error_texts()
+
+    def test_valid_passes(self):
+        self._write_valid()
+        cm.check_single_source_check_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_criterion_dropped_reports(self):
+        # 反例①：判据本体被抽——"必查的问题形态"标题没了
+        self._mutate(self.REVIEW_SPEC, "**唯一真源项属必查的问题形态（L1，用户提出）**", "可以顺手看看")
+        self.assertIn("唯一真源项属必查的问题形态", self._run())
+
+    def test_convergence_dropped_reports(self):
+        # 反例②：收敛形态被抽——只剩"发现问题"、不提"统一合并取真源"
+        self._mutate(self.REVIEW_SPEC, "**统一合并取唯一真源（收敛形态，L1）**", "")
+        self.assertIn("统一合并取唯一真源", self._run())
+
+    def test_single_source_dropped_reports(self):
+        # 反例③：判据本体里的"本条是真源"被抽——失去唯一可回指的判据
+        self._mutate(self.REVIEW_SPEC, "**判据本体唯一**：**本条是本核查的唯一真源**", "各写各的")
+        self.assertIn("本条是本核查的唯一真源", self._run())
+
+    def test_review_check_dropped_reports(self):
+        # 反例④：review 题面没点名——按题面检查正好不查它
+        self._mutate(self.REVIEW_PROMPT, "**检查面另含『唯一真源核查』（L1）**", "")
+        self.assertIn("检查面另含『唯一真源核查』", self._run())
+
+    def test_refactor_check_dropped_reports(self):
+        # 反例⑤：重构题面没点名——命中也不进重构清单
+        self._mutate(self.REFACTOR_PROMPT, "**唯一真源核查须进重构清单（L1）**", "")
+        self.assertIn("唯一真源核查须进重构清单", self._run())
+
+    def test_registry_dropped_reports(self):
+        # 反例⑥：登记表检查面登记被抽
+        self._mutate(self.REGISTRY, "全量检查面含**唯一真源核查**", "")
+        self.assertIn("全量检查面含**唯一真源核查**", self._run())
+
+
 class TestCheckKnowledgeDistillGuard(CheckSpecsTestCase):
     """钉住『知识提炼 + 优化文档的步骤』：判据本体在 doc.adoc、执行在 refactor、从 review 移除。
 
