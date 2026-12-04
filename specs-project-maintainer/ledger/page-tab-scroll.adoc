@@ -1,0 +1,23 @@
+= 本轮记账：页面主框架与 tab 布局的滚动归属（公共规范）
+
+== 用户口径
+
+tab 水平放置时，页面最外层作为主框架不要出现滚动条（一滚动标题、tab 全不见了），滚动条加到子组件里；tab 垂直放置时，允许内容区出现滚动条，但 tab 组件固定、不受滚动条控制（tab 和内容区隔离）。先问「是否已经定义？如果有了就不管」，并指派调整公共规范。
+
+后续补充：可能底部有状态栏，状态栏固定不动——并入同一条主框架固定判据，作为页面级固定附着物（应用内底部状态栏，非系统状态栏）处理。
+
+== 现状与判断
+
+全库排查后确认**没有**页面骨架级的滚动判据：既有 `specs/general/ui.adoc`「表头与分页控件不由滚动条控制，跟着承载它的滚动容器走（L1）」管的是**表格内部** tab 栏/列头/分页**跟随**其表格所属滚动容器（方向是跟随、不是固定，对象是表格附着物）；`templates/ui-patterns.adoc` 的粘连取值写「页面滚则一起滚」；`specs/stack/web.adoc`「滚动只留一层（载体）」甚至写「默认只允许根滚动容器（页面本身）…有滚动」——与「主框架不要滚动条」直接冲突。故按新增判据办理，并消歧（分工 + web 载体那句改为「tab 布局页面里是内容区那一层承接滚动」）。
+
+== 调研（全档：新增判据 + 跨多份规范，七路逐路）
+
+① **标准**：W3C WAI-ARIA APG Tabs Pattern（横排 tablist 不拦上下键、把滚动留给浏览器；`aria-orientation` 默认 horizontal / 可 vertical），WAI-ARIA 1.2 tablist 方向语义，WCAG 2.2 SC 1.4.10 Reflow（单方向滚动下限、二维布局例外）——取「tab 方向是语义/键盘维度，不替我们定滚动容器归属」。② **规范/风格指南**：Material Design 3 tabs、MUI Tabs 文档（Fixed / Scrollable / Vertical tabs）——取「tab 条自身滚动、竖向 tab 栏可独立滚动条」。③ **高星开源实现**：MUI `VerticalTabs.tsx`（flex 容器里 `Tabs orientation=vertical` 与 `TabPanel` 并列两块）、Ant Design `tabPlacement=start|end`（竖向）/`top|bottom`（横向，移动端竖自动切横）——取「竖向 = tab 栏与内容区并排两栏」。④ **竞品通行形态**：同上三家组件库，取为取舍样本、非必须。⑤ **反例与失效形态**：用户实证——主框架一滚标题与 tab 全不见、竖向时内容滚动把 tab 一起带走。⑥ **专家/一手实践**：MUI/Material 官方组件文档（滚动按钮、可见滚动条、固定 tab 靠肌肉记忆），给取向与代价、非判据唯一来源。⑦ **本项目先例**：`ui.adoc`「表格优先不出现滚动条」（真实数据证伪、滚动最后一步）、「表头与分页跟随滚动容器」、`web.adoc`「滚动只留一层」，以及近几轮「新增 UI 判据」的落点结构（本体 general / 取值 templates / 载体 stack / 加载门 AGENTS_COMMON / 守卫 toml / 台账 / 图书馆 / README / ledger）。逐字原文与语义差异见 `library/sources.adoc`「页面主框架与 tab 布局滚动归属的依据」，取舍见 `library/adoption.adoc` 同主题条。
+
+== 改动
+
+① 通用层 `specs/general/ui.adoc`「承载与呈现」新增 L1 条「页面主框架不滚动、滚动归内容区；tab 的滚动归属按放置方向定」——水平时只内容区滚、tab 溢出只在 tab 条自身翻页，垂直时 tab 栏与内容区隔离成两块且 tab 栏固定；写明与「表头与分页跟随滚动容器」按对象/判定面分工、不互相豁免；判定标准五条；核对清单补一问；依据行补取舍归属。 后续把应用内底部状态栏作为页面级固定附着物补进本体、模板、载体、核对清单与依据行：固定不动、不随内容区滚、不占内容滚动区、内容区预留其高度；不与 tab 归属混淆。② 模板 `templates/ui-patterns.adoc` 新增「页面主框架与 tab 布局的滚动归属（取值口径）」三条 + 核对清单补一行。③ 栈层 `specs/stack/web.adoc` 新增「页面主框架与 tab 布局的滚动落点（载体）」（主框架不设 overflow、内容区 flex:1+min-height:0 一类；横向 tab 条自身翻页；竖向 flex 两栏并列），并把「滚动只留一层」那句消歧为「tab 布局页面里是内容区那一层承接滚动、主框架不滚，无 tab 的普通页面才是根滚动或结果区」。④ 加载门 `AGENTS_COMMON.adoc`「任何代码活动」识别特征补「页面主框架与 tab 布局的滚动归属」。⑤ 守卫沿用 `check_ui_spec_guard` 不新开防线：`UI_SPEC_PATTERN_ANCHORS` 补一组（9 组、min 54→55）、`ui-spec.toml` 补四处 `file_tokens`（本体/模板/载体/加载门）、`TestCheckUiSpecGuard` 补 4 条反例。⑥ 台账 `check_effective.py` 描述同步；README 公开面补一条；图书馆两侧同步。常驻层由调度器补一句识别特征净增 50 字节，实测 72550 超原上限 72500，`RESIDENT_BUDGET` 就近上调为 72600（余量约 0.07%，按 `check_budget_guard` 实测）。
+
+== 边界与验法
+
+**只钉文本与落点**——「某页面实际滚没滚、tab 栏有没有被内容区滚动带走、横向 tab 溢出是不是在 tab 条自身翻页」属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），交人／子 agent 按 `specs/general/verify.adoc`「可判据的界面检查」取证复核；验法能从 DOM/计算样式取到「主框架滚动高 ≤ 客户高、内容区独立滚动、tab 栏与内容区非同一滚动容器」时写成会失败的断言，取不到再取渲染快照。

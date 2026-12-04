@@ -116,7 +116,7 @@ token_list = "UI_SPEC_PATTERN_ANCHORS"
 file = "specs/general/ui.adoc"
 kind = "anchor_count"
 token_list = "UI_SPEC_PATTERN_ANCHORS"
-min = 54
+min = 55
 
 # 界面状态的保留与恢复（后补判据）：**逐节核**——这一节整段被抽走时，剩下的判据仍会
 # 「容器一次一种」「列宽有上下限」，但「动作类状态被自动重放」「失效引用打开即报错」
@@ -158,6 +158,39 @@ file = "specs/general/ui.adoc"
 kind = "file_tokens"
 tokens = ["`specs/stack/web.adoc`「表头与分页控件跟承载它的滚动容器走（载体）」"]
 message = "本体条的前端落点指回旧载体名——按指针走的人拿不到 tab/表头/分页控件的粘连落点"
+
+# 页面主框架与 tab 布局的滚动归属：四处各一段短锚点（本体 / 模板 / 载体 / 加载门），
+# 任一处被抽即报红——这条与上面「表头与分页控件跟随滚动容器」是两条不同的判据，分别接线。
+[[guards.check_ui_spec_guard]]
+file = "specs/general/ui.adoc"
+kind = "file_tokens"
+tokens = ["**页面主框架不滚动、滚动归内容区；tab 的滚动归属按放置方向定（L1）**"]
+message = "页面主框架不滚动、滚动归内容区的判据本体被抽——主框架一滚标题与 tab 全不见而无人判得"
+
+[[guards.check_ui_spec_guard]]
+file = "specs/general/ui.adoc"
+kind = "file_tokens"
+tokens = ["**应用内底部状态栏**", "**固定不动、不随内容区滚动、不在内容滚动容器里**"]
+message = "页面级固定附着物（应用内底部状态栏）的判据被抽——状态栏随内容区滚走或把底部内容遮住无人判"
+
+[[guards.check_ui_spec_guard]]
+file = "templates/ui-patterns.adoc"
+kind = "file_tokens"
+tokens = ["**页面主框架与 tab 布局的滚动归属（取值口径）**"]
+message = "模板里页面主框架与 tab 布局的滚动归属取值口径被抽——只剩判据本体、无人照着落地"
+
+[[guards.check_ui_spec_guard]]
+file = "specs/stack/web.adoc"
+kind = "file_tokens"
+tokens = ["**页面主框架与 tab 布局的滚动落点（载体）**"]
+message = "前端载体里页面主框架与 tab 布局的滚动落点被抽——滚动归属在前端没有可核对的抓手"
+
+[[guards.check_ui_spec_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["**任何代码活动**"]
+tokens = ["页面主框架固定而内容区滚动的布局"]
+message = "调度器未把页面主框架与 tab 布局的滚动归属列为选容器排表的识别特征——排表的人读不到这条判据"
 
 [[guards.check_ui_spec_guard]]
 file = "AGENTS_COMMON.adoc"
