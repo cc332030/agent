@@ -64,7 +64,7 @@ class Config:
     # 「源码管理方法」）。放在必填里，才会在加载时当场报出来、而不是等某条分支用到才炸。
     REQUIRED = ("landing_home_dir", "landing_app_dir", "base_url", "manifest_entry",
                 "manifest_optional", "install_scripts", "entry_scripts", "config_rel",
-                "timeout_seconds", "workers", "tmp_dir", "self_update_suffix",
+                "timeout_seconds", "workers", "tmp_dir", "template_dir", "self_update_suffix",
                 "self_handoff_suffix", "source_management_mode", "prompt_command_name",
                 "prompt_command_usage", "prompt_command_dirs")
 
@@ -168,6 +168,11 @@ class Config:
     def tmp_dir(self):
         """临时产物的根目录名（工作目录下）。"""
         return str(self._get("temporary", "dir"))
+
+    @property
+    def template_dir(self):
+        """模板的仓库内目录名（与规范一起分发、不进 `specs/`）。"""
+        return str(self._get("templates", "dir"))
 
     @property
     def self_update_suffix(self):

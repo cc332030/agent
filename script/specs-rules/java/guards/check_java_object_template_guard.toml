@@ -1,5 +1,5 @@
 [[guards.check_java_object_template_guard]]
-file = "specs/stack/java-object.adoc"
+file = "templates/java-object.adoc"
 groups = [
     [
         "模板文件的定位（模板 / 不是规范文件）",
@@ -100,7 +100,7 @@ groups = [
 kind = "file_groups"
 message = "Java 数据对象模板防线被破坏：{file} 缺失要点 {missing}——{desc}"
 [[guards.check_java_object_template_guard]]
-file = "specs/stack/java-object.adoc"
+file = "templates/java-object.adoc"
 kind = "file_forbidden"
 # 下面每一条都是**判据本体才有权写**的字样：模板文件自称“不重复那些判据”，出现任一即
 # 第二真源。本轮补三条**此前漏网**的入口——它们的共同形态是“换一句话把同一条机制说第二遍”：
@@ -141,7 +141,7 @@ section = "编码"
 # bullet 的后半句兜住前半句的缺项），故核对对象截到依据行之前。五项齐备另由下面单独一步核。
 min = 14
 tokens = [
-    "specs/stack/java-object.adoc",
+    "templates/java-object.adoc",
     "模板文件不是规范文件",
     "新增对象时加 `@Accessors(chain = true)`",
     "忽略带泛型参数的 set 方法",
@@ -206,15 +206,15 @@ min = 5
 file = "AGENTS_COMMON.adoc"
 kind = "file_tokens"
 tokens = [
-    "specs/stack/java-object.adoc",
+    "templates/java-object.adoc",
     "@Singular",
 ]
-message = "Java 数据对象模板防线被破坏：{file} 缺失要点 {missing}——调度器技术栈层须登记 `specs/stack/java-object.adoc` 并写明识别特征（`@Singular`/`@Accessors(chain = true)` 一类）；缺登记时该文件**永远不会被加载**（写文件与登记是同一个动作），规则实际失效"
+message = "Java 数据对象模板防线被破坏：{file} 缺失要点 {missing}——调度器技术栈层须登记 `templates/java-object.adoc` 并写明识别特征（`@Singular`/`@Accessors(chain = true)` 一类）；缺登记时该文件**永远不会被加载**（写文件与登记是同一个动作），规则实际失效"
 [[guards.check_java_object_template_guard]]
 file = "README.adoc"
 kind = "file_tokens"
 # 锚点取 README 侧**独有**的一对：`java-object（` 之后紧跟条目名。只核 `java-object` 太弱——
-# 该子串也会出现在 `specs/stack/java-object.adoc` 这类**路径**里，目录说明被删时仍可能被路径兜住
+# 该子串也会出现在 `templates/java-object.adoc` 这类**路径**里，目录说明被删时仍可能被路径兜住
 # （本轮实测：删掉 README 目录说明里的 `java-object` 后防线全绿）。故要求**条目名与模板定位同现**，
 # 且必须写在 `specs/stack/` 那一行（下面 description 里写明口径）。
 tokens = [

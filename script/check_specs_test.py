@@ -7745,6 +7745,8 @@ class TestCheckLineEndingHookDistributionGuard(CheckSpecsTestCase):
         'dir = "tmp"\n'
         'self_update_suffix = ".update"\n'
         'self_handoff_suffix = ".handoff"\n\n'
+        "[templates]\n"
+        'dir = "templates"\n\n'
         "[source-management]\n"
         'mode = "conventional"\n\n'
         "[prompts]\n"
@@ -17136,7 +17138,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     # 故夹具必须真的把它们写在本条正文里（否则正例即报红——正是本条要防的形态）。
     JAVA_RULE = (
         "* **数据对象模板（新建时整段照抄；存量主动声明才补）**：**新建**一个 Java 数据对象时"
-        "注解清单整段照抄 `specs/stack/java-object.adoc` 的模板——`@Data`、"
+        "注解清单整段照抄 `templates/java-object.adoc` 的模板——`@Data`、"
         "`@Accessors(chain = true)`、`@SuperBuilder`、`@NoArgsConstructor`、"
         "`@AllArgsConstructor`。**模板文件不是规范文件**：那份文件只给可复制清单，本文件是其判据本体。\n"
         "** **新增对象时加 `@Accessors(chain = true)`；给既有对象补注解时按「类是否已提交」取值（L1）**：Spring 的 "
@@ -17184,7 +17186,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
         "**依据（标准名/编号）**：**见判据本体**同一行——材料名与取舍声明只在那里写一份，"
         "本文件不重述。\n")
 
-    COMMON = "** Java 数据对象模板 → `specs/stack/java-object.adoc`（识别特征：`@Singular`、`@Accessors(chain = true)`）\n"
+    COMMON = "** Java 数据对象模板 → `templates/java-object.adoc`（识别特征：`@Singular`、`@Accessors(chain = true)`）\n"
     README = "技术栈层：**java-object（Java 数据对象模板——模板文件、非规范文件）**。\n"
 
     def setUp(self) -> None:
@@ -17196,7 +17198,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
         cm.GENERIC_FILE = os.path.join(self.root, "AGENTS_COMMON.adoc")
         cm.README_FILE = os.path.join(self.root, "README.adoc")
         self.write("specs/stack/java.adoc", self.JAVA)
-        self.write("specs/stack/java-object.adoc", self.TPL)
+        self.write("templates/java-object.adoc", self.TPL)
         self.write("AGENTS_COMMON.adoc", self.COMMON)
         self.write("README.adoc", self.README)
 
@@ -17211,13 +17213,13 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
 
     def test_template_file_deleted_reports(self):
         # 反例①：模板文件被删/被并回规范 → 回到"撑大规范正文、而它又不一定被读"
-        os.remove(os.path.join(self.root, "specs", "stack", "java-object.adoc"))
+        os.remove(os.path.join(self.root, "templates", "java-object.adoc"))
         cm.check_java_object_template_guard()
         self.assertIn("java-object.adoc", self.error_texts())
 
     def test_template_self_positioning_removed_reports(self):
         # 反例②：模板文件不再声明自己是模板/不是规范文件 → 会被当成又一份规范正文
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "**模板文件，不是规范文件**", "**本文件是规范正文**").replace(
             "要么不读、要么整份读完", "随时可读"))
         cm.check_java_object_template_guard()
@@ -17225,7 +17227,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
 
     def test_trigger_removed_reports(self):
         # 反例③：加载触发特征被删 → 新建对象时该文件永不被加载，模板形同不存在
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "**加载触发特征**：**新建一个 Java 数据对象**；**没有以上目的时不加载**。\n", ""))
         cm.check_java_object_template_guard()
         self.assertIn("加载触发特征", self.error_texts())
@@ -17233,7 +17235,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     def test_template_annotation_removed_reports(self):
         # 反例④：模板体的整段清单缺一项 → "照抄"照出来的是半套，且缺的那项没有替代提示。
         # `@SuperBuilder` 在**判据本体**的"照抄后应齐备的五项"里同样出现，故一侧缺项即可报出。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "@SuperBuilder\n", "", 1))
         cm.check_java_object_template_guard()
         self.assertIn("@SuperBuilder", self.error_texts())
@@ -17250,7 +17252,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
         # 反例⑤（用户点名的失效形态）：把"已提交的默认不补 / 未提交的可以补"这半句抽掉
         # → "补注解也加上吧"重新成立。按真实文件的同形写法抽（真实文件是"只在新增对象时加：
         # 给既有对象补注解时按该类是否已提交取值——已提交的默认不补、未提交的可以补"）。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "——**已提交的默认不补**、**未提交的可以补**", "——**一律都加**"))
         cm.check_java_object_template_guard()
         self.assertIn("已提交的默认不补", self.error_texts())
@@ -17274,14 +17276,14 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
 
     def test_review_scope_removed_from_template_reports(self):
         # 反例⑤‴：模板侧的 review 回指被抽走 → 模板读者只拿到清单，不知道 review 不报这条。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "**同理，review 时对存量缺这套注解不提出问题**", "**另**"))
         cm.check_java_object_template_guard()
         self.assertIn("review 时对存量缺这套注解不提出问题", self.error_texts())
 
     def test_no_field_rule_removed_reports(self):
         # 反例⑦：无参不加 `@AllArgsConstructor` 被删 → 无字段的类上被补出"看起来像全参构造"的注解
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "* **`@AllArgsConstructor` 无参数时不加**（此例外与判定标准见判据本体）。\n", ""))
         cm.check_java_object_template_guard()
         # 整段清单里另有 `@AllArgsConstructor`（模板体第五项）、且缺的是**这一条自己的正文**：
@@ -17290,7 +17292,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
 
     def test_singular_rule_removed_reports(self):
         # 反例⑧：集合默认 `@Singular` 被删 → 单元素入口这条要求消失
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "* **集合字段默认加 `@Singular`**：按\"每个集合字段都标\"处理（\"除非有问题\"与判定标准见判据本体）。\n", ""))
         cm.check_java_object_template_guard()
         self.assertIn("@Singular", self.error_texts())
@@ -17298,7 +17300,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     def test_scope_removed_reports(self):
         # 反例⑨（用户点名要件）：两档生效面被删 → L1 被扩到存量对象上，或反向被读成"存量无所谓"。
         # 真实文件把生效面写成 `== 生效面与存量` 一节，故按该节的两条约定删（夹具同形）。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "**两档生效面**与其判定标准**见判据本体**，**不在此重述**；",
             "**生效面**：看情况。"))
         cm.check_java_object_template_guard()
@@ -17333,7 +17335,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
         # 读者拿不到机制与判定标准，"补注解也加上吧"重新成立（**本文件不重复判据**是它的定位）。
         # 同段三条各自回指判据本体，本用例一并抽掉，否则另两条的 `见判据本体` 会把已消失的
         # 回指兜住（正是本条要防的"相邻兜底"）。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "（理由与判定标准见判据本体）", "（照做即可）").replace(
             "（无实例字段时该注解没有落点，判定标准见判据本体）", "（照做即可）").replace(
             '（"除非有问题"与判定标准见判据本体）', "（照做即可）"))
@@ -17343,7 +17345,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     def test_template_duplicates_rule_mechanism_reports(self):
         # 反例⑥′（本文件的定位）：自称"不重复那些判据"，却把判据本体的**机制**抄回模板侧
         # → 同一件事两处各给一份真源、必各自漂移（这条靠**反向**核对：机制字样不得出现）。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "（分档判据、理由与判定标准见判据本体）",
             "（`BeanUtils` 会忽略带泛型参数的 set 方法，故补注解时不得加）"))
         cm.check_java_object_template_guard()
@@ -17351,7 +17353,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
 
     def test_template_duplicates_rule_criteria_reports(self):
         # 反例⑥″：把判据本体的**判定标准**抄回模板侧 → 同样属"在本文件示范重复"
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "（分档判据、理由与判定标准见判据本体）",
             "（**判定标准（任一命中即违规）**：补注解时加了即违规）"))
         cm.check_java_object_template_guard()
@@ -17386,14 +17388,14 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     def test_readme_entry_name_only_reports(self):
         # 反例⑯（本轮实测补的空白）：README 只留 `java-object` 这个**子串**（路径里也会出现）、
         # 没写条目名与「模板文件、非规范文件」的定位——单核子串太弱，防线要求两者同现。
-        self.write("README.adoc", "技术栈层：见 `specs/stack/java-object.adoc`。\n")
+        self.write("README.adoc", "技术栈层：见 `templates/java-object.adoc`。\n")
         cm.check_java_object_template_guard()
         self.assertIn("模板文件、非规范文件", self.error_texts())
 
     def test_template_duplicates_scope_values_reports(self):
         # 反例⑰（本轮补的反向锚点）：模板侧把两档生效面的**取值**抄回（“既有对象主动声明才补、
         # 存量不告警”）——读起来像“结论摘要”、实为判据本体内容，是模板侧最易漏的一处重复。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "== 模板", "== 模板\n\n既有对象主动声明才补、存量不告警。"))
         cm.check_java_object_template_guard()
         self.assertIn("存量不告警", self.error_texts())
@@ -17401,7 +17403,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     def test_template_duplicates_own_tradeoff_claim_reports(self):
         # 反例⑱（本轮补的反向锚点）：模板侧把判据本体的**出处声明**（“是本集合自己的判据化取舍”）
         # 抄回——该声明只在判据本体与图书馆写，模板侧只回指。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "== 模板", "== 模板\n\n三处取值是本集合自己的判据化取舍。"))
         cm.check_java_object_template_guard()
         self.assertIn("是本集合自己的判据化取舍", self.error_texts())
@@ -17409,7 +17411,7 @@ class TestCheckJavaObjectTemplateGuard(CheckSpecsTestCase):
     def test_ordering_pointer_removed_reports(self):
         # 反例⑲（本轮实测补的空白）：模板侧不再点名 `coding.acoc` 的「注解排序」节（次序判据
         # 的真源）——只核 `不在此重述` 会被同文件的「生效面」组兜住，防线改核本条独有的整句。
-        self.write("specs/stack/java-object.adoc", self.TPL.replace(
+        self.write("templates/java-object.adoc", self.TPL.replace(
             "模板里的次序已按", "模板次序是随便排的，"))
         cm.check_java_object_template_guard()
         self.assertIn("模板里的次序已按", self.error_texts())
@@ -21008,6 +21010,8 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
         'dir = "tmp"\n'
         'self_update_suffix = ".update"\n'
         'self_handoff_suffix = ".handoff"\n\n'
+        "[templates]\n"
+        'dir = "templates"\n\n'
         "[source-management]\n"
         'mode = "conventional"\n\n'
         "[prompts]\n"
@@ -21046,6 +21050,7 @@ class TestCheckPathsSingleSourceGuard(CheckSpecsTestCase):
         'TIMEOUT_SECONDS = _PATHCONFIG.timeout_seconds\n'
         'DEFAULT_WORKERS = _PATHCONFIG.workers\n'
         'SELF_TMP_DIR = _PATHCONFIG.tmp_dir\n'
+        'TEMPLATE_DIR = _PATHCONFIG.template_dir\n'
         'PROMPT_COMMAND_NAME = _PATHCONFIG.prompt_command_name\n'
         'PROMPT_COMMAND_USAGE = _PATHCONFIG.prompt_command_usage\n'
         'PROMPT_COMMAND_DIRS = _PATHCONFIG.prompt_command_dirs\n'
@@ -25377,7 +25382,7 @@ class TestCheckChainAssignmentOrderGuard(CheckSpecsTestCase):
 
     CODING = "specs/general/coding.adoc"
     JAVA = "specs/stack/java.adoc"
-    TEMPLATE = "specs/stack/java-object.adoc"
+    TEMPLATE = "templates/java-object.adoc"
     ADOPTION = "library/adoption.adoc"
     COMMON = "AGENTS_COMMON.adoc"
     SECTION = "命名与代码质量"
@@ -25606,7 +25611,7 @@ class TestCheckObjectInitGuard(CheckSpecsTestCase):
 
     CODING = "specs/general/coding.adoc"
     JAVA = "specs/stack/java.adoc"
-    TEMPLATE = "specs/stack/java-object.adoc"
+    TEMPLATE = "templates/java-object.adoc"
     ADOPTION = "library/adoption.adoc"
     COMMON = "AGENTS_COMMON.adoc"
     README = "README.adoc"
@@ -32178,11 +32183,11 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
     整份落进夹具根；每个用例只做一处定点改动（手抄节选会与现场漂移）。
     """
 
-    FILES = ("specs/general/ui.adoc", "specs/general/ui-tokens.adoc",
-             "specs/general/ui-targets.adoc", "specs/general/ui-styles.adoc",
-             "specs/general/ui-voice.adoc", "specs/general/ui-patterns.adoc",
+    FILES = ("specs/general/ui.adoc", "templates/ui-tokens.adoc",
+             "templates/ui-targets.adoc", "templates/ui-styles.adoc",
+             "templates/ui-voice.adoc", "templates/ui-patterns.adoc",
              "specs/general/feedback.adoc",
-             "specs/general/ui-feedback.adoc", "specs/stack/web.adoc",
+             "templates/ui-feedback.adoc", "specs/stack/web.adoc",
              "AGENTS_COMMON.adoc", "README.adoc")
 
     def setUp(self) -> None:
@@ -32233,7 +32238,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
     def test_template_missing_reports(self):
         # 反例②：取值模板缺失（判据在、取值无处可取）
         self._write_all_valid()
-        os.remove(os.path.join(self.root, *"specs/general/ui-tokens.adoc".split("/")))
+        os.remove(os.path.join(self.root, *"templates/ui-tokens.adoc".split("/")))
         self._run_guard()
         self.assertIn("ui-tokens.adoc", self.error_texts())
 
@@ -32293,32 +32298,32 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_tokens_template_no_pointer_reports(self):
         # 反例⑪：取值模板不再回指判据本体——它就成了第二处真源
-        self._run_guard_with("specs/general/ui-tokens.adoc",
+        self._run_guard_with("templates/ui-tokens.adoc",
                              "（**判据本体在 `specs/general/ui.adoc`**", "（取值如下")
         self.assertTrue(cm.errors, "取值模板不回指判据本体须报红")
 
     def test_tokens_contrast_values_removed_reports(self):
         # 反例⑫：模板里的对比度两档取值被抽走（判据在、取值没了）
-        self._run_guard_with("specs/general/ui-tokens.adoc", "**7:1**", "足够高")
+        self._run_guard_with("templates/ui-tokens.adoc", "**7:1**", "足够高")
         self.assertTrue(cm.errors)
         self.assertTrue(cm.errors, "对比度取值被抽走须报红")
 
     def test_targets_web_shell_removed_reports(self):
         # 反例⑬：混合应用的外壳能力被抽走（"网页套壳"不再有判据）
-        self._run_guard_with("specs/general/ui-targets.adoc", "网页套壳", "网页外壳")
+        self._run_guard_with("templates/ui-targets.adoc", "网页套壳", "网页外壳")
         self.assertTrue(cm.errors)
         self.assertTrue(cm.errors, "外壳能力清单被抽走须报红")
 
     def test_targets_reference_tiers_removed_reports(self):
         # 反例⑭：参照产品不再分两档（照抄别家变成合规）
-        self._run_guard_with("specs/general/ui-targets.adoc",
+        self._run_guard_with("templates/ui-targets.adoc",
                              "**B 档——只可照外形、不可照体系**", "B 档——可参照")
         self.assertTrue(cm.errors, "参照两档被抹须报红")
 
     def test_dispatcher_entry_removed_reports(self):
         # 反例⑮：加载门被抽走（写界面的人永不加载判据本体）
         self._run_guard_with("AGENTS_COMMON.adoc",
-                             "`specs/general/ui-tokens.adoc`、`specs/general/ui-targets.adoc`（模板）",
+                             "`templates/ui-tokens.adoc`、`templates/ui-targets.adoc`（模板）",
                              "（模板）")
         self.assertTrue(cm.errors, "加载门被抽走须报红")
 
@@ -32331,7 +32336,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_patterns_template_no_pointer_reports(self):
         # 反例（后补）：容器模板不再回指判据本体——它就成了第二处真源
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**判据本体在 `specs/general/ui.adoc`**；本节只给决策路径与取值口径",
                              "本文件即判据本体")
         self.assertTrue(cm.errors, "容器模板不回指判据本体须报红")
@@ -32368,12 +32373,12 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
         # 反例（本轮）：模板里「还没定风格时怎么补」的可复制动作节被整段抽走——
         # 判据说了要补，模板却没有落点，执行者不知道怎么补
         self._write_all_valid()
-        text = self.base["specs/general/ui-styles.adoc"]
+        text = self.base["templates/ui-styles.adoc"]
         marker = "== 三之二、还没定风格时，从候选清单补一族（可复制动作）"
         self.assertIn(marker, text, "夹具失效：模板里找不到补法节")
         idx = text.index(marker)
         end = text.index("\n== ", idx + 1)
-        self.write("specs/general/ui-styles.adoc", text[:idx] + text[end + 1:])
+        self.write("templates/ui-styles.adoc", text[:idx] + text[end + 1:])
         self._run_guard()
         self.assertTrue(cm.errors, "模板补法节被抽走须报红")
 
@@ -32391,7 +32396,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_styles_template_allowlist_removed_reports(self):
         # 反例㉑（后补）：模板里"清单不是允许列表"被抹（清单被读成封闭集合）
-        self._run_guard_with("specs/general/ui-styles.adoc",
+        self._run_guard_with("templates/ui-styles.adoc",
                              "**清单不是允许列表**", "清单即允许列表")
         self.assertTrue(cm.errors, "清单不是允许列表这一句被抹须报红")
 
@@ -32404,7 +32409,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_voice_template_error_structure_removed_reports(self):
         # 反例㉒（后补）：模板里的错误三句话结构被抹（"操作失败"又成为可接受的写法）
-        self._run_guard_with("specs/general/ui-voice.adoc", "**三句话结构**", "三句话")
+        self._run_guard_with("templates/ui-voice.adoc", "**三句话结构**", "三句话")
         self.assertTrue(cm.errors)
         self.assertTrue(cm.errors, "错误三句话结构被抹须报红")
 
@@ -32459,7 +32464,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors, "按形态判不按名单判被抹须报红")
 
     def test_unit_template_removed_reports(self):
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**数值按字段语义定单位、单位写在控件处**",
                              "数值输入按普通控件处理")
         self.assertTrue(cm.errors, "模板里的单位取值口径被抽走须报红")
@@ -32498,7 +32503,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors, "六面逐一可指那条被抹须报红")
 
     def test_quant_template_removed_reports(self):
-        self._run_guard_with("specs/general/ui-tokens.adoc",
+        self._run_guard_with("templates/ui-tokens.adoc",
                              "**不另造本仓库专属的 DSL，也不强制某个工具的文件格式**",
                              "采用本仓库专属 DSL")
         self.assertTrue(cm.errors, "模板里的载体取值口径被抽走须报红")
@@ -32559,13 +32564,13 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_feedback_template_error_table_removed_reports(self):
         # 反例㉛：模板里的错误码表七列被抹（错误码表回来只剩一条示例）
-        self._run_guard_with("specs/general/ui-feedback.adoc",
+        self._run_guard_with("templates/ui-feedback.adoc",
                              "**文案键**", "文案")
         self.assertTrue(cm.errors, "错误码表的列位被抹须报红")
 
     def test_feedback_template_channel_table_removed_reports(self):
         # 反例㉜：模板里的通道选择表被抹（通道选择退回手感）
-        self._run_guard_with("specs/general/ui-feedback.adoc",
+        self._run_guard_with("templates/ui-feedback.adoc",
                              "**通知中心 / 任务台账**", "通知中心")
         self.assertTrue(cm.errors, "通道选择表被抹须报红")
 
@@ -32611,8 +32616,8 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
         # 反例㊴：调度器不再把「定控件宽高、要不要滚动条」列为识别特征——定表单宽度的人
         # 读不到排布模板，判据存在而走不到它。
         self._run_guard_with("AGENTS_COMMON.adoc",
-                             "、这一格用什么控件、列对齐、tab/表头/分页滚动归属）→ `specs/general/ui-patterns.adoc`；",
-                             "）→ `specs/general/ui-patterns.adoc`；")
+                             "、这一格用什么控件、列对齐、tab/表头/分页滚动归属）→ `templates/ui-patterns.adoc`；",
+                             "）→ `templates/ui-patterns.adoc`；")
         self.assertTrue(cm.errors, "尺寸与滚动的加载门被抽走须报红")
 
     def test_sticky_header_rule_removed_reports(self):
@@ -32624,7 +32629,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_sticky_header_patterns_removed_reports(self):
         # 反例：模板的粘连取值口径被抽——判据在、没人照着落。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**tab 栏、表头与分页控件的粘连（取值口径）**",
                              "粘连不用管")
         self.assertTrue(cm.errors, "模板里粘连取值口径被抹须报红")
@@ -32652,14 +32657,14 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_column_alignment_header_center_removed_reports(self):
         # 反例：表头一律居中被抽——数值列的表头被右对齐、文本列的表头被左对齐，与用户口径冲突。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**表头一律居中**，与列值怎么分型无关",
                              "表头随列值分型对齐")
         self.assertTrue(cm.errors, "模板里表头居中口径被抹须报红")
 
     def test_column_alignment_patterns_removed_reports(self):
         # 反例：模板的分型表被抽——对齐口径只剩一句口号，没有左/右/居中的取值。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**列内容对齐：表头一律居中，值按字段语义分型、不按值的长相分（取值口径）**",
                              "列对齐按感觉定")
         self.assertTrue(cm.errors, "模板里列对齐分型表被抹须报红")
@@ -32708,14 +32713,14 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_table_few_cols_fill_patterns_removed_reports(self):
         # 反例：模板处置阶梯里「列少优先铺满、是偏好不是必须」被抽——取值口径丢掉铺满这一档。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**列少时优先铺满整宽**",
                              "列少时按内容定宽即可")
         self.assertTrue(cm.errors, "模板里列少铺满的取值口径被抹须报红")
 
     def test_table_no_scroll_patterns_ladder_removed_reports(self):
         # 反例：模板里的五档处置阶梯被抽——只剩列宽算法、长值无处置链。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**无滚动条处置阶梯（公共表格组件的默认行为",
                              "无滚动条处置阶梯")
         self.assertTrue(cm.errors, "模板的处置阶梯被抽走须报红")
@@ -32743,7 +32748,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_table_dialog_sizing_patterns_removed_reports(self):
         # 反例：模板里「以表格为主的弹窗按表格真实宽度收」被抽——取值口径退化成固定宽档。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "| 以表格为主、列少的弹窗 |",
                              "| 表格弹窗 |")
         self.assertTrue(cm.errors, "模板里表格弹窗按内容收敛的取值口径被抹须报红")
@@ -32757,7 +32762,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_input_real_render_patterns_removed_reports(self):
         # 反例：模板里「用真实数据渲染定宽」被抽——排布口径只剩按值域定宽一句。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**用真实数据渲染定宽、空白或过长就调布局**",
                              "按值域定宽即可")
         self.assertTrue(cm.errors, "模板里真实数据定宽的口径被抹须报红")
@@ -32772,7 +32777,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
     def test_patterns_value_width_removed_reports(self):
         # 反例㊵：模板里的「每格按值域定宽」被抹——排布只剩「几列」，每格宽度又回到
         # 「容器多宽就多宽」。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**每格多宽：按值域定、不按容器剩余空间定**",
                              "每格宽度")
         self.assertTrue(cm.errors, "每格按值域定宽被抹须报红")
@@ -32796,7 +32801,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_input_control_structure_hint_removed_reports(self):
         # 反例㊸：模板里的『先给值分型，再挑控件』被抹——选型回到"手边有文本框就用文本框"
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**先给值分型，再挑控件**",
                              "控件按习惯挑")
         self.assertTrue(cm.errors, "控件选型顺序被抹须报红")
@@ -32819,7 +32824,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
     def test_validation_timing_removed_reports(self):
         # 反例㊲（录入既有分析结果）：模板里的校验时机被抹——「一填就报错」与「提交后一句话」
         # 两种形态重新成为唯一做法，摘要与字段处各写一句也无人看得出来。
-        self._run_guard_with("specs/general/ui-voice.adoc",
+        self._run_guard_with("templates/ui-voice.adoc",
                              "校验什么时候说（时机与形状，四种都定下来）", "校验")
         self.assertTrue(cm.errors, "校验时机被抽走须报红")
 
@@ -32841,14 +32846,14 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
 
     def test_shared_component_patterns_removed_reports(self):
         # 反例：模板里「三方有自定义设置的须再包一层」被抽——页面直接引三方原始 API 无人报。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**三方的组件有自定义设置的须再包一层**",
                              "三方组件可直接使用")
         self.assertTrue(cm.errors, "模板里三方再包一层的口径被抹须报红")
 
     def test_dialog_component_patterns_removed_reports(self):
         # 反例：模板里「点遮盖层不关闭」被抽——遮罩又成了关闭入口。
-        self._run_guard_with("specs/general/ui-patterns.adoc",
+        self._run_guard_with("templates/ui-patterns.adoc",
                              "**点遮盖层不关闭**",
                              "点遮罩可关闭")
         self.assertTrue(cm.errors, "模板里遮罩不关闭的口径被抹须报红")
@@ -37868,6 +37873,64 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self._mutate(self.PS, "是否该用 PowerShell 的优先级判据也在那里")
         self._run_guard()
         self.assertIn("PowerShell 栈缺了", self.error_texts())
+
+
+class TestTemplateDistributionCoverage(CheckSpecsTestCase):
+    """模板单独目录后，`templates/` 下每份都须被调度器登记，才能随规范一起下载。
+
+    取规范脚本按入口里的 `templates/...` 引用解析下载清单；一份模板留在目录里却没被
+    引用，引用方就取不到它——这道核对把"分目录不等于不分发"接成机械抓手。
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self._orig_cfg = cm._PATHCFG
+        self._orig_rules = cm.RULES
+        # 只给模板目录名一处取值（与现场配置同值），不落整份配置——这里测的是分发闭环，
+        # 不是配置读取（配置那部分由 PATH_CONFIG_WIRING 那条防线核）。
+        cm._PATHCFG = pathconfig.Config({"templates": {"dir": "templates"}},
+                                        os.path.join(self.root, "specs-config.toml"))
+        self.write("AGENTS_COMMON.adoc",
+                   "= 入口\n`templates/gitignore-template.adoc`\n`templates/ui-tokens.adoc`\n")
+        # 模板正文与规则数据都用现场逐字副本：本用例测的是分发闭环，规则数据那段按文本核
+        # 的防线（清单块、脚本抓手、判据回指等）不该在夹具里假红。
+        for rel in ("templates/gitignore-template.adoc", "templates/ui-tokens.adoc",
+                    "script/fetch-specs.py", "script/specs-config.toml",
+                    "script/apply-gitignore-template.py", "specs/general/common-dir.adoc"):
+            self.write(rel, self.read_real(rel))
+        self.write_rules_fixture()
+
+    def tearDown(self) -> None:
+        cm._PATHCFG = self._orig_cfg
+        cm.RULES = self._orig_rules
+        super().tearDown()
+
+    def _run_guard(self) -> None:
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_gitignore_template_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def test_registered_templates_pass(self):
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_unregistered_template_reports(self):
+        # 新增一份模板却没在调度器登记：随规范分发时会漏掉它。
+        self.write("templates/ui-voice.adoc", self.read_real("templates/ui-voice.adoc"))
+        self._run_guard()
+        self.assertIn("未在加载调度器登记", self.error_texts())
+        self.assertIn("ui-voice.adoc", self.error_texts())
+
+    def test_deregistered_template_reports(self):
+        # 已登记的模板被摘掉引用：同样取不到。
+        self.write("AGENTS_COMMON.adoc",
+                   "= 入口\n`templates/gitignore-template.adoc`\n")
+        self._run_guard()
+        self.assertIn("未在加载调度器登记", self.error_texts())
+        self.assertIn("ui-tokens.adoc", self.error_texts())
 
 
 if __name__ == "__main__":

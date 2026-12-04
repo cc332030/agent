@@ -646,6 +646,25 @@ class TestManifestParsing(_TmpDirCase):
         with self.assertRaises(OSError):
             module.manifest_targets("https://x.invalid")
 
+    def test_template_refs_are_downloaded_with_specs(self):
+        # 模板不在 specs/ 下、单独目录，但随规范一起下载：入口里指向模板目录的引用
+        # 须进清单（用户口径：另建目录、不放 specs 下，但要和规范一起下载）。
+        module = self._module()
+        entry = ("specs/general/common-dir.adoc\n"
+                 "`templates/gitignore-template.adoc`\n")
+
+        def fake_fetch(base, path, **kw):
+            if path == module.MANIFEST_FILE:
+                return entry
+            if path == module.SOLUTIONS_INDEX:
+                return ""  # 没有方案层
+            return ""
+
+        module.fetch_text = fake_fetch
+        targets, _optional = module.manifest_targets("https://x.invalid")
+        self.assertIn("templates/gitignore-template.adoc", targets)
+        self.assertIn("specs/general/common-dir.adoc", targets)
+
 
 class TestLayout(_TmpDirCase):
     """落点与清单路径：**只有一处**、按仓库原结构平铺（不按来源地址另建目录）。"""
@@ -892,6 +911,51 @@ class TestWorkersDefault(unittest.TestCase):
         cfg = self.pathconfig.Config(
             {"network": {"workers": 3}}, CONFIG)
         self.assertEqual(3, cfg.workers)
+
+class TestInitGitignore(_TmpDirCase):
+    """项目没有 `.gitignore` 时 `--init-gitignore` 自动套用公共模板（用户口径）。"""
+
+    def _setup(self):
+        landing = self.mkdir("landing")
+        script = _stage(landing)
+        shutil.copyfile(os.path.join(HERE, "apply-gitignore-template.py"),
+                        os.path.join(landing, "apply-gitignore-template.py"))
+        os.makedirs(os.path.join(landing, "templates"), exist_ok=True)
+        with open(os.path.join(landing, "templates", "gitignore-template.adoc"),
+                  "w", encoding="utf-8") as f:
+            f.write("= 模板\n[source,gitignore]\n----\n.*idea*\n.vscode\n----\n")
+        repo = self.mkdir("project")
+        os.makedirs(os.path.join(repo, ".git"))
+        return script, repo
+
+    def test_creates_gitignore_when_absent(self):
+        script, repo = self._setup()
+        code, out, err = _run(script, "--init-gitignore", "--repo", repo)
+        self.assertEqual(0, code, err)
+        self.assertIn("已用公共固定忽略模板创建", out)
+        with open(os.path.join(repo, ".gitignore"), encoding="utf-8") as f:
+            self.assertEqual(".*idea*\n.vscode\n", f.read())
+
+    def test_existing_gitignore_untouched(self):
+        script, repo = self._setup()
+        dest = os.path.join(repo, ".gitignore")
+        with open(dest, "w", encoding="utf-8") as f:
+            f.write("# 用户自己的\nmy-secret/\n")
+        code, out, err = _run(script, "--init-gitignore", "--repo", repo)
+        self.assertEqual(0, code, err)
+        self.assertIn("已存在，未改动", out)
+        with open(dest, encoding="utf-8") as f:
+            self.assertEqual("# 用户自己的\nmy-secret/\n", f.read())
+
+    def test_missing_installer_reports_clearly(self):
+        landing = self.mkdir("landing")
+        script = _stage(landing)
+        repo = self.mkdir("project")
+        os.makedirs(os.path.join(repo, ".git"))
+        code, _, err = _run(script, "--init-gitignore", "--repo", repo)
+        self.assertEqual(2, code)
+        self.assertIn("apply-gitignore-template.py", err)
+
 
 if __name__ == "__main__":
     unittest.main()

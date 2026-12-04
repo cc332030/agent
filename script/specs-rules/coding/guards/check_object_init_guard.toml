@@ -85,7 +85,7 @@ min = 6
 # 模板侧：新建数据对象时**真正被读的那一份**里须给出创建写法（新建时才能照抄到），
 # 且只给照抄口径、判据回指本体（模板文件自称"不重复那些判据"）。
 [[guards.check_object_init_guard]]
-file = 'specs/stack/java-object.adoc'
+file = 'templates/java-object.adoc'
 kind = 'file_groups'
 groups = [
     [

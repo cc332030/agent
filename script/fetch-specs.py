@@ -36,6 +36,9 @@ fetch-specs.py - 把本规范集合（AGENTS_COMMON.adoc + specs/ + 任务提示
   fetch-specs --install-git-hooks [--repo 目标项目]  # 一键把提交前换行符门禁装进目标项目
                                        （写 .githooks/pre-commit + script/guard/，设 core.hooksPath；
                                         不联网、不换自身；CI 门禁仍由目标项目流水线自接）
+  fetch-specs --init-gitignore [--repo 目标项目]      # 项目根没有 .gitignore 时，用随规范分发的
+                                       `templates/gitignore-template.adoc` 清单自动落一份
+                                       （只补没有的情况、已存在一律不动；不联网、不换自身、不写落点）
 
 取回与更新口径（**本节是「怎么取、怎么更新」的真源**——公共入口 `AGENTS_COMMON.adoc`
 「取规范到本地副本」只写落点那一处，其余回指本节；**同一句话不在两处各写一遍**）：
@@ -471,6 +474,12 @@ PROMPT_SHELL_INTERPRETERS = ("python3", "python")
 # `fetch-specs.bat` 的探测次序），三个都试、认第一个跑得起来的。
 PROMPT_WINDOWS_INTERPRETERS = ("py", "python3", "python")
 SPECS_REF_RE = re.compile(r"specs/[A-Za-z0-9_./-]+\.adoc")
+# 模板目录（取值只在 `script/specs-config.toml` 的 `[templates].dir`，本脚本不写第二份）：
+# 模板是"要么不读、要么整份取用"的可复制产物，故**不在 `specs/` 下**，但仍随规范一起
+# 分发到落点（见 `manifest_targets` 的 `TEMPLATE_REF_RE`）——"分目录"是加载/上下文的
+# 隔离，不是"不下载"。
+TEMPLATE_DIR = _PATHCONFIG.template_dir
+TEMPLATE_REF_RE = re.compile(re.escape(TEMPLATE_DIR) + r"/[A-Za-z0-9_.\-/]+\.adoc")
 # 提示词的**登记处**：入口文档里那一行指向它（如 `PROMPTS.adoc`），任务提示词的清单从它解析
 # （该文件自己声明"登记表在本文"，行形态是 `link:prompts/<名>.adoc[…`——格式由它维护）。
 PROMPTS_INDEX_RE = re.compile(r"[A-Za-z0-9_.\-/]*PROMPTS\.adoc")
@@ -598,8 +607,11 @@ def parse_args(argv=None):
                         help="一键安装提交前换行符门禁到目标项目：写 .githooks/pre-commit 与 "
                              "script/guard/check_line_ending.py、设 core.hooksPath；"
                              "不联网、不换自身、不写落点（CI 门禁仍由项目流水线自接）")
+    parser.add_argument("--init-gitignore", action="store_true",
+                        help="目标项目根没有 .gitignore 时用公共固定忽略模板自动落一份："
+                             "不联网、不换自身、不写落点；已从模板读取清单，模板随规范一起取")
     parser.add_argument("--repo", default=".",
-                        help="--install-git-hooks 的目标项目根（默认当前目录）")
+                        help="--install-git-hooks / --init-gitignore 的目标项目根（默认当前目录）")
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS,
                         help="并发请求数（默认取当前电脑线程数）")
     # 内部开关（不是给调用方用的参数）：自更新"换上了、自己重启"后由**本脚本自己**挂在
@@ -711,6 +723,10 @@ def manifest_targets(base):
     specs = sorted(set(SPECS_REF_RE.findall(text)))
     if not specs:
         raise OSError(f"未能在 {MANIFEST_FILE} 中解析出任何 specs/ 清单")
+    # 模板**不在 `specs/` 下**（单独目录，避免与每次会话的规则混放），但随规范一起下载：
+    # 它由调度器里指向 `{TEMPLATE_DIR}/...` 的引用登记，与 specs 走同一条"登记即清单"。
+    # 取不到时按"没有这一层"跳过（与提示词/方案登记处同口径），不报整批失败。
+    templates = sorted(set(TEMPLATE_REF_RE.findall(text)))
     index, index_text = prompt_index_target(base, text)
     _PROMPTS_INDEX = index
     _PROMPTS_INDEX_TEXT = index_text
@@ -728,7 +744,7 @@ def manifest_targets(base):
     targets = [MANIFEST_FILE]
     if index:
         targets.append(index)
-    targets += list(specs) + list(prompts)
+    targets += list(specs) + list(templates) + list(prompts)
     # 标准设计方案：登记处自身即清单（与提示词同一条"登记即清单"口径）。登记处取不到时
     # 不算失败（来源可能只是本规范集合的镜像、没有方案那一层），与提示词登记处同处置；
     # 认出了登记处却一份都解析不到时才如实警告，避免"取不到方案"被静默当成"没有方案"。
@@ -2330,6 +2346,39 @@ def main(argv=None):
             print(f"错误: 安装提交前门禁失败：{exc}", file=sys.stderr)
             return EXIT_USAGE
         print(f"提交前门禁已安装：{summary}；CI 门禁仍须由项目流水线自行接入。")
+        return EXIT_OK
+
+    # 项目没有 .gitignore 时用公共模板自动落一份（与 --print-prompt/--install-git-hooks 同属
+    # "不联网、不写落点、不换自身"的本地动作，故排在自更新之前）：安装器随规范一起取到落点
+    # 根下（见 `[scripts].all`），这里按**本脚本旁边**找它；它只写目标项目根的 `.gitignore`
+    # （已存在时一律不动），不碰只读落点。
+    if args.init_gitignore:
+        installer = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "apply-gitignore-template.py")
+        if not os.path.isfile(installer):
+            print(f"错误: 本地副本里没有安装器 {installer}——先重跑取规范脚本补齐安装脚本",
+                  file=sys.stderr)
+            return EXIT_USAGE
+        sys.path.insert(0, os.path.dirname(installer))
+        try:
+            import importlib.util
+            spec = importlib.util.spec_from_file_location("_apply_gitignore_template", installer)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+        except (ImportError, OSError) as exc:
+            print(f"错误: 应用 gitignore 模板失败：加载安装器失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        try:
+            # 模板与安装器同处落点根下（`templates/` 子目录），安装器默认按**自己所在目录**
+            # 找模板——不依赖 install_scripts_dir()（那是"取规范"那一步的落点，这里不取文件）。
+            result = module.install(args.repo)
+        except (RuntimeError, OSError) as exc:
+            print(f"错误: 应用 gitignore 模板失败：{exc}", file=sys.stderr)
+            return EXIT_USAGE
+        if result == "created":
+            print(".gitignore 不存在，已用公共固定忽略模板创建")
+        else:
+            print(".gitignore 已存在，未改动（自动应用只补没有的情况）")
         return EXIT_OK
 
     # 上一轮留下的新版本：先换上它、再照它的清单口径干活（见 `hand_off_self`）

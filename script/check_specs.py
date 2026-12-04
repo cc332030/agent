@@ -226,7 +226,7 @@
      判据齐备但**加载不到**（调度器未登记/引用未接/路径取不回）。
      由 `check_alter_merge_guard` 钉住；「某条迁移该不该合并、某次改的是不是用户主动写的 DML」属语义判断，交人/子 agent 复核。
  97. Java 数据对象模板防线：**模板文件 + 判据本体两处结构**——
-     模板文件 `specs/stack/java-object.adoc`（**模板、不是规范文件**：整段照抄的注解清单，
+     模板文件 `templates/java-object.adoc`（**模板、不是规范文件**：整段照抄的注解清单，
      属"要么不读、要么整份读完"的产物，故**单列**而不并进 `specs/stack/java.adoc`）与判据本体
      （`specs/stack/java.adoc`「编码」的「数据对象模板」条）**两处都不得被删、被合并或降级**；
      三处取值齐备（新增时加、**补注解时已提交的类默认不加** `@Accessors(chain = true)` 并给机制"`BeanUtils`
@@ -695,7 +695,7 @@
  137. 一次给多个任务逐条登记进 tmp/ 并实时更新进度防线（**用户提出**）：用户口径『调整公共规范，一次给多个任务时，需要记录到临时文档，实时更新进度』。判据本体落通用层 `specs/general/execution-detail.adoc`「指令的完整性」：一次收到多个任务时动手前在 `tmp/` 临时文档逐条登记（每条一行：任务 / 状态 / 下一步）、执行中每有进展即更新对应那条，不攒到收尾补、不把多条合写成一句整体进度；与 `specs/general/entry-doc.adoc`「`tmp/` 索引的形态与并行取值」分工（本节管执行中的逐条登记与实时更新，那节管接替时怎么读、并行怎么分行）；结论进持久落点。必加载层留底线与回指、提示词公共片段留同口径一句。由 `check_tmp_layout_guard` 钉住（归并进既有防线、不新开）；「这次有没有真逐条登记、有没有实时更新」属运行时事实与语义判断，交人/子 agent 复核。
 
  138. 业务流程须由集成测试走通防线（**用户提出**）：用户口径『很多时候方法、功能是补了测试用例，但是流程走不通，没有自动补集成测试，需要根据业务流程去补集成测试用例，走通整个流程』。判据本体落通用层 `specs/general/testing.adoc`「业务流程须由集成测试走通（补了方法用例不等于流程通）」：按流程判不按方法数判（方法用例全绿不构成流程通的证据）；有业务流程时须有从真实入口跑到可观察产出的集成用例、断言落在流程产出；集成层缺口不得由更细用例顶替；能自起外部依赖的仍须补齐、不因需外部依赖而跳过。与技术栈层 `java-testing.adoc` 的五类后缀与执行边界分工（本节只定"流程级用例不可缺、断言落在产出"，不复制命名与执行边界）。调度器「跑测试/补测试」识别特征与 README 公开面同步登记。由 `check_integration_flow_guard` 钉住；「某流程实际走没走通、某断言是否落在产出」属运行时事实与语义判断，交人/子 agent 复核。
- 139. 界面显示缺陷必查防线（**用户提出**）：用户口径『界面review、重构时，需要处理多余空白，比如太长的输入组件，弹窗下面大片空白，大片空白和滚动条出现在一个页面，组件未对齐，文字覆盖，文字被遮挡等界面问题，以实际显示效果为准，还有哪些可能的问题帮我调研后加进来』。按「举例不是面」把六个例子归成六档维度（空白与容器／对齐／遮挡与覆盖／溢出与截断／滚动条／状态与组合态），判据本体落通用层 `specs/general/ui.adoc`「界面显示缺陷的六个维度」，`specs/general/review.adoc`「review 的默认检查面」只留「这是 review 必查的一类代码问题 + 回指本体」，不另立第二套界面规范：宽高与空白回指 `ui.adoc`/`ui-patterns.adoc`，验法回指 `verify.adoc`「可判据的界面检查」，覆盖 W3C WCAG 2.2 的 SC 1.4.4/1.4.10/1.4.12 下限。调度器 review 与重构两处、README、两份提示词（`review.adoc`/`refactor.adoc`）同步登记。另按用户同向要求补入『事件流触发渲染的缺陷属代码问题、必查』：多事件流/次序错乱引发的莫名重绘、状态漂移、异步乱序覆盖、性能下降属 review 必查且须修复的代码问题，避免方向（派生值只算一次、Effect/watcher 不成链、异步按最新一次生效、写入收一处）落 `specs/general/coding-ui.adoc`「界面的性能」形态十一，review 本体回指它、验法回指 `verify.adoc`，本仓库不写实现代码或检测脚本。由 `check_ui_display_defects_guard` 钉住；「某处显示缺陷实际有没有、某处渲染是否真出错」属运行时事实与语义判断，交人/子 agent 复核。
+ 139. 界面显示缺陷必查防线（**用户提出**）：用户口径『界面review、重构时，需要处理多余空白，比如太长的输入组件，弹窗下面大片空白，大片空白和滚动条出现在一个页面，组件未对齐，文字覆盖，文字被遮挡等界面问题，以实际显示效果为准，还有哪些可能的问题帮我调研后加进来』。按「举例不是面」把六个例子归成六档维度（空白与容器／对齐／遮挡与覆盖／溢出与截断／滚动条／状态与组合态），判据本体落通用层 `specs/general/ui.adoc`「界面显示缺陷的六个维度」，`specs/general/review.adoc`「review 的默认检查面」只留「这是 review 必查的一类代码问题 + 回指本体」，不另立第二套界面规范：宽高与空白回指 `ui.adoc`/`templates/ui-patterns.adoc`，验法回指 `verify.adoc`「可判据的界面检查」，覆盖 W3C WCAG 2.2 的 SC 1.4.4/1.4.10/1.4.12 下限。调度器 review 与重构两处、README、两份提示词（`review.adoc`/`refactor.adoc`）同步登记。另按用户同向要求补入『事件流触发渲染的缺陷属代码问题、必查』：多事件流/次序错乱引发的莫名重绘、状态漂移、异步乱序覆盖、性能下降属 review 必查且须修复的代码问题，避免方向（派生值只算一次、Effect/watcher 不成链、异步按最新一次生效、写入收一处）落 `specs/general/coding-ui.adoc`「界面的性能」形态十一，review 本体回指它、验法回指 `verify.adoc`，本仓库不写实现代码或检测脚本。由 `check_ui_display_defects_guard` 钉住；「某处显示缺陷实际有没有、某处渲染是否真出错」属运行时事实与语义判断，交人/子 agent 复核。
  140. 测试用例性能全流程检测（**用户提出，归并进既有性能测试防线**）：用户口径『调整测试规范：测试用例全流程需要性能检测，保障效率和时间』。判据本体落通用层 `specs/general/testing.adoc`「测试用例性能（贯穿用例全流程的检测，保障效率与时间）」：用例自身的耗时与资源代价须在**设计 → 编写 → 执行 → 文档**每一阶段都有检测动作与落点（设计算代价、编写按可判定条件落地、执行从统计取实测、文档记口径与取舍），任一阶段缺检测即未达成；逐阶段检测表把四档动作与既有条目对应起来；与「性能测试」（被测对象的工程实验）分工明确、不互相替代。不新开独立防线——锚点（`TEST_CASE_PERF_ANCHORS`）并入 `check_performance_guard` 一并钉住，调度器识别特征、README 公开面、`check_effective` 机制登记与 `library/sources.adoc` 的依据指向同步更新；「某套用例是否真在执行期取到耗时统计、效率是否真可接受」属运行时事实与语义判断，交人/子 agent 复核。
  141. 换行符门禁随规范分发、引用方可一键安装防线（**用户提出：规范是给其他项目用的**）：用户口径『本项目加了倒没事，但是主要是给其他项目加』——规范把「提交前与 CI 两道门禁缺一不可」定为 L1，而本地那道若只落在维护仓库自己的 `.githooks/`，引用方按入口取到的只有 `specs/` 与安装脚本，拿不到钩子，契约落空。故钉三件：① 钩子安装器与实扫脚本在 `[scripts].all` 分发名单里（随规范取到落点）；② 取规范脚本有一键开关把钩子写进目标项目、设 `core.hooksPath`，且为纯本地动作（不联网、不写落点、不换自身，不被取清单卡住）；③ 公共规范正文写明引用方一键安装与两道缺一不可的口径。由 `check_line_ending_hook_distribution_guard` 钉住；『某项目是否真装了、CI 是否真接了门禁』属引用方侧运行时事实、本仓库看不到，按规范由引用方自查。
  142. 配置变更以热生效为取向、不得把重启当默认答案防线（**用户提出**，归并进既有『易变取值不得写死』防线扩面）：用户口径『配置更新尽量要热生效，不能每次等重启（影响体验与效果）』。判据本体落通用层 `specs/general/coding-runtime.adoc`「取值的唯一来源」新增一条 L1：按『改了值要不要重启才生效』这一形态判、不按技术名单判；每次取用现读的属可热生效、改值即按读取周期生效，只在启动时读一次/注入后固定的属天然只能重启生效（须在该取值定义处显式写明理由、纳入受控变更与审计）；不得为改一个开关反复重启；与取值唯一来源、缓存有效期、security 各自成立互不替代；存量随动迁移。本道沿用 `check_volatile_value_guard` 扩面（判据本体在「取值的唯一来源」节，以独立锚点清单 `CONFIG_HOT_RELOAD_ANCHORS` 核，易变取值原有七组不变），不新开第二真源；调度器『任何代码活动』识别特征与 README 公开面同步登记。只钉文本与落点；『某处配置实际是不是现读、某次变更是否真可热生效』属运行时事实与语义判断，交人/子 agent 复核。
@@ -1319,17 +1319,17 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 「含定控件宽高、要不要滚动条」（用户口径：页面设计要同时考虑可用性与紧凑——输入框不许
 # 撑满整行、宽高按数据实际宽度定、尽量一屏显示完不加滚动条），使必加载层落到 65607 字节、
 # 超原天花板 107 字节；登记只加最短的识别特征（判据正文在 `specs/general/ui.adoc`
-# 「可用性与紧凑同为一等目标」、取值在 `specs/general/ui-patterns.adoc`），余量约 0.6%，
+# 「可用性与紧凑同为一等目标」、取值在 `templates/ui-patterns.adoc`），余量约 0.6%，
 # 下一次仍应先归位、再考虑抬数。
 # 本轮**不抬**（上限仍留在 66000）：调度器「选容器或排表」的识别特征补了最短半句
 # 「这一格用什么控件」（用户口径：输入框优先选择对应类型的输入框，比如日期最好不要用文本框、
 # 无法限制格式），必加载层实测 65558 字节、余量约 0.7%，仍在原上限之内——按「抬数须按实测
 # 用量就近取值」的口径，没有超限就不动这个数。判据正文在 `specs/general/ui.adoc`
-# 「输入控件按值域取、格式由控件与属性限住」，选型顺序在 `specs/general/ui-patterns.adoc`。
+# 「输入控件按值域取、格式由控件与属性限住」，选型顺序在 `templates/ui-patterns.adoc`。
 # 本轮由 66000 上调为 67000：并入 `main` 的三批改动（界面性能按维度扩面、PowerShell 跨版本、
 # 另有两条新的界面识别特征）使必加载层落到 66130 字节、超原天花板 130 字节。两侧的登记都是
 # **识别特征 + 落点**、没有把判据正文搬进来（正文分别在 `specs/general/ui.adoc`、
-# `specs/general/ui-patterns.adoc`、`specs/stack/powershell.adoc`），故按实测用量就近抬到
+# `templates/ui-patterns.adoc`、`specs/stack/powershell.adoc`），故按实测用量就近抬到
 # 67000、余量约 1.3%。下一次仍应先归位、再考虑抬数。
 # 本轮由 67000 上调为 67500：本次把「验证力度分档」从 `specs/general/verify.adoc` 拆成同族第二份
 # `specs/general/verify-tier.adoc`（该文件 49 KB、超软阈值 30 KB，且与族入口的判据形态不同：入口
@@ -3980,9 +3980,9 @@ def check_ui_spec_guard():
     钉四处：
       * 真源：通用层 `specs/general/ui.adoc` 的全部要点 + 依据行（规则数据
         `script/specs-rules/ui-spec/` + `_tokens.toml` 的 `UI_SPEC_*_ANCHORS`）；
-      * **五份模板**：`specs/general/ui-tokens.adoc`（令牌取值）、`specs/general/ui-targets.adoc`
-        （各端框架与参照应用）、`specs/general/ui-styles.adoc`（风格族）、
-        `specs/general/ui-voice.adoc`（文案词表）、`specs/general/ui-patterns.adoc`
+      * **五份模板**：`templates/ui-tokens.adoc`（令牌取值）、`templates/ui-targets.adoc`
+        （各端框架与参照应用）、`templates/ui-styles.adoc`（风格族）、
+        `templates/ui-voice.adoc`（文案词表）、`templates/ui-patterns.adoc`
         （容器形态、表单排布与分组、结构化值详情、表格列宽的决策路径）——都是**模板文件、不是规范文件**，须回指
         判据本体、不另立判据（缺回指即变成第二真源）；
       * **加载门**：调度器须在「任何代码活动」与前端栈两处登记本文件的识别特征——缺则
@@ -3999,9 +3999,9 @@ def check_ui_spec_guard():
             "唯一来源，该道防线整批空转", "script/specs-rules")
         phase_done()
         return
-    for rel in ("specs/general/ui.adoc", "specs/general/ui-tokens.adoc",
-                "specs/general/ui-targets.adoc", "specs/general/ui-styles.adoc",
-                "specs/general/ui-voice.adoc", "specs/general/ui-patterns.adoc"):
+    for rel in ("specs/general/ui.adoc", "templates/ui-tokens.adoc",
+                "templates/ui-targets.adoc", "templates/ui-styles.adoc",
+                "templates/ui-voice.adoc", "templates/ui-patterns.adoc"):
         if not os.path.isfile(os.path.join(REPO_ROOT, *rel.split("/"))):
             err(f"缺少 {rel}——界面判据或它的取值模板不在，另一份即无处可取", rel)
     run_rule_guard("check_ui_spec_guard")
@@ -4144,7 +4144,8 @@ def _collect_adoc_files(root_dir):
     """
     result = []
     root_dir = os.path.abspath(root_dir)
-    for sub in ("specs", "specs-project-maintainer", "library", "prompts", "solutions"):
+    for sub in ("specs", "specs-project-maintainer", "library", "prompts", "solutions",
+                "templates"):
         for dirpath, _, files in os.walk(os.path.join(root_dir, sub)):
             for f in files:
                 if f.endswith(".adoc"):
@@ -4747,7 +4748,7 @@ def extract_specs_refs(text: str, base_dir: str = ""):
     """
     refs = []
     # 反引号：根目录相对（含目录型 `specs/`、`script/`；占位形态除外）
-    for r in re.findall(r"`((?:specs(?:-project)?|library|script|prompts)/[^`\s]*)`", text):
+    for r in re.findall(r"`((?:specs(?:-project)?|library|script|prompts|templates)/[^`\s]*)`", text):
         if _is_placeholder_ref(r):
             continue
         refs.append(r)
@@ -5613,6 +5614,46 @@ def check_spec_fetch_guard():
     phase_done()
 
 
+def check_gitignore_template_guard():
+    """『gitignore 固定模板单独归类 + 随规范分发 + 无 .gitignore 时自动应用』防线（用户点名）。
+
+    用户口径：模板不放 `specs/` 下、另建目录，但要随规范一起下载；
+    项目没有 `.gitignore` 时自动应用此模板。模板本体在 `templates/gitignore-template.adoc`
+    （独立目录，判据回指 `specs/general/common-dir.adoc` 的忽略闸门条），分发与自动应用
+    的抓手在 `script/fetch-specs.py` / `script/apply-gitignore-template.py` / 配置里。
+    规则数据在 `script/specs-rules/gitignore-template/`。本函数只核文本与落点；
+    『某次是否真落了 .gitignore、清单是否真忽略掉生成物』属运行时事实与语义判断
+    （见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("gitignore 固定模板分发与自动应用检查")
+    if not _rules_topic_present("gitignore-template"):
+        err("缺少 script/specs-rules/gitignore-template——『gitignore 模板分发与自动应用』"
+            "的锚点失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_gitignore_template_guard")
+    # 分发闭环：`templates/` 下每份 `.adoc` 都得被调度器引用到——取规范脚本靠
+    # `TEMPLATE_REF_RE` 从入口的 `templates/...` 引用解析下载清单，没有引用的模板文件
+    # 会留在落点之外（这就是"分目录不等于不分发"那条判据的机械抓手）。
+    template_dir = _PATHCFG.template_dir if _PATHCFG else ""
+    if template_dir:
+        tpl_root = os.path.join(REPO_ROOT, template_dir)
+        if os.path.isdir(tpl_root):
+            with open(GENERIC_FILE, encoding="utf-8") as fh:
+                dispatcher = fh.read()
+            registered = set(extract_specs_refs(dispatcher, ""))
+            for dirpath, _, filenames in os.walk(tpl_root):
+                for name in filenames:
+                    if not name.endswith(".adoc"):
+                        continue
+                    rel = os.path.relpath(os.path.join(dirpath, name), REPO_ROOT).replace("\\", "/")
+                    if rel not in registered:
+                        err(f"模板 {rel} 未在加载调度器登记——取规范脚本只下载入口里"
+                            f"指向 `{template_dir}/...` 的文件，该模板不会被分发到落点",
+                            os.path.basename(GENERIC_FILE))
+    phase_done()
+
+
 def check_line_ending_hook_distribution_guard():
     """『换行符门禁随规范分发、引用方可一键安装』防线（用户提出：规范是给其他项目用的）。
 
@@ -5821,6 +5862,7 @@ PATH_CONFIG_KEYS = (
     (("network", "timeout_seconds"), "单次请求超时"),
     (("network", "workers"), "并发请求数"),
     (("temporary", "dir"), "临时产物根目录名"),
+    (("templates", "dir"), "模板目录名（与规范一起分发、不进 specs）"),
 )
 # 执行侧与判据侧各自的**接线形态**：模块级常量必须从配置读出的对象上取值。
 # 核的是"取"这个动作本身——只核配置里有键、不核有没有人读时，配置可以写完就没人用，
@@ -5829,7 +5871,7 @@ PATH_CONFIG_WIRING = (
     ("script/fetch-specs.py", "_PATHCONFIG",
      ("DEFAULT_BASE", "CACHE_HOME_DIR", "CACHE_APP_DIR", "MANIFEST_FILE",
       "INSTALL_SCRIPTS", "TIMEOUT_SECONDS", "DEFAULT_WORKERS", "SELF_TMP_DIR",
-      "PROMPT_COMMAND_NAME", "PROMPT_COMMAND_USAGE", "PROMPT_COMMAND_DIRS")),
+      "TEMPLATE_DIR", "PROMPT_COMMAND_NAME", "PROMPT_COMMAND_USAGE", "PROMPT_COMMAND_DIRS")),
     ("script/check_specs.py", "_PATHCFG",
      ("LANDING_NAME", "PUBLIC_BASE")),
 )
@@ -13912,7 +13954,7 @@ DOC_TYPE_NOTATION_SECTION = "文档中提及类型优先写类名 + import，不
 JAVA_INTERFACE_ACCESSOR_SECTION = "字段接口只加 get 方法、不加 set 方法"
 
 
-# 『Java 数据对象模板防线』（`specs/stack/java-object.adoc` + `specs/stack/java.adoc`「编码」）：
+# 『Java 数据对象模板防线』（`templates/java-object.adoc` + `specs/stack/java.adoc`「编码」）：
 # **用户点名**的规范条目——"java 数据对象模板……应该算模板文件，不应和规范文件放一起
 # （内容多，放了又不一定读）"；三处取值：新增对象时加 `@Accessors(chain = true)`、补注解时
 # **不加**（Spring 的 `BeanUtils` 会忽略带泛型参数的 set 方法 ⇒ 静默丢数据、各个地方都可能
@@ -13920,7 +13962,7 @@ JAVA_INTERFACE_ACCESSOR_SECTION = "字段接口只加 get 方法、不加 set �
 # 生效面两档：新增对象整段适用、既有对象**主动声明才补**。
 # **本条是"模板文件 + 规范文件"两处结构**：模板文件给"整段照抄的清单"（要么不读、要么整份
 # 读完），判据本体在规范文件里（同一件事只有一处真源）——两处任一被删/被合并即防线失守。
-JAVA_OBJECT_TEMPLATE_FILE = "specs/stack/java-object.adoc"
+JAVA_OBJECT_TEMPLATE_FILE = "templates/java-object.adoc"
 # 本条判据本体的条目名（只用于"条目整条不见了"时的报错文案；判据正文的锚点核对由
 # `script/specs-rules/java/` 的 `file_groups` 承担）。
 JAVA_OBJECT_TEMPLATE_SECTION = "数据对象模板"
@@ -14727,7 +14769,7 @@ def check_object_init_guard():
         落点：判据**跨语言**（链式 setter、builder、具名参数都属"链式初始化"），故判据本体唯一
     落点在 `specs/general/coding-objects.adoc`「对象初始化」；Java 的**内部分档**（builder > 链式
     setter）与载体落 `specs/stack/java.adoc`「编码」，模板文件的照抄约定落
-    `specs/stack/java-object.adoc`，调度器识别特征与 README 同步各一处，图书馆登记本集合取舍。
+    `templates/java-object.adoc`，调度器识别特征与 README 同步各一处，图书馆登记本集合取舍。
 
     本函数**钉判据本体、不钉轴名**（与 `check_criteria_not_axis_guard` 同口径）：只核
     "有没有这一条"属防线空转——链式优先、Java 内分档、**严禁有参构造**（本条的靶心）、
@@ -17613,6 +17655,7 @@ CHECKS = (
     check_historical_notes,
     check_install_codeblock,
     check_spec_fetch_guard,
+    check_gitignore_template_guard,
     check_line_ending_hook_distribution_guard,
     check_fetch_progress_guard,
     check_shared_cache_guard,
