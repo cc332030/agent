@@ -1,0 +1,10 @@
+= 逐轮记账：套壳 exe 持久存储规范归位到独立套壳规范文件
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（套壳 exe 持久存储规范从 Web 规范归位到独立文件） | 无（沿用 `check_desktop_storage_guard` 与 `check_desktop_app_guard`） | 236 → **237** | 用户口径：『保存路径取"我的文档"真实位置那条：套壳 exe——这个需要和套壳规范写一起吧？怎么写到了 web 规范下，套壳虽然里面是网页，但是数据怎么存是壳的事不是网页的事』。**要治的失效**：套壳 exe 的数据持久存储（禁用浏览器存储、宿主落盘一处入口、本地磁盘、统一缓存、数据根取"我的文档"经 KnownFolder 现取、点号开头小写中划线命名）整节长在 `specs/stack/web.adoc`（Web 前端构建规范）里，而数据怎么存是壳的事、不是网页的事——判据落错栈，套壳 exe 项目按 Web 规范加载时读不到、按壳判定时又不在壳的文件里。**接线数口径**：本轮无新增/删除防线，接线数本身不变；表中 236 → **237** 仅承接 main 上已合入的日志路径防线（#544）后的现值，非本轮新增。**改动**：① 新建 `specs/stack/shell-exe.adoc` 作套壳 exe 持久存储的**唯一真源**，整节自 `specs/stack/web.adoc` 迁入、文件头写明"壳里跑的是网页，但数据怎么存是壳的事、不是网页的事"，缓存与个人目录现取等共用判据只回指、不复述；② `specs/stack/web.adoc` 删去该节及"与通用层的关系"里对桌面壳落点的提及，只留前端打包与界面/缓存载体；③ 三道防线的锚点文件 `file` 落点与引用全改指向新文件——`desktop-storage`、`desktop-app`（形态取值六组）、`personal-dir`（回指本体两枚 token），反例用例三个夹具类同步；④ 加载门 `AGENTS_COMMON.adoc` 把该节的识别特征（桌面壳持久化）指向 `shell-exe.adoc`、公开面 `README.adoc` 目录说明把该条从 `web.adoc` 移到 `shell-exe.adoc`；⑤ 通用层 `coding-runtime.adoc`、图书馆 `library/adoption.adoc` 与 `sources.adoc`、逐轮记账与 `check_specs.py`/`check_effective.py` 台账里的落点引用同步改指新文件。**只钉文本与落点**——判据内容一字未改，只换落点；某次数据是否真落宿主磁盘、是否真经 KnownFolder 现取属运行时事实与语义判断，交人/子 agent 复核。
+|===

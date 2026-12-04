@@ -790,7 +790,7 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 
 * 材料（**按公开章节与语义定位、未逐字取回**）：**Microsoft Learn**（命名互斥量/命名管道是进程间可见的全局标识——唯一实例据此判断"已有一个在跑"；`SHGetKnownFolderPath` 与 `FOLDERID_Documents` 按用途取 KnownFolder、随注册表重定向现取；`%USERPROFILE%` 是登录时按注册表设的环境变量、与"我的文档"是两个不同 KnownFolder）；**ISO/IEC/IEEE 29119**（测试对象须可辨识、结果须可追溯）；**ISO 9241-110**（可控性与符合用户预期）；**ISO/IEC 25010**（易用性、可靠性、可维护性）；**ISO 10007**（配置项须单一受控识别）；**Tauri/Electron 官方文档**（应用数据目录与本地存储机制）。
 * 依据要点（**要点转述，非逐字摘录**）：① 唯一实例靠进程间可见的全局标识判断，第二次启动据此交给既有实例；② KnownFolder 按用途区分、随重定向现取，环境变量只是登录时快照；③ 测试对象须可辨识才能把结果追溯到那一份；④ 本地存储机制给"数据可落磁盘"的方向。
-* 用途与真源：规则本体与判定标准见 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」与 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）」这一唯一真源节；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* 用途与真源：规则本体与判定标准见 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」与 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」这一唯一真源节；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料给的是**机制与方向**，**均未**规定"默认单实例""测试另开独立进程且不与在用实例互相影响""关窗默认最小化到托盘""默认落我的文档""文件名点号开头加小写中划线""缓存并入统一入口"这一组取值——这些是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。"我的文档"现取口径的规则本体在 `specs/stack/windows.adoc`「个人目录（家目录）须每轮现取、不写死」与「命令行的 `%USERPROFILE%` 与『我的文档』是两件事」；缓存判据本体在 `specs/general/coding-runtime.adoc`「缓存」，本处不复制其正文。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/desktop-app-single-instance.adoc`。
 
@@ -802,6 +802,13 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * **须注意的语义差异（同义性，L1）**：上述材料只给"过程单一受控、按既定过程执行、判定可验证"的方向与下限，**未**点名"项目自带的 build.bat/build.sh 一类构建脚本"这一类对象、**未**规定"存在即强制走它""脚本报错就地修而不得绕过"这组取值，也**未**规定诊断绕行与"确认无法修则停下交用户"这两条例外形态——该取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成某个标准的要求。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/build-script-entry.adoc`。
 
+== 用户个人目录每次现取真实路径的依据（ISO/IEC 29148 / 25010；Windows 侧机制见 Windows 栈）
+
+* 材料（**按公开章节与语义定位、未逐字取回**）：**ISO/IEC/IEEE 29148**（要求须单一、无歧义、可验证、可追溯）；**ISO/IEC 25010**（可移植性、可靠性：用户可重定位的目录不应让程序写回旧位置）。Windows 侧机制（`SHGetKnownFolderPath` 与 `KNOWNFOLDERID` 随注册表现取、`USERPROFILE` 与 `FOLDERID_Documents`/`FOLDERID_Desktop` 是不同项）见 `specs/stack/windows.adoc` 个人目录节依据行，本处不复述。
+* 依据要点（**要点转述，非逐字摘录**）：① 要求须可判定；② 用户可重定位的目录不应让程序写回旧位置；③ 端侧机制（系统按用途查目录、环境变量只是登录快照）见对应技术栈依据行。
+* 用途与真源：判据本体见通用层同节；Windows 取值形态、套壳 exe 数据根见各自栈文件；取舍见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：材料给的是可判定性与可靠性的方向，**未**规定"每次用都要现取、不得缓存、不得拼环境变量"，也**未**规定"各端只给形态、判据本体收在通用层"——这组取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/personal-dir-live-read.adoc`。
 == 日志文件落盘路径与命名的依据（ISO/IEC 25010 / 29148 / ISO 8601）
 
 * 材料（**按公开章节与语义定位、未逐字取回**）：**ISO/IEC 25010**（可维护性：日志落点可预期、可检索属可分析性）；**ISO/IEC/IEEE 29148**（要求须单一、无歧义、可验证，例外须有边界）；**ISO 8601**（日期表示 `yyyy-MM-dd`）；**The Twelve-Factor App（Logs）**（日志按时间/用途分流到可预期落点的方向）。

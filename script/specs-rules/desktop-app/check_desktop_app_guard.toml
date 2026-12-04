@@ -7,7 +7,7 @@
 #      保存路径取正确的『我的文档』位置（可重定向，须现取），文件名以点号开头、单词小写中划线。
 #
 # 判据本体唯一在两处：通用层 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与
-# 关窗行为」节，与技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、
+# 关窗行为」节，与技术栈层 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、
 # 我的文档、统一缓存、点号小写中划线）」节。前者与同文件的安装程序/托盘节同属桌面分发产物；
 # 后者是套壳 exe 持久存储的**唯一真源**——禁用 Web Storage / 宿主落盘机制那组锚点由
 # `check_desktop_storage_guard` 钉住，缓存判据本体由 `check_cache_guard` 钉住，本道只钉本节的
@@ -30,7 +30,7 @@ token_list = "DESKTOP_APP_LIFECYCLE_ANCHORS"
 min = 4
 
 [[guards.check_desktop_app_guard]]
-file = "specs/stack/web.adoc"
+file = "specs/stack/shell-exe.adoc"
 section = "套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）"
 kind = "section_groups"
 token_list = "SHELL_EXE_STORAGE_ANCHORS"

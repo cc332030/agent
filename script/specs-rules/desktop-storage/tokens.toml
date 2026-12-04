@@ -1,7 +1,7 @@
 [tokens]
 # 『套壳 exe 持久存储的禁用 Web Storage / 宿主落盘机制』防线的锚点清单。
 # 用户口径：『tauri 和 electron 下，禁止 localStorage 和 sessionStorage 这一类浏览器存储
-# 数据的地方，一律存储到本地磁盘』。锚点本体只在 specs/stack/web.adoc「套壳 exe 的持久存储」
+# 数据的地方，一律存储到本地磁盘』。锚点本体只在 specs/stack/shell-exe.adoc「套壳 exe 的持久存储」
 # 那一节；同节形态取值（落本地磁盘/统一缓存/我的文档现取/点号小写中划线）由
 # check_desktop_app_guard 的清单钉住，本清单只钉禁用与宿主落盘机制这组锚点，两道按锚点分工、
 # 不复述彼此。

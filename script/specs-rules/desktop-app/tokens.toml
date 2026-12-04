@@ -1,7 +1,7 @@
 [tokens]
 # 『桌面应用的单实例/测试隔离/关窗行为 + 套壳 exe 的数据落盘』防线的锚点清单。
 # 判据本体唯一在两处：通用层 `specs/general/coding-artifact.adoc`「桌面应用的单实例、
-# 测试隔离与关窗行为」节，与技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储」
+# 测试隔离与关窗行为」节，与技术栈层 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」
 # 节。后者是套壳 exe 持久存储的唯一真源——本清单只钉本节形态取值锚点，禁用 Web Storage /
 # 宿主落盘机制那组由 desktop-storage/tokens.toml 钉住，两道按锚点分工、不复述彼此。
 # 清单只此一处，guard toml 与防线函数只按名引用。

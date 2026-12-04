@@ -9,9 +9,9 @@
 
 == 这件事各自落在哪
 
-* **判据本体**：`specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」；`specs/stack/web.adoc`「套壳 exe 的持久存储」。
+* **判据本体**：`specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」；`specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」。
 * **机械抓手**：`check_desktop_app_guard`；规则数据 `script/specs-rules/desktop-app/`。
-* **与既有落点的边界**：单实例挡路时验证取值在 `specs/stack/windows.adoc`「要跑的那一份须是本次构建的那一份（单实例与安装副本）」、最轻路径在 `specs/general/verify.adoc`；缓存判据本体在 `specs/general/coding-runtime.adoc`「缓存」、桌面壳存储本体在 `specs/stack/web.adoc`「套壳 exe 的持久存储」、我的文档现取口径在 `specs/stack/windows.adoc`「个人目录（家目录）须每轮现取、不写死」。本节只把它们接到桌面应用/套壳 exe 这些形态上、只回指不复制正文。
+* **与既有落点的边界**：单实例挡路时验证取值在 `specs/stack/windows.adoc`「要跑的那一份须是本次构建的那一份（单实例与安装副本）」、最轻路径在 `specs/general/verify.adoc`；缓存判据本体在 `specs/general/coding-runtime.adoc`「缓存」、桌面壳存储本体在 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」、我的文档现取口径在 `specs/stack/windows.adoc`「个人目录（家目录）须每轮现取、不写死」。本节只把它们接到桌面应用/套壳 exe 这些形态上、只回指不复制正文。
 
 == 复核实录（C 档，一次读取分三栏）
 
@@ -24,7 +24,7 @@
 | 视角 | 结论 | 依据
 
 | ①完整性 | 通过 | 用户两段口径逐条落位并带判定标准：默认单实例（交给既有实例、新进程退出）、测试另开独立进程绕过单实例（换配置/换端口/测试开关/无界面入口，两个都没问题的验收判据）、关窗默认最小化到托盘（真正退出走托盘菜单）；套壳 exe 一律本地磁盘不写浏览器存储、统一缓存管理、我的文档经 KnownFolder 现取（不写死不拼环境变量）、文件名点号开头+小写中划线。
-| ②有效性与认知质量 | 通过 | 按行为形态取值、不按框架/控件名判；判定标准可核对；缓存/桌面壳存储/我的文档现取/最轻路径分别回指 `coding-runtime.adoc`「缓存」、`web.adoc`「套壳 exe 的持久存储」、`windows.adoc`「个人目录…」与 `verify.adoc`，不另立第二真源；依据行与取舍声明齐备。
+| ②有效性与认知质量 | 通过 | 按行为形态取值、不按框架/控件名判；判定标准可核对；缓存/桌面壳存储/我的文档现取/最轻路径分别回指 `coding-runtime.adoc`「缓存」、`shell-exe.adoc`「套壳 exe 的持久存储」、`windows.adoc`「个人目录…」与 `verify.adoc`，不另立第二真源；依据行与取舍声明齐备。
 | ③接纳面 | 通过 | 公共内容自足，回指均为完整 `specs/` 路径+节名；正文无 Issue 编号、本机绝对路径、私有脚本名、相对自指或泛指落点；常驻层压在上限内；机械四套全绿。
 |===
 
@@ -38,7 +38,7 @@
 |===
 | 轮次 | 新增防线 | 接线数 | 承接了什么
 
-| 追加（两节合并） | 无（沿用 `check_desktop_storage_guard` 与 `check_desktop_app_guard`） | 234（不变） | 判据本体合为一节：`specs/stack/web.adoc`「套壳 exe 的持久存储」——禁用浏览器存储/宿主落盘机制/一处入口/应用数据与产物分家/敏感取值/存量边界（原桌面壳持久存储节六条）＋所有数据落本地磁盘/统一缓存/我的文档经 KnownFolder 现取/点号小写中划线命名（原套壳 exe 数据落盘节四条）同处一节。两道防线按锚点分工钉同一节：`check_desktop_storage_guard` 钉禁用与宿主落盘机制那组、`check_desktop_app_guard` 钉形态取值那组、缓存本体仍归 `check_cache_guard`，不复述彼此。删去合并后失效的「与上节的真源分工」表述，改掉自我指向引用。同步 README（两条并一条）、AGENTS_COMMON 识别特征、library adoption/sources、两道 guard 的 toml/tokens 与反例、check_specs.py 清单与函数文案、check_effective.py 台账，全部改指向新节；常驻层仍压在上限内。
+| 追加（两节合并） | 无（沿用 `check_desktop_storage_guard` 与 `check_desktop_app_guard`） | 234（不变） | 判据本体合为一节：`specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」——禁用浏览器存储/宿主落盘机制/一处入口/应用数据与产物分家/敏感取值/存量边界（原桌面壳持久存储节六条）＋所有数据落本地磁盘/统一缓存/我的文档经 KnownFolder 现取/点号小写中划线命名（原套壳 exe 数据落盘节四条）同处一节。两道防线按锚点分工钉同一节：`check_desktop_storage_guard` 钉禁用与宿主落盘机制那组、`check_desktop_app_guard` 钉形态取值那组、缓存本体仍归 `check_cache_guard`，不复述彼此。删去合并后失效的「与上节的真源分工」表述，改掉自我指向引用。同步 README（两条并一条）、AGENTS_COMMON 识别特征、library adoption/sources、两道 guard 的 toml/tokens 与反例、check_specs.py 清单与函数文案、check_effective.py 台账，全部改指向新节；常驻层仍压在上限内。
 |===
 
 复核（C 档，干净上下文三视角）：首轮指出「所有数据落本地磁盘」条残留「回指本文件桌面壳持久存储一节」的自我指向、宿主可写目录与我的文档目录口径未对齐、迁移读取与禁用缓存无例外、一处入口与统一缓存入口关系不清；次轮指出「现取」粒度与关窗驻留态冲突且判定②与正文自相矛盾、存量迁移以谁为准未定、「不复述」声明与实际复述 TTL 矛盾、测试专用目录与单一数据根边界未打通——逐条修订后第三轮三栏全通过、无悬置。AsciiDoc 语法编译因本机无 `asciidoctor`（同基线）据实标悬置、交 CI 承担。机械四套：`gen_derived` 一致、`check_effective` 234 条（缺失 0）、`check_specs_test` 3065 条 OK（skipped=6）、`check_effective_test` 37 条 OK；`check_specs.py` 除本机 AsciiDoc 处理器一项外全绿。
