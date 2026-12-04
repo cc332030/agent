@@ -243,6 +243,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_self_serve_guard` | `script/specs-rules/check_self_serve_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_degradation_scan_guard` | `script/specs-rules/check_degradation_scan_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_self_consistency_audit_guard` | `script/specs-rules/review/guards/check_self_consistency_audit_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_single_source_check_guard` | `script/specs-rules/review/guards/check_single_source_check_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_knowledge_distill_guard` | `script/specs-rules/review/guards/check_knowledge_distill_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_source_management_guard` | `script/specs-rules/check_source_management_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_file_role_guard` | `script/specs-rules/check_file_role_guard.adoc`

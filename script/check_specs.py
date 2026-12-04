@@ -711,6 +711,7 @@
   152. 桌面应用单实例/测试隔离/关窗行为与套壳 exe 数据落盘防线（**用户提出**）：用户口径两段——① 公共规范：桌面应用默认单实例，但测试时不能影响已安装/正在用的进程，须另开独立进程（不遵守单实例，可换配置路径、换端口之类，包括但不限于）；关闭窗口默认最小化到托盘。② 套壳 exe 规范：所有数据默认保存到本地（不允许保存到浏览器相关存储路径），遵守统一缓存管理，保存路径取正确的『我的文档』位置（可重定向、须现取），文件名以点号开头、单词小写中划线。判据本体两处：通用层 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」与技术栈层 `specs/stack/web.adoc`「套壳 exe 的持久存储（Tauri / Electron；本地落盘、我的文档、统一缓存、点号小写中划线）」：前者定默认单实例（交给既有实例、新进程退出）、测试另开独立进程绕过单实例（换配置/换端口/测试开关/无界面入口，验收"被测那份在跑 + 在用实例没被动过"）、关窗默认最小化到托盘；后者是套壳 exe 持久存储的**唯一真源**，本道钉其形态取值锚点（一律本地磁盘不写浏览器存储/统一缓存管理/我的文档经 KnownFolder 现取/点号开头小写中划线命名），禁用与宿主落盘机制那组锚点归 `check_desktop_storage_guard`、缓存判据本体归 `check_cache_guard`，三道按锚点分工、不复述彼此。调度器『任何代码活动』行与缓存识别特征、族入口 `coding.adoc` 加载表、公开面 README 同步登记。由 `check_desktop_app_guard` 钉住；某次测试是否真另开独立进程、是否真没触及在用实例、某文件是否真落在重定向后的『我的文档』属运行时事实与语义判断，交人/子 agent 复核。
   153. 项目已有构建脚本时以其为唯一入口、脚本有问题就地修防线（**用户提出**）：用户口径『当仓库存在 build.bat、build.sh 时，强制使用此脚本进行构建，有问题就修，调整公共规范』。判据本体落通用层 `specs/general/build.adoc`「项目已有构建脚本时以其为唯一入口」（构建不止 CI/CD，用户要求独立成篇）：存在约定构建脚本（`build.sh`/`build.bat` 一类为形态示例、不列全端清单）时一切构建强制走它、不得绕开手敲等价命令或另起第二套（治"本机绿换端失败"）；脚本报错就地修脚本及其同组配置/依赖/工具、不得绕过它换命令把失败藏起来；判定标准两条；例外两类（根本没有脚本退回 execution「命令执行」宽口径、诊断绕行但结论须回脚本复核）；确实无法修按 P8 停下交用户、不静默降级。`specs/core/execution.adoc`「命令执行」补一句最短回指本体，调度器新增构建行与公开面 README 同步登记识别特征。由 `check_build_script_guard` 钉住；「某项目到底算不算有约定构建脚本、某次构建是不是真走了它」属运行时事实与语义判断，交人/子 agent 复核。
   154. 日志文件落盘路径与命名防线（**用户提出**）：用户口径——日志默认路径为多类日志 `<LOG ROOT>/yyyy-MM-dd/<log type[-level]>[-n].log`、一类日志（如 spring 服务）`<LOG ROOT>/yyyy-MM-dd/<level>[-n].log`；`-n` 是大日志轮转（可按需、按大小、建议超 1G、只有一个文件不加序号）；`LOG ROOT` 默认运行路径下 logs、可修改。后续拍板：`-level` 设计阶段人工判定、不用自动加，编号从 1 起、`-` 固定分隔符，1G 建议默认值，所有日志进 LOG ROOT，`<level>` 就是日志级别。判据本体落通用层 `specs/general/coding.adoc`「日志」的「日志文件的落盘路径与命名」（不新建文件、避免多真源）：一律进可配置覆盖的 `LOG ROOT`、两套按日期分目录的路径模板、`-level` 设计期人工判定、`-n` 从 1 起以 `-` 分隔且 1G 建议默认、判定标准与依据行。由 `check_log_path_guard` 钉住；「某次日志实际是否落在 LOG ROOT、某文件是否真按级别拆分」属运行时事实与语义判断，交人/子 agent 复核。
+  155. 唯一真源核查防线（**用户提出**）：用户口径『重构时，需要检查唯一真源项（如果归 review 检查就加到 review），统一合并取唯一真源』。判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」的『唯一真源项属必查的问题形态』：同一取值/规则/契约/实体标识/概念定义在两处及以上以完整表述各写一遍即命中（含判定标准三条），统一合并取唯一真源（一处完整定义 + 其余一行引用、真源落点按适用范围定），声明判据本体唯一、各内容规范的具体判据只是被回指的分主题落点；四只承接面（review 检查面、refactor 重构清单、spec-refine 扫描面借用、PROMPTS 登记）只点名回指不复述。由 `check_single_source_check_guard` 钉住；『某两处算不算同一事实、该收敛到哪一处真源』属语义判断与运行时事实，交人/子 agent 复核。
 """
 
 import argparse
@@ -17110,6 +17111,28 @@ def check_self_consistency_audit_guard():
     phase_done()
 
 
+def check_single_source_check_guard():
+    """『唯一真源核查』防线（**用户提出**）：同一事实多处完整表述须统一合并取唯一真源。
+
+    用户口径：「重构时，需要检查唯一真源项（如果归 review 检查就加到 review），统一合并取
+    唯一真源」。失效形态：同一取值、规则、契约、实体标识或概念定义在两处及以上各写一遍，
+    当前值一致时谁也不觉得有问题，直到有人改了一处——另一处照旧、检查还全绿。
+
+    判据本体唯一落点在通用层 `specs/general/review.adoc`「review 的默认检查面」的
+    『唯一真源项属必查的问题形态』（含判定标准与"统一合并取唯一真源"的收敛形态），
+    四处只**点名与回指**：`prompts/review.adoc`（检查面）、`prompts/refactor.adoc`（重构清单）、
+    `prompts/spec-refine.adoc`（扫描面借用）、`PROMPTS.adoc`（登记表）。
+    **按该节自己的正文核**（不是整份文件）。规则数据落点＝`script/specs-rules/review/guards/
+    check_single_source_check_guard.toml`。
+
+    只钉「判据与四处回指是否仍在」——"某两处算不算同一事实、该收敛到哪一处真源"属
+    **语义判断**（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("『唯一真源核查』防线检查（review 必查 + 重构清单 + 优化规范借用同一份判据）")
+    run_rule_guard("check_single_source_check_guard")
+    phase_done()
+
+
 def check_knowledge_distill_guard():
     """『知识提炼 + 优化文档的步骤』防线（**用户提出**）：判据在文档规范、执行在重构、从 review 移除。
 
@@ -17775,6 +17798,7 @@ CHECKS = (
     check_self_serve_guard,
     check_degradation_scan_guard,
     check_self_consistency_audit_guard,
+    check_single_source_check_guard,
     check_knowledge_distill_guard,
     check_source_management_guard,
     check_file_role_guard,

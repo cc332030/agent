@@ -1,0 +1,18 @@
+= 本轮记账：唯一真源核查（review 必查 + 重构清单统一合并）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（唯一真源核查） | 新增 `check_single_source_check_guard` | 236 → **237** | 用户在本轮 Issue 点名：重构时检查唯一真源项、归 review 检查就加入 review，多处真源统一合并。**要治的失效**：同一取值、规则、契约、实体标识或概念定义在两处及以上以完整表述各写一遍，当前值一致时无人察觉，直到有人改了一处——另一处照旧、检查还全绿。**改动**：① 判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」新增『唯一真源项属必查的问题形态（L1）』：判定标准三条、统一合并取唯一真源的收敛形态（一处完整定义 + 其余一行引用、真源落点按适用范围定）、判据本体唯一（各内容规范的具体判据只是被回指的分主题落点）、与「精炼性」「规范自洽性审视」的分工与存量不动边界；字典登记 `term-single-source`。② 四处只点名回指不复述：`prompts/review.adoc`（检查面）、`prompts/refactor.adoc`（重构清单，命中处须统一合并落地）、`prompts/spec-refine.adoc`（扫描面借用）、`PROMPTS.adoc` 三行登记；调度器 review/refactor 行与公开面 README 同步识别特征。③ 新防线规则数据 `script/specs-rules/review/guards/check_single_source_check_guard.toml` + 零字节哨兵，`CHECKS` 接线、头部清单第 155 条、`check_effective.py` 台账、`TestCheckSingleSourceCheckGuard` 六条反例同步。**只钉判据本体与四处回指是否仍在**——『某两处算不算同一事实、该收敛到哪一处真源』属语义判断与运行时事实，交人/子 agent 复核。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/review.adoc`「review 的默认检查面」的『唯一真源项属必查的问题形态』（字典 `term-single-source`）。
+* **分主题落点（被回指、非第二真源）**：`specs/general/coding-runtime.adoc`「取值的唯一来源」、`specs/general/coding-ui.adoc`「同一件事只有一个来源」、`specs/general/terminology.adoc`「数据字典」、`specs/general/review.adoc`「精炼性」——本条统一收口，各规范不复制判定标准。
+* **四处回指**：review 检查面、refactor 重构清单、spec-refine 扫描面借用、PROMPTS 登记。
+* **机械抓手**：`check_single_source_check_guard`；规则数据 `script/specs-rules/review/guards/check_single_source_check_guard.toml`。
+* **与既有条目的边界**：「精炼性」治规范/文档里同一描述的重复面；「规范自洽性审视」治声明与自身写法对不上；本条治同一事实多处完整表述、统一合并取真源——三者互不替代。
