@@ -1,0 +1,67 @@
+# 『设计模式优先』防线（用户点名的诉求：功能设计/代码编辑/设计先经设计模式出方案、
+# 不满足才普通写，review 发现本可替换没用算问题，重构时用更优设计处理）。
+# 用户口径：『功能设计，代码编辑、设计，要优先使用设计模式，设计模式无法满足才考虑正常写，
+# 尽可能避免不规范代码，review 时发现可以用设计模式替换时，算问题，重构时要处理』。
+# 判据本体唯一落点在 `specs/general/design-pattern-first.adoc`；本文件只给"要点在不在"。
+# review / refactor / planning 三只承接面各自**只点名与回指**——判定标准不抄第二份。
+
+[[guards.check_design_pattern_first_guard]]
+file = "specs/general/design-pattern-first.adoc"
+kind = "file_tokens"
+tokens = [
+    "= 设计模式优先（通用层，跨语言）",
+    "[[term-design-pattern]]",
+    "**设计模式**：可复用、能给出结构/职责/接口取舍方案的成熟设计套路",
+    "== 设计模式优先（L1）",
+    "**判定标准（任一命中即违规）**",
+    "**\"无法满足\"才允许退回（可核对，不得随口声明）**",
+    "**不做过度设计（边界，防反用）**",
+    "**存量边界（L1）**",
+    "== 在 review 与重构中的承接",
+    "判据本体唯一真源",
+    "依据（标准名/编号）",
+]
+message = "『设计模式优先』防线被破坏：{file} 缺失要点 {missing}——判据本体（设计模式优先 L1、判定标准、无法满足才可退回、不做过度设计边界、存量边界、唯一真源与依据行）被抽走时，review/refactor/planning 的回指就没有可指的本体；本条对应用户点名的失效（跳过设计直接写、本可替换没用、重构不处理），不得删除、不得降级"
+
+# review 检查面：**必查的代码问题 + 回指**（判定标准不在题面里写第二份）。
+[[guards.check_design_pattern_first_guard]]
+file = "specs/general/review.adoc"
+kind = "file_tokens"
+tokens = [
+    "[[term-design-pattern-first]]",
+    "**设计模式优先**：定义与判定标准在 `specs/general/design-pattern-first.adoc`",
+    "本可替换即属必查的代码问题 + 回指",
+    "**设计模式优先的落地缺失属代码问题（必查，L1，用户提出）**",
+]
+message = "『设计模式优先』防线被破坏：{file} 缺失要点 {missing}——检查面不点名这一类时，review 按默认检查面正好不查它；字典条目失则 refactor/review 的回指没有可指的落点"
+
+# refactor 检查面：**命中须进重构清单 + 回指**。
+[[guards.check_design_pattern_first_guard]]
+file = "specs/general/refactor.adoc"
+kind = "file_tokens"
+tokens = [
+    "**设计模式优先（L1）**",
+    "specs/general/design-pattern-first.adoc",
+    "本处不复述",
+]
+message = "『设计模式优先』防线被破坏：{file} 的重构检查面缺失要点 {missing}——命中不进重构清单、不用更优设计落地，就只停在『已发现』"
+
+# planning 回指：有结构决策时用设计模式出方案（不复述判定标准）。
+[[guards.check_design_pattern_first_guard]]
+file = "specs/general/planning.adoc"
+kind = "file_tokens"
+tokens = [
+    "**有结构决策时用设计模式出方案（回指）**",
+    "specs/general/design-pattern-first.adoc",
+    "本处只回指、不复述",
+]
+message = "『设计模式优先』防线被破坏：{file} 缺 {missing}——动手前那一步失去『先设计后写』的承接，判据本体也少一个回指落点"
+
+# 调度器登记：唯一登记处，缺则永不加载。
+[[guards.check_design_pattern_first_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "specs/general/design-pattern-first.adoc",
+]
+message = "『设计模式优先』防线被破坏：{file} 的加载调度器未登记该规范——未登记即永远不会被加载、规则实际失效"
