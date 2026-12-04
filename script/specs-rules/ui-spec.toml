@@ -116,7 +116,7 @@ token_list = "UI_SPEC_PATTERN_ANCHORS"
 file = "specs/general/ui.adoc"
 kind = "anchor_count"
 token_list = "UI_SPEC_PATTERN_ANCHORS"
-min = 55
+min = 58
 
 # 界面状态的保留与恢复（后补判据）：**逐节核**——这一节整段被抽走时，剩下的判据仍会
 # 「容器一次一种」「列宽有上下限」，但「动作类状态被自动重放」「失效引用打开即报错」
@@ -382,7 +382,27 @@ groups = [
         ],
         "缺则弹窗公共组件、自适应尺寸与遮罩不关闭在模板里没有落点",
     ],
+    [
+        "写操作默认取弹窗、不弹窗要有正当理由（取值口径）",
+        [
+            "**写操作默认取弹窗、不弹窗要有正当理由**",
+            "默认走「弹窗（模态）」那一行",
+            "**只有上表里这几行之一成立才换容器**",
+            "**「弹窗不好用」「页面更清爽」不是理由**",
+        ],
+        "缺则模板只剩一张容器清单、没写哪一行是写操作的默认：新增/修改又各自挑整页/抽屉，同一类写操作一层多种容器",
+    ],
 ]
+
+[[guards.check_ui_spec_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "**新增/修改这类写操作默认用弹窗承载，换容器要有可核对的理由**",
+    "取弹窗会超两层容器",
+]
+message = "公开面 README 缺『写操作默认弹窗』的同步——读者按 README 学习时无从知道新增/修改默认弹窗、换容器要有可核对理由"
+
 
 [[guards.check_ui_spec_guard]]
 file = "templates/ui-patterns.adoc"
