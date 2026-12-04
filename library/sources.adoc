@@ -463,7 +463,7 @@
 
 * 材料：**Spring Framework 官方文档**（`BeanUtils` 的批量属性拷贝：按 JavaBeans 约定以 `get`/`set` 访问器**发现**属性并逐项复制；**本次未逐字取回**，按公开文档的章节与语义定位）；**Project Lombok 官方文档**（`@Accessors` 一节：`chain = true` 生成的 setter 返回实现类型本身、`fluent = true` 去掉 `get`/`set` 前缀；`@Builder` / `@SuperBuilder`（支持继承）的职责；`@Singular` 为集合/映射字段生成单元素追加方法；`@NoArgsConstructor` / `@RequiredArgsConstructor` / `@AllArgsConstructor` 的职责与共存；**本次未逐字取回**）；**JavaBeans 规范**（属性经访问器被发现——属性拷贝一类反射工具据此工作，**本次未逐字取回**）。
 * 依据要点（**要点转述，非逐字摘录**）：① 属性拷贝工具**按访问器发现属性**，**带方法级泛型的 setter 形态**（返回类型不是 `void` 而是类别自身）会被跳过；② lombok 的链式 setter 正是"返回 `this`/返回实现类型"的形态，故在既有对象上补 `@Accessors(chain = true)` 会让原本可被拷贝的属性**静默不再被拷贝**；③ 构造注解可同时标注、各自生成一个构造；**无实例字段时全参构造与无参构造同一**；④ `@Singular` 是 builder 侧的单元素入口。
-* 用途：`specs/stack/java.adoc`「编码」的「数据对象模板」（判据本体）与模板文件 `specs/stack/java-object.adoc`（整段照抄的清单）。
+* 用途：`specs/stack/java.adoc`「编码」的「数据对象模板」（判据本体）与模板文件 `templates/java-object.adoc`（整段照抄的清单）。
 * **须注意的语义差异（同义性，L1）**：上述材料给的是**机制**（访问器怎么被发现、注解生成什么），**未**规定「新建数据对象该标哪几个注解」「补注解时不得加 `@Accessors(chain = true)`」「无字段时不得标 `@AllArgsConstructor`」「集合字段一律加 `@Singular`」——**这三条连同"整段模板"都是本集合自己的判据化取舍**（逐条论证见 `library/adoption.adoc`「同义性差异与覆盖点」）。**同样未规定**的是本集合的**生效面取值**——补注解时以**类是否已提交**分档（已提交默认不补、未提交可以补）；"review 不报存量缺注解"已升为全局口径（`specs/general/review.adoc`「review 的默认检查面」，非本条取舍）——材料只给"链式 setter 会被拷贝工具跳过"这一机制，**给不出**"该以提交与否划线"的取值，故该条同属本集合取舍。**不得**把本条读成 Spring 或 lombok 的官方要求。
 * 实证反例（**本项目真实记录**）：用户原文口径为「java 数据对象模板……应该算模板文件，不应和规范文件放一起（内容多，放了又不一定读）」「新增对象时加 Accessors，补注解时不加（因为 spring beanutils 会忽略有泛型类型的 set 方法，导致会出现丢失数据，各个地方都可能出问题）」「AllArgsConstructor 无参数时不加」「除非有问题，否则 pojo 里的集合默认加 lombok 注解 `@Singular`」；补充轮口径为「java-object.adoc 中的内容，只有在主动声明要补的情况下，才补，review 时不算问题不提出」「`@Accessors` 补的时候，如果类已经提交，默认不补（未提交时可以补）」。
 
@@ -664,7 +664,7 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 
 == 反馈面（错误、提示、通知与回执）的可援引材料
 
-被引用处：`specs/general/feedback.adoc` 的「依据（标准名/编号）」与各条的判定标准、模板文件 `specs/general/ui-feedback.adoc` 的依据行。
+被引用处：`specs/general/feedback.adoc` 的「依据（标准名/编号）」与各条的判定标准、模板文件 `templates/ui-feedback.adoc` 的依据行。
 
 * **RFC 9457**（Problem Details for HTTP APIs，2023-07；**Obsoletes RFC 7807**）：题名、成员与媒体类型见本文件「HTTP 接口语义与错误响应」一段（同一份材料、不在此复述）。本段只补**反馈面另外用到的那几句**：`type` 成员："Consumers MUST use the `type` URI (after resolution, if necessary) as the problem type's primary identifier."、`title`："a short, human-readable summary of the problem type … SHOULD NOT change from occurrence to occurrence of the problem, except for localization"、"Consumers SHOULD NOT parse the `detail` member for information; extensions are more suitable and less error-prone ways to obtain such information."、扩展成员："Clients consuming problem details MUST ignore any such extensions that they don't recognize"；第 5 节安全考虑："Generators providing links to occurrence information are encouraged to avoid making implementation details such as a stack dump available through the HTTP interface"。多问题共存时 "it is RECOMMENDED that the most relevant or urgent problem be represented in the response"。
 * **WCAG 2.2**：3.3.1 错误识别、3.3.3 错误建议、4.1.3 状态消息、2.2.1 时限可调、1.4.1 色彩不作为唯一信息。**未逐字取回**（编写时未取回原文），故**不引其字句**，只按条款题名使用；条款题名属可静态查证的通用名称。

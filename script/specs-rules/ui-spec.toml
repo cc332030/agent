@@ -1,15 +1,15 @@
 # 『界面与交互（跨端形状、尺度、颜色与交互）』防线规则数据。
 #
 # 判据本体在 `specs/general/ui.adoc`——**公共内容**（对任何产出界面的项目成立，不限语言与端）。
-# 四份**模板文件**与它同层、只给取值：`specs/general/ui-tokens.adoc`（令牌取值：色阶、字号
-# 尺度、间距、控件高度、分端下限）、`specs/general/ui-targets.adoc`（各端框架与参照应用的
-# 选择口径）、`specs/general/ui-styles.adoc`（风格族清单与必写项）、`specs/general/ui-voice.adoc`
+# 四份**模板文件**单独归在 `templates/`、只给取值：`templates/ui-tokens.adoc`（令牌取值：色阶、字号
+# 尺度、间距、控件高度、分端下限）、`templates/ui-targets.adoc`（各端框架与参照应用的
+# 选择口径）、`templates/ui-styles.adoc`（风格族清单与必写项）、`templates/ui-voice.adoc`
 # （动作名与文案词表）。
 #
 # **扫描面不用登记**：本道只核「模板是否回指判据本体」，「模板是否被扫描面收录」由覆盖面
 # 清单自己保证——`check_specs.py` 的 `GUARD_MANIFEST_FILES` 里的清单**从收集规则现算**
 # （维护范围内全部 `.adoc`），新文件自动在里面，没有"漏登记"这一种可能（本仓库实证过：
-# `ui-styles.adoc` 与 `ui-voice.adoc` 首版漏掉，正是当初按清单手工列落点的后果）。
+# `ui-styles.adoc` 与 `ui-voice.adoc`（当时尚在 specs 下）首版漏掉，正是当初按清单手工列落点的后果）。
 #
 # 本条防的失效：**外观与交互没有可执行的测试**——同一产品各端各写一套，颜色按色相命名、
 # 层级靠透明度、字号逐页微调、触摸端拿桌面端的控件高度直接套、关键入口只在悬停时出现；
@@ -142,7 +142,7 @@ tokens = ["**表头与分页控件不由滚动条控制，跟着承载它的滚�
 message = "表头、tab 栏与分页控件的粘连归属判据本体被抽——滚动时列名/页签/当前页脱节而无人判得"
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "file_tokens"
 tokens = ["**tab 栏、表头与分页控件的粘连（取值口径）**"]
 message = "模板里表头、tab 栏与分页控件的粘连取值口径被抽——三处落点只剩判据本体、无人照着落地"
@@ -222,7 +222,7 @@ token_list = "UI_SPEC_EVIDENCE_ANCHORS"
 
 # ② 两份模板：取值清单与选择表仍在，且**回指判据本体**（不另立判据、不是第二真源）。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-tokens.adoc"
+file = "templates/ui-tokens.adoc"
 kind = "section_groups"
 section = "怎么用（三步）"
 groups = [
@@ -247,7 +247,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-tokens.adoc"
+file = "templates/ui-tokens.adoc"
 kind = "section_groups"
 section = "二、对比度：两档取值与自检"
 groups = [
@@ -272,7 +272,7 @@ groups = [
 # 把现成方案接进来时借什么、留什么（与上一节成对：上一节管「参照哪个产品」，
 # 这一节管「参照到什么程度、落地成什么」——缺则「优先取现成方案」被读成「整页用外部体系」）。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-targets.adoc"
+file = "templates/ui-targets.adoc"
 kind = "section_groups"
 section = "一之二、把现成方案接进来时，什么可以借、什么必须自己写"
 groups = [
@@ -290,7 +290,7 @@ groups = [
 # 承载与呈现模板：四件用户逐项追问的事——容器形态、表单排布与分组、结构化值详情、表格列宽。
 # 缺回指即变成第二真源；缺四节标题则该模板退化成一张没有落点的散表。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "一、容器选择：这个操作该开成什么"
 groups = [
@@ -323,7 +323,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "file_tokens"
 tokens = [
     "**共用组件的取值口径（按形态判，名单不是封闭集合）**",
@@ -334,7 +334,7 @@ tokens = [
 message = "缺则模板没有公共组件封装与三方再包一层的口径，页面直接引三方原始 API 无人报红"
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "一、容器选择：这个操作该开成什么"
 groups = [
@@ -352,7 +352,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "二、表单：排布与分组"
 groups = [
@@ -378,7 +378,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "二、表单：排布与分组"
 groups = [
@@ -397,7 +397,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "二、表单：排布与分组"
 groups = [
@@ -424,7 +424,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "三、结构化值的详情：原始内容与格式化怎么并存"
 groups = [
@@ -450,7 +450,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "四、高密度表格：列宽、上限与自适应"
 groups = [
@@ -491,7 +491,7 @@ groups = [
 
 # ③ 分端方案表：选择口径与参照规则仍在（框架名会换代，口径不会）。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-targets.adoc"
+file = "templates/ui-targets.adoc"
 kind = "section_groups"
 section = "二、各端首选与备选（一次取值，不是唯一答案）"
 groups = [
@@ -513,7 +513,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-targets.adoc"
+file = "templates/ui-targets.adoc"
 kind = "section_groups"
 section = "三、可参照的产品与照法（分两档）"
 groups = [
@@ -544,8 +544,8 @@ kind = "line_tokens"
 anchor = ["**任何代码活动**"]
 tokens = [
     "`specs/general/ui.adoc`",
-    "`specs/general/ui-tokens.adoc`",
-    "`specs/general/ui-targets.adoc`",
+    "`templates/ui-tokens.adoc`",
+    "`templates/ui-targets.adoc`",
 ]
 message = "调度器「任何代码活动」条目未登记界面与交互规范（或其两份模板）——写界面、定样式、定交互时读不到判据，规则实际失效；三个文件须在该条目里有登记（判据本体、令牌模板、分端方案模板）"
 
@@ -585,7 +585,7 @@ min = 7
 
 # ⑥ 两份新模板：候选清单与词表仍在，且**回指判据本体**（不另立判据、不是第二真源）。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-styles.adoc"
+file = "templates/ui-styles.adoc"
 kind = "section_groups"
 section = "一、这八项必写（每一族都要，缺一项等于没定风格）"
 groups = [
@@ -609,7 +609,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-styles.adoc"
+file = "templates/ui-styles.adoc"
 kind = "section_groups"
 section = "三、通用陷阱清单（没有理由就不要取）"
 groups = [
@@ -624,7 +624,7 @@ groups = [
 
 # 候选清单是候选、不是配额（回应"只有八个吗、够不够、要不要扩展"）：清单多寡不构成立废判据。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-styles.adoc"
+file = "templates/ui-styles.adoc"
 kind = "section_groups"
 section = "一、这八项必写（每一族都要，缺一项等于没定风格）"
 groups = [
@@ -641,7 +641,7 @@ groups = [
 
 # 还没定风格时的可复制补法（项目必须先定风格的模板侧落点）。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-styles.adoc"
+file = "templates/ui-styles.adoc"
 kind = "section_groups"
 section = "三之二、还没定风格时，从候选清单补一族（可复制动作）"
 groups = [
@@ -659,7 +659,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-voice.adoc"
+file = "templates/ui-voice.adoc"
 kind = "section_groups"
 section = "二、错误与校验"
 groups = [
@@ -678,7 +678,7 @@ groups = [
 # 「表单：标签常驻、错误就地」，四次时机与形状落在本模板。缺则校验只剩「一填就报错」
 # 或「提交后一句话」两态，且摘要与字段处各写一句、校验失败把已填内容清掉都无人看出来。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-voice.adoc"
+file = "templates/ui-voice.adoc"
 kind = "section_groups"
 section = "二、错误与校验"
 token_list = "UI_SPEC_VOICE_FORM_ANCHORS"
@@ -696,7 +696,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-voice.adoc"
+file = "templates/ui-voice.adoc"
 kind = "section_groups"
 section = "五、长度与语言（不靠截断）"
 groups = [
@@ -823,8 +823,8 @@ anchor = ["**任何代码活动**"]
 tokens = [
     "**定风格或写界面文字**",
     "**带界面的项目尚未定风格、要从候选清单补一族**",
-    "`specs/general/ui-styles.adoc`",
-    "`specs/general/ui-voice.adoc`",
+    "`templates/ui-styles.adoc`",
+    "`templates/ui-voice.adoc`",
 ]
 message = "调度器「任何代码活动」条目未登记风格与界面文案的识别特征（或其两份模板）——写按钮名、写报错、定风格时读不到判据，规则实际失效"
 
@@ -837,7 +837,7 @@ anchor = ["**任何代码活动**"]
 tokens = [
     "**选容器或排表**",
     "含定控件宽高、表格要不要滚动条、这一格用什么控件",
-    "`specs/general/ui-patterns.adoc`",
+    "`templates/ui-patterns.adoc`",
 ]
 message = "调度器「任何代码活动」条目未登记「选容器或排表」的识别特征（或其模板）——点详情开弹窗还是侧栏、表单怎么排、列宽上限多少时读不到判据，规则实际失效"
 
@@ -858,7 +858,7 @@ token_list = "UI_SPEC_UNIT_ANCHORS"
 min = 25
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "二、表单：排布与分组"
 groups = [
@@ -900,7 +900,7 @@ token_list = "UI_SPEC_QUANT_ANCHORS"
 min = 17
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-tokens.adoc"
+file = "templates/ui-tokens.adoc"
 kind = "section_groups"
 section = "零、载体形态（可序列化、可 diff、可消费）"
 groups = [
@@ -1005,7 +1005,7 @@ token_list = "FEEDBACK_TRACE_ANCHORS"
 
 # 模板文件：三张表仍在，且**回指判据本体**（不另立判据、不是第二处真源）。
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-feedback.adoc"
+file = "templates/ui-feedback.adoc"
 kind = "section_groups"
 section = "一、错误码表（人可见的错误都在这一张里）"
 groups = [
@@ -1023,7 +1023,7 @@ groups = [
 ]
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-feedback.adoc"
+file = "templates/ui-feedback.adoc"
 kind = "section_groups"
 section = "二、通道选择表（按三问取，取最先命中的一行）"
 groups = [
@@ -1056,7 +1056,7 @@ anchor = ["**任何代码活动**"]
 tokens = [
     "**定提示与反馈面**",
     "`specs/general/feedback.adoc`",
-    "`specs/general/ui-feedback.adoc`",
+    "`templates/ui-feedback.adoc`",
 ]
 message = "调度器「任何代码活动」条目未登记提示与反馈面（或其模板）——写报错、写提示、设计通知与回执时读不到判据，五类反馈又只剩「成功闪一下、失败一句话」"
 
@@ -1071,16 +1071,16 @@ tokens = [
 message = "界面与交互规范缺「提示该不该出现、走哪个通道」的分工与回指——两处各写一套时，先报红的那道未必是权威"
 
 # 表格列的内容对齐（用户提出：表格默认居中但数字要右对齐、还有别的类型要求，帮我调研）：
-# 判据本体在 `specs/general/ui.adoc`「承载与呈现」、取值分型表在 `specs/general/ui-patterns.adoc`
+# 判据本体在 `specs/general/ui.adoc`「承载与呈现」、取值分型表在 `templates/ui-patterns.adoc`
 # 「四、高密度表格」、识别特征在调度器「任何代码活动」条——三处分别钉住，任一处被抽即报红。
 [[guards.check_ui_spec_guard]]
 file = "specs/general/ui.adoc"
 kind = "file_tokens"
-tokens = ["**表格列的内容对齐按字段语义定，不按值的长相定（L1）**", "**取值口径与分型表见 `specs/general/ui-patterns.adoc`「四、高密度表格」**"]
+tokens = ["**表格列的内容对齐按字段语义定，不按值的长相定（L1）**", "**取值口径与分型表见 `templates/ui-patterns.adoc`「四、高密度表格」**"]
 message = "表格列按字段语义对齐的判据本体或模板回指被抽——数字列不右对齐、备注里的数字被当数值列都无人判得"
 
 [[guards.check_ui_spec_guard]]
-file = "specs/general/ui-patterns.adoc"
+file = "templates/ui-patterns.adoc"
 kind = "section_groups"
 section = "四、高密度表格：列宽、上限与自适应"
 groups = [

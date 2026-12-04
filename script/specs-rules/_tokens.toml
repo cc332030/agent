@@ -3760,8 +3760,8 @@ PATH_VALUE_PROSE_SOURCES = [
 # 桌面与 web 的界面怎么设计（尺寸、高度、颜色选择与对比度），并要一套**跨多端**的设计方法
 # （PC 浏览器 / PC 客户端 / 手机 / 平板）与**按输入设备分**的交互方案（Windows 鼠标为主、
 # 安卓触摸屏）。
-# 判据本体在 `specs/general/ui.adoc`（公共内容）；取值与选择表在 `ui-tokens.adoc` 与
-# `ui-targets.adoc`（模板文件、不另立判据）。
+# 判据本体在 `specs/general/ui.adoc`（公共内容）；取值与选择表在 `templates/ui-tokens.adoc` 与
+# `templates/ui-targets.adoc`（模板文件、不另立判据）。
 # 本条与 `UI_STYLE_ANCHORS`（取哪套现成方案）的分工见 `script/specs-rules/ui-spec/` 顶部——两者不合并。
 # **每个二级节一份清单**（不合并成一份）：某节要点被整段抽走时该节自己报红，报错正文
 # 直接给出「哪一节缺了什么」。
@@ -3946,7 +3946,7 @@ UI_SPEC_STYLE_ANCHORS = [
             "**每个带界面的项目都要定下自己的界面风格，没定就按判据补一个（L1）**",
             "**须有一处写定本产品用哪个主风格族、八项必写项各取什么值**",
             "**不得**让界面在没有定风格的状态下先长出来",
-            "**尚未定风格时，先按下面的场景问句从 `specs/general/ui-styles.adoc` 的候选清单里挑最贴近的一族补齐**",
+            "**尚未定风格时，先按下面的场景问句从 `templates/ui-styles.adoc` 的候选清单里挑最贴近的一族补齐**",
             "清单**不是封闭集合**",
             '**不得**因为"清单里没有"就跳过不定',
             "**与下一条的分工**",
@@ -3961,7 +3961,7 @@ UI_SPEC_STYLE_ANCHORS = [
             "**一套产品只取一个主风格族，差异可闻（L1）**",
             "**风格必须落成令牌、并且可判（L1）**",
             "**风格族按\"任务与场景\"取，并按\"不要用于\"排除（L1）**",
-            "`specs/general/ui-styles.adoc`",
+            "`templates/ui-styles.adoc`",
             "**装饰性手法要过三问（L1）**",
             "**风格的\"通用陷阱\"是默认值，不是禁令（L2）**",
             "**观感从哪一层来，只有一处（L1）**",
@@ -3977,7 +3977,7 @@ UI_SPEC_STYLE_ANCHORS = [
 # 格式由谁限住**一个字都没有——于是「日期、枚举、定长编号一律给文本框，格式靠提交后正则校验」
 # 在通行规范里是合规的（WCAG 只要求错误能被识别并说明、输入用途可由程序判定；各设计系统给的
 # 是各控件用法与个别类型的坑）。判据本体在 `specs/general/ui.adoc`「输入控件按值域取、
-# 格式由控件与属性限住」，选型顺序在 `specs/general/ui-patterns.adoc`「二、表单」。
+# 格式由控件与属性限住」，选型顺序在 `templates/ui-patterns.adoc`「二、表单」。
 UI_SPEC_CONTROL_ANCHORS = [
     [
         "控件按值域取、格式由控件与属性限住、不以浏览器差异为由退回文本框",
@@ -4002,7 +4002,7 @@ UI_SPEC_PATTERN_ANCHORS = [
             "同一层级里**同一类动作只用一种容器**",
             "容器嵌套超过两层",
             "破坏性确认被放进抽屉或整页",
-            "`specs/general/ui-patterns.adoc`",
+            "`templates/ui-patterns.adoc`",
         ],
         "缺则「点详情开弹窗还是开新页面」各凭临场：同类动作一层一种容器，返回路径随之不可预期，第三层弹窗起用户就不知道自己在哪里",
     ],
@@ -4135,7 +4135,7 @@ UI_SPEC_VOICE_TEXT_ANCHORS = [
     ],
 ]
 
-# 模板 `specs/general/ui-voice.adoc`「二、错误与校验」里的校验时机（用户追问「表单的校验
+# 模板 `templates/ui-voice.adoc`「二、错误与校验」里的校验时机（用户追问「表单的校验
 # 时机」后补）：判据本体在 `specs/general/ui.adoc`「表单：标签常驻、错误就地」，四次时机与形状落在这里。
 UI_SPEC_VOICE_FORM_ANCHORS = [
     [
@@ -4192,7 +4192,7 @@ FEEDBACK_SCOPE_ANCHORS = [
         "与既有判据的分工（接口结构、文案、视觉、敏感信息、日志、边界）",
         [
             "`specs/general/coding-runtime.adoc`「HTTP 接口语义」",
-            "`specs/general/ui-voice.adoc`",
+            "`templates/ui-voice.adoc`",
             "`specs/general/security.adoc`「敏感信息」",
             "**边界**",
         ],
@@ -4360,7 +4360,7 @@ UI_SPEC_UNIT_ANCHORS = [
 
 # UI 的可量化描述载体（用户拿「代码里画图」的语言作对照、问 Figma/Axure 一类原型工具适不适合
 # 当 UI 标准）：判据本体在 `specs/general/ui.adoc`「UI 的可量化描述载体」，
-# 取值口径在 `specs/general/ui-tokens.adoc`「零、载体形态」，加载门在调度器「任何代码活动」条目。
+# 取值口径在 `templates/ui-tokens.adoc`「零、载体形态」，加载门在调度器「任何代码活动」条目。
 # 机械只钉文本与落点；「某处设计工具产出是否该进代码、六面是否真的可指」属语义判断，交人/子 agent 复核。
 UI_SPEC_QUANT_ANCHORS = [
     [

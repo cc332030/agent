@@ -1,0 +1,89 @@
+# 『gitignore 固定模板单独归类 + 随规范分发 + 无 .gitignore 时自动应用』防线（用户点名）。
+#
+# 用户口径：模板不放 `specs/` 下、另建目录，但要随规范一起下载；
+# 项目没有 `.gitignore` 时自动应用此模板。
+#
+# 本道钉三件：① 模板落在独立目录 `templates/`、内容要点齐（模板定位、自动应用口径、
+# 13 项清单）；② 分发与自动应用的抓手在脚本/配置里就位（取规范脚本解析模板目录并下载、
+# 安装器在 `[scripts].all` 里、CLI 有 `--init-gitignore`）；③ 判据回指与公开面同步。
+# 只钉文本与落点；『某次是否真的落了 .gitignore、模板清单是否真忽略掉生成物』属
+# 运行时事实与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
+
+# 模板文件只有一级标题、正文是加粗段落（不是 `==` 小节），故按整份文件核锚点清单。
+[[guards.check_gitignore_template_guard]]
+file = "templates/gitignore-template.adoc"
+kind = "anchor_count"
+token_list = "GITIGNORE_TEMPLATE_ANCHORS"
+min = 3
+
+[[guards.check_gitignore_template_guard]]
+file = "script/specs-rules/gitignore-template/tokens.toml"
+kind = "anchor_count"
+token_list = "GITIGNORE_TEMPLATE_ANCHORS"
+min = 3
+
+# 清单块本身逐字齐备：按围栏区核 13 项，防止"锚点在正文里、清单被抽空"。
+[[guards.check_gitignore_template_guard]]
+file = "templates/gitignore-template.adoc"
+kind = "file_tokens"
+tokens = [
+    "[source,gitignore]",
+    ".*idea*",
+    ".vscode",
+    "keep/",
+    "tmp/",
+    "node_modules*",
+    "bin*",
+    "target*",
+    "build*",
+    "dist*",
+    "output*",
+    "logs*",
+    "*.exe",
+    "*.tmp",
+]
+message = "gitignore 模板防线被破坏：{file} 的清单块缺失 {missing}——模板落出的 .gitignore 会少一项固定忽略"
+
+# 分发抓手：取规范脚本须解析模板目录（`TEMPLATE_REF_RE`/`TEMPLATE_DIR`）并把它放进下载清单。
+[[guards.check_gitignore_template_guard]]
+file = "script/fetch-specs.py"
+kind = "file_tokens"
+tokens = [
+    "TEMPLATE_DIR = _PATHCONFIG.template_dir",
+    "TEMPLATE_REF_RE",
+    "--init-gitignore",
+    "apply-gitignore-template.py",
+]
+message = "gitignore 模板防线被破坏：{file} 缺失 {missing}——模板目录不解析/下载，或没有自动应用开关，模板随规范下载与无 .gitignore 时自动套用都落空"
+
+# 安装器随规范分发（配置 `[scripts].all`）。
+[[guards.check_gitignore_template_guard]]
+file = "script/specs-config.toml"
+kind = "file_tokens"
+tokens = ["script/apply-gitignore-template.py"]
+message = "gitignore 模板防线被破坏：{file} 的 [scripts].all 未列 apply-gitignore-template.py——自动应用安装器不会随规范取到落点，引用方无从自动套用"
+
+# 安装器本体：只在 .gitignore 不存在时写，且从模板提取清单块（不另抄一份）。
+[[guards.check_gitignore_template_guard]]
+file = "script/apply-gitignore-template.py"
+kind = "file_tokens"
+tokens = [
+    "BLOCK_MARKER = \"[source,gitignore]\"",
+    "extract_block",
+    "if os.path.exists(dest):",
+    "return \"exists\"",
+]
+message = "gitignore 模板防线被破坏：{file} 缺失 {missing}——安装器要么另抄了一份清单（第二真源），要么会覆盖用户已有的 .gitignore"
+
+# 判据回指与自动应用口径：闸门本体条须指向模板，并写明"项目没有 .gitignore 时自动应用、
+# 已存在不动"；自动应用的判据本体也在这里，不另立第二真源。
+[[guards.check_gitignore_template_guard]]
+file = "specs/general/common-dir.adoc"
+kind = "file_tokens"
+tokens = [
+    "templates/gitignore-template.adoc",
+    "没有 `.gitignore` 时",
+    "--init-gitignore",
+    "只补没有的情况",
+]
+message = "gitignore 模板防线被破坏：{file} 缺失 {missing}——闸门判据与模板脱链，或自动应用口径（项目无 .gitignore 时套用、已存在不动）丢失，读者按规范找不到固定忽略清单与自动应用判据"

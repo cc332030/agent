@@ -81,7 +81,7 @@ anchor = ["任何代码活动"]
 tokens = ["链式调用**（含链式赋值、builder 链的赋值环节）"]
 message = "链式赋值顺序防线被破坏：{file} 的「任何代码活动」条目缺失 {missing}——缺该识别特征时，写链式赋值不会触发加载该条"
 [[guards.check_chain_assignment_order_guard]]
-file = "specs/stack/java-object.adoc"
+file = "templates/java-object.adoc"
 kind = "file_groups"
 groups = [
     [

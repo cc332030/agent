@@ -1,0 +1,45 @@
+[tokens]
+# 『gitignore 固定模板单独归类 + 随规范分发 + 项目无 .gitignore 时自动应用』防线的锚点。
+# 判据本体：模板文件 `templates/gitignore-template.adoc`（清单 + 用法），
+# 闸门判据回指 `specs/general/common-dir.adoc`「四类公共底线」的忽略闸门条；
+# 分发与自动应用是脚本侧事实（fetch-specs.py / apply-gitignore-template.py）。
+
+GITIGNORE_TEMPLATE_ANCHORS = [
+    [
+        "模板定位（模板文件、不是规范、整份取用）",
+        [
+            "模板文件，不是规范文件",
+            "要么不读、要么整份读完",
+            "判据本体在",
+        ],
+        "缺则模板会被当成又一份规范正文，或被要求把判据搬回正文造成第二真源",
+    ],
+    [
+        "自动应用只补没有的情况",
+        [
+            "没有 `.gitignore` 时",
+            "自动",
+            "已存在",
+        ],
+        "缺则自动应用会覆盖用户已有的忽略项，或根本不自动落",
+    ],
+    [
+        "清单逐字齐备（13 项）",
+        [
+            ".*idea*",
+            ".vscode",
+            "keep/",
+            "tmp/",
+            "node_modules*",
+            "bin*",
+            "target*",
+            "build*",
+            "dist*",
+            "output*",
+            "logs*",
+            "*.exe",
+            "*.tmp",
+        ],
+        "缺任一项时照模板落出的 .gitignore 少一项固定忽略，闸门不完整",
+    ],
+]
