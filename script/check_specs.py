@@ -713,6 +713,7 @@
   154. 用户个人目录每次现取真实路径防线（**用户提出**）：用户口径『如果程序要读我的文档或者其他一类目录（桌面、下载、音乐、视频、收藏等），强制每次动态取读真实路径（不允许写死），因为可以改，如果写死，改了后下次启动就取不到了』，指派『调整公共规范』。判据本体落通用层 `specs/general/coding-runtime.adoc`「用户个人目录须每次现取真实路径（不写死、不缓存）」：按用途认目录（文档/桌面/下载/音乐/视频/收藏一类可重定向目录）、每次用都向系统现取真实路径（写死、拼环境变量、取一次就跨时点缓存均违规）、按用途取对应那一个目录且取不到就报错不静默换地方、与取值唯一真源和易变取值不得写死各立、新增与改到才生效不发动全库迁移；Windows 栈个人目录节与套壳 exe 存储节只给本端取值形态并回指本体、不另立判据。调度器『任何代码活动』识别特征、族入口加载表与公开面 README 同步登记；由 `check_personal_dir_live_read_guard` 钉住；某目录是否真被重定向、某程序是否真每次现取属运行时事实与语义判断，交人/子 agent 复核。
   155. 日志文件落盘路径与命名防线（**用户提出**）：用户口径——日志默认路径为多类日志 `<LOG ROOT>/yyyy-MM-dd/<log type[-level]>[-n].log`、一类日志（如 spring 服务）`<LOG ROOT>/yyyy-MM-dd/<level>[-n].log`；`-n` 是大日志轮转（可按需、按大小、建议超 1G、只有一个文件不加序号）；`LOG ROOT` 默认运行路径下 logs、可修改。后续拍板：`-level` 设计阶段人工判定、不用自动加，编号从 1 起、`-` 固定分隔符，1G 建议默认值，所有日志进 LOG ROOT，`<level>` 就是日志级别。判据本体落通用层 `specs/general/coding.adoc`「日志」的「日志文件的落盘路径与命名」（不新建文件、避免多真源）：一律进可配置覆盖的 `LOG ROOT`、两套按日期分目录的路径模板、`-level` 设计期人工判定、`-n` 从 1 起以 `-` 分隔且 1G 建议默认、判定标准与依据行。由 `check_log_path_guard` 钉住；「某次日志实际是否落在 LOG ROOT、某文件是否真按级别拆分」属运行时事实与语义判断，交人/子 agent 复核。
   156. 唯一真源核查防线（**用户提出**）：用户口径『重构时，需要检查唯一真源项（如果归 review 检查就加到 review），统一合并取唯一真源』。判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」的『唯一真源项属必查的问题形态』：同一取值/规则/契约/实体标识/概念定义在两处及以上以完整表述各写一遍即命中（含判定标准三条），统一合并取唯一真源（一处完整定义 + 其余一行引用、真源落点按适用范围定），声明判据本体唯一、各内容规范的具体判据只是被回指的分主题落点；四只承接面（review 检查面、refactor 重构清单、spec-refine 扫描面借用、PROMPTS 登记）只点名回指不复述。由 `check_single_source_check_guard` 钉住；『某两处算不算同一事实、该收敛到哪一处真源』属语义判断与运行时事实，交人/子 agent 复核。
+  157. 设计模式优先防线（**用户提出**）：用户口径『功能设计，代码编辑、设计，要优先使用设计模式，设计模式无法满足才考虑正常写，尽可能避免不规范代码，review 时发现可以用设计模式替换时，算问题，重构时要处理』。判据本体落通用层新文件 `specs/general/design-pattern-first.adoc`：术语「设计模式」定义为可复用、能给出结构/职责/接口取舍方案的成熟设计套路（如创建型/结构型/行为型模式）或设计阶段（不钉具体模式名）；L1 主判据（有结构决策先经设计模式出方案、不满足才普通写、判定标准四条含"本可替换没用即违规"、"无法满足"三条可核对口径、不做过度设计边界、存量边界、依据行）；本体声明为唯一真源。三只承接面只回指不复述：review 字典+检查面必查形态、refactor 重构清单、planning 动手前回指；调度器与公开面 README 同步登记。由 `check_design_pattern_first_guard` 钉住；「某次改动是否真有结构决策、设计模式是否真给得出更优方案、本可替换算不算问题」属语义判断与运行时事实，交人/子 agent 复核。
 """
 
 import argparse
@@ -17198,6 +17199,27 @@ def check_single_source_check_guard():
     phase_done()
 
 
+def check_design_pattern_first_guard():
+    """『设计模式优先』防线（**用户提出**）：先设计后写、不满足才普通写、本可替换算问题、重构时处理。
+
+    用户口径：「功能设计，代码编辑、设计，要优先使用设计模式，设计模式无法满足才考虑正常写，
+    尽可能避免不规范代码，review 时发现可以用设计模式替换时，算问题，重构时要处理」。
+
+    判据本体唯一落点在通用层 `specs/general/design-pattern-first.adoc`（术语定义、L1 主判据、
+    判定标准、"无法满足"可核对口径、不做过度设计边界、存量边界、唯一真源与依据行）；
+    三只承接面只**点名与回指**：`specs/general/review.adoc`（检查面 + 字典）、
+    `specs/general/refactor.adoc`（重构清单）、`specs/general/planning.adoc`（动手前回指），
+    调度器 `AGENTS_COMMON.adoc` 登记。规则数据＝`script/specs-rules/design/guards/
+    check_design_pattern_first_guard.toml`。
+
+    只钉「判据与承接/登记是否仍在」——"某次是否真有结构决策、设计模式是否真给得出更优方案"
+    属**语义判断**（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("『设计模式优先』防线检查（先设计后写 + review 算问题 + 重构落地）")
+    run_rule_guard("check_design_pattern_first_guard")
+    phase_done()
+
+
 def check_knowledge_distill_guard():
     """『知识提炼 + 优化文档的步骤』防线（**用户提出**）：判据在文档规范、执行在重构、从 review 移除。
 
@@ -17865,6 +17887,7 @@ CHECKS = (
     check_degradation_scan_guard,
     check_self_consistency_audit_guard,
     check_single_source_check_guard,
+    check_design_pattern_first_guard,
     check_knowledge_distill_guard,
     check_source_management_guard,
     check_file_role_guard,

@@ -1332,6 +1332,11 @@ MECHANISMS = [
      "script/check_specs.py",
      "check_single_source_check_guard",
      "check_single_source_check_guard 按判据本体节自己的正文核：唯一真源项属必查的问题形态（判定标准三条、统一合并取唯一真源的收敛形态、判据本体唯一、本条是本核查的唯一真源），并钉四处回指——review 检查面、refactor 重构清单（命中处须统一合并落地）、spec-refine 扫描面借用、PROMPTS 三行登记；分主题落点（coding-runtime 取值唯一来源、coding-ui 同一件事只有一个来源、terminology 数据字典、review 精炼性）是被回指的本条分主题、非第二真源。用户口径：重构时检查唯一真源项、归 review 就加到 review、统一合并取唯一真源；本条只钉文本与回指仍在，『某两处算不算同一事实、该收敛到哪一处真源』属语义判断与运行时事实，交人/子 agent 复核"),
+    ("设计模式优先：先设计后写、不满足才普通写、本可替换算问题、重构时用更优设计处理",
+     "specs/general/design-pattern-first.adoc + AGENTS_COMMON.adoc + README.adoc",
+     "script/check_specs.py",
+     "check_design_pattern_first_guard",
+     "check_design_pattern_first_guard 按判据本体核：术语定义（可复用成熟设计套路、不钉具体模式名）、L1 主判据、判定标准四条、『无法满足』才退回的三条可核对口径、不做过度设计边界、存量边界、唯一真源声明与依据行；并钉三只承接面只回指不复述（review 检查面 + 字典、refactor 重构清单、planning 动手前）与调度器登记。用户口径：功能设计/代码编辑/设计先经设计模式出方案、不满足才普通写、本可替换算问题、重构处理；『某次改动是否真有结构决策、设计模式是否真给得出更优方案、本可替换算不算问题』属语义判断与运行时事实，交人/子 agent 复核"),
 ]
 
 

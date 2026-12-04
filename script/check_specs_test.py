@@ -33577,6 +33577,78 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
         self.assertIn("全量检查面含**唯一真源核查**", self._run())
 
 
+class TestCheckDesignPatternFirstGuard(CheckSpecsTestCase):
+    """钉住『设计模式优先』（用户提出）：先设计后写、不满足才普通写、本可替换算问题、重构落地。
+
+    判据本体在 `specs/general/design-pattern-first.adoc`，三只承接面（review/refactor/planning）
+    与调度器 AGENTS_COMMON.adoc 只点名回指，不复制判定标准。
+    """
+
+    SPEC = "specs/general/design-pattern-first.adoc"
+    REVIEW = "specs/general/review.adoc"
+    REFACTOR = "specs/general/refactor.adoc"
+    PLANNING = "specs/general/planning.adoc"
+    ENTRY = "AGENTS_COMMON.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+
+    def _write_valid(self):
+        for rel in (self.SPEC, self.REVIEW, self.REFACTOR, self.PLANNING, self.ENTRY):
+            self.write_real_file(rel)
+        self.write_rules_fixture()
+
+    def _mutate(self, rel, removed, replacement=""):
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(cm.__file__)))
+        with open(os.path.join(repo_root, rel), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(removed, text)
+        self._write_valid()
+        self.write(rel, text.replace(removed, replacement, 1))
+
+    def _run(self):
+        cm.check_design_pattern_first_guard()
+        return self.error_texts()
+
+    def test_valid_passes(self):
+        self._write_valid()
+        cm.check_design_pattern_first_guard()
+        self.assertEqual("", self.error_texts())
+
+    def test_main_criterion_dropped_reports(self):
+        # 反例①：L1 主判据标题被抽
+        self._mutate(self.SPEC, "== 设计模式优先（L1）", "== 说明")
+        self.assertIn("设计模式优先", self._run())
+
+    def test_criteria_dropped_reports(self):
+        # 反例②：判定标准被抽——只剩原则、无核对口径
+        self._mutate(self.SPEC, "**判定标准（任一命中即违规）**", "")
+        self.assertIn("判定标准", self._run())
+
+    def test_unmet_criterion_dropped_reports(self):
+        # 反例③："无法满足才可退回"的可核对口径被抽——可随口声明退回
+        self._mutate(self.SPEC, "**\"无法满足\"才允许退回（可核对，不得随口声明）**", "")
+        self.assertIn("无法满足", self._run())
+
+    def test_review_check_dropped_reports(self):
+        # 反例④：review 检查面不点名——按默认检查面正好不查它
+        self._mutate(self.REVIEW, "**设计模式优先的落地缺失属代码问题（必查，L1，用户提出）**", "")
+        self.assertIn("设计模式优先的落地缺失属代码问题", self._run())
+
+    def test_refactor_check_dropped_reports(self):
+        # 反例⑤：重构检查面不点名——命中也不进重构清单
+        self._mutate(self.REFACTOR, "**设计模式优先（L1）**", "")
+        self.assertIn("设计模式优先", self._run())
+
+    def test_entry_dropped_reports(self):
+        # 反例⑥：调度器登记被抽——规范永不加载
+        self._mutate(self.ENTRY, "specs/general/design-pattern-first.adoc", "")
+        self.assertIn("未登记该规范", self._run())
+
+
 class TestCheckKnowledgeDistillGuard(CheckSpecsTestCase):
     """钉住『知识提炼 + 优化文档的步骤』：判据本体在 doc.adoc、执行在 refactor、从 review 移除。
 

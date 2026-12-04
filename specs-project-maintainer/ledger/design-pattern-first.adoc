@@ -1,0 +1,18 @@
+= 本轮记账：设计模式优先（先设计后写 + review 算问题 + 重构落地）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（设计模式优先） | 新增 `check_design_pattern_first_guard` | 239 → **240** | 用户在本轮 Issue 点名：功能设计、代码编辑、设计先经设计模式出方案，设计模式无法满足才普通写，避免不规范代码，评审把它列为问题、重构阶段按更优方案整改。**要治的失效**：有结构决策的改动跳过设计直接写、AI 拼出坏味道，review 阶段才发现本可设计得更优、返工成本高。**改动**：① 新增通用层判据本体 `specs/general/design-pattern-first.adoc`——定义术语「设计模式」（取值见本体），L1 主判据 + 判定标准四条 + "无法满足"三条可核对口径 + 不做过度设计边界 + 存量边界 + 唯一真源声明 + 依据行。② 三只承接面只回指不复述：`specs/general/review.adoc`（字典 `term-design-pattern-first` + 检查面必查形态）、`specs/general/refactor.adoc`（重构清单）、`specs/general/planning.adoc`（动手前回指）；调度器与公开面 README 同步登记。③ 新防线规则数据 `script/specs-rules/design/guards/check_design_pattern_first_guard.toml` + 零字节哨兵，`CHECKS` 接线、头部清单第 157 条、`check_effective.py` 台账、`TestCheckDesignPatternFirstGuard` 六条反例同步。**只钉判据本体与承接/登记是否仍在**——「某次是否真有结构决策、设计模式是否真给得出更优方案、本可替换算不算问题」属语义判断与运行时事实，交人/子 agent 复核。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/design-pattern-first.adoc`「设计模式优先（L1）」与「在 review 与重构中的承接」（字典 `term-design-pattern-first`）。
+* **三只回指（不复述）**：review 检查面与字典、refactor 重构清单、planning 动手前。
+* **登记**：调度器 `AGENTS_COMMON.adoc` 通用层、公开面 `README.adoc`。
+* **机械抓手**：`check_design_pattern_first_guard`；规则数据 `script/specs-rules/design/guards/check_design_pattern_first_guard.toml`。
+* **与既有条目的边界**：`planning.adoc`「需求先找参照物」管调研方法，本条管产出手段优先级；`coding.adoc`「代码质量」管写出来的质量下限，本条回指它、不复制十项判据；review/refactor 只回指本条，不另立判据。
