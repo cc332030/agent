@@ -14814,12 +14814,13 @@ def check_object_init_guard():
     """『对象初始化（手动创建对象时的写法）』防线（**用户提出**）：链式优先、严禁有参构造。
 
         落点：判据**跨语言**（链式 setter、builder、具名参数都属"链式初始化"），故判据本体唯一
-    落点在 `specs/general/coding-objects.adoc`「对象初始化」；Java 的**内部分档**（builder > 链式
-    setter）与载体落 `specs/stack/java.adoc`「编码」，模板文件的照抄约定落
-    `templates/java-object.adoc`，调度器识别特征与 README 同步各一处，图书馆登记本集合取舍。
+    落点在 `specs/general/coding-objects.adoc`「对象初始化」；**builder > 链式 setter 的跨语言
+    分档**落在该本体，Java 侧只给具体载体（`@SuperBuilder`），落 `specs/stack/java.adoc`「编码」，
+    模板文件的照抄约定落 `templates/java-object.adoc`，调度器识别特征与 README 同步各一处，
+    图书馆登记本集合取舍。
 
     本函数**钉判据本体、不钉轴名**（与 `check_criteria_not_axis_guard` 同口径）：只核
-    "有没有这一条"属防线空转——链式优先、Java 内分档、**严禁有参构造**（本条的靶心）、
+    "有没有这一条"属防线空转——链式优先、跨语言 builder 分档、**严禁有参构造**（本条的靶心）、
     唯一例外（对象内构造转发）、判定标准、边界、存量边界与依据行任一被抽走时照样全绿。
     故逐组核 `script/specs-rules/coding/` 里的锚点；"某个创建点算不算手动初始化 / 某个
     类型有没有可用的链式形态"属语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。

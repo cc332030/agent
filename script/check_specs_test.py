@@ -25598,6 +25598,8 @@ class TestCheckObjectInitGuard(CheckSpecsTestCase):
 
     用户原话："对象手动初始化时，优先使用链式初始化（java 下 builder > set chain），
     适用于所有语言，没有链式再用 set，严禁有参构造方法初始化（对象内构造方法调用构造方法除外）"。
+    后续口径（本轮）：构造对象优先用 builder 应提升为全局——任何支持 builder 的语言都生效，
+    不再只是 Java 内部的分档。
 
     该条要治的失效形态：逐条 `set` 把对象创建打散成多行、中间态可被跨行读到；**有参构造**
     把参数位置的语义交给调用点，加字段/调顺序时**调用点无一报错**、错值运行期才现形。
@@ -25689,12 +25691,21 @@ class TestCheckObjectInitGuard(CheckSpecsTestCase):
         self.assertIn("对象内的构造方法调用构造方法", self.error_texts())
 
     def test_java_tier_reversed_reports(self):
-        # 反例④：Java 内分档被反向（builder 与链式 setter 同级）-> 须报
+        # 反例④：builder 分档被反向（builder 与链式 setter 同级）-> 须报
         self._mutate(self.CODING, self.CODING_TEXT,
                      "**优先用 builder 链**",
                      "builder 与链式 setter 都行")
         self._run_guard()
         self.assertIn("**优先用 builder 链**", self.error_texts())
+
+    def test_builder_tier_global_wording_removed_reports(self):
+        # 反例④b：把"跨语言分档、不是某一语言的特例"抹回 Java 特例 -> 须报：
+        # 本轮把 builder 优先从 Java 内部提升为全局，抹掉即退回"只在 Java 生效"。
+        self._mutate(self.CODING, self.CODING_TEXT,
+                     '**跨语言的分档**、不是某一语言的特例，**任何支持 builder 的语言一律成立**',
+                     'Java 侧的分档')
+        self._run_guard()
+        self.assertIn('**跨语言的分档**、不是某一语言的特例，**任何支持 builder 的语言一律成立**', self.error_texts())
 
     def test_criteria_removed_reports(self):
         # 反例⑤：判定标准被抽 -> 本条自身不可判定，只剩一句口号
@@ -25830,7 +25841,7 @@ class TestCheckObjectInitGuard(CheckSpecsTestCase):
         self._write_all_valid()
         idx = self.ADOPTION_TEXT.index("* **「手动创建对象时优先链式初始化")
         end = self.ADOPTION_TEXT.index("\n\n", idx)
-        hollow = ("* **「手动创建对象时优先链式初始化（Java 内 builder > 链式 setter）」"
+        hollow = ("* **「手动创建对象时优先链式初始化（builder > 链式 setter，跨语言任何支持 builder 的语言）」"
                   "是本集合自己的判据化取舍**：手动创建对象时优先链式初始化，"
                   "本集合自己的判据化取舍，没有任何材料规定。\n")
         self.write(self.ADOPTION, self.ADOPTION_TEXT[:idx] + hollow

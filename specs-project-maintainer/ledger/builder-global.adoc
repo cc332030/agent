@@ -1,0 +1,31 @@
+= 逐轮记账：构造对象优先用 builder 提升为全局（跨语言公共规范）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（构造对象优先用 builder 提升为全局） | 沿用 `check_object_init_guard`（**不新增、不删除防线**） | 240（不变，判据扩面不新增抓手） | 用户口径：『构造对象/实例优先使用 builder，目前在哪些语言下实现？是全局吗？如果不是就改成全局所有语言生效（支持的情况下），调整公共规范』。**现状核对**：「手动创建优先链式初始化（链式 > 逐条 `set`、严禁有参构造）」本就是跨语言通则；「builder 优先于链式 setter」这一分档的公共规范落点在 Java 侧（`coding-objects.adoc` 的「Java 内部再分档」+ `java.adoc` 落点 + 模板），**不是全局**。**改动（复用既有防线、只改判据本体扩面）**：① 判据本体 `specs/general/coding-objects.adoc`「对象初始化」把 builder 分档**就地定为跨语言通则**（明确为跨语言、不是某一语言特例），判定标准②扩到任何支持 builder 的语言、依据行与取舍声明同步改为跨语言；② Java 落点 `specs/stack/java.adoc`「编码」只把 `@SuperBuilder` 明确为**跨语言通则的 Java 具体载体**（不复述判据）；③ 公开面 README 两处对象初始化括注改为「builder > 链式 setter > 逐条 `set`，builder 优先对任何支持 builder 的语言生效」；④ 图书馆 `library/adoption.adoc` 取舍与 `library/sources.adoc` 同义性差异同步改为跨语言口径、保留用户实证原话；⑤ 规则数据 `check_object_init_guard.toml` 分档组锚点换成跨语言措辞并新增「跨语言分档」锚点、`anchor_count` 基线 27→30、判定标准与依据行锚点同步、README/图书馆锚点同步；⑥ 反例测试 `TestCheckObjectInitGuard` 新增一条「跨语言分档措辞被抹回 Java 特例须报」（17→18 条），正例/分档反向/图书馆掏空用例同步新措辞；⑦ 台账 `check_effective.py` 两处描述同步。**只钉文本与落点**——「某语言是否真提供 builder 形态」「某类型是否真有 builder 可用」属运行时事实与语义判断，交人/子 agent 复核。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/coding-objects.adoc`「对象初始化」的「builder 优先于链式 setter（L1，跨语言）」条。
+* **机械抓手**：`check_object_init_guard`（沿用，规则数据 `script/specs-rules/coding/guards/check_object_init_guard.toml` 扩面）。
+* **与既有落点的边界**：链式初始化 > 逐条 `set`、严禁有参构造、唯一例外（对象内构造转发）、框架驱动创建不算手动初始化仍在本体原处；本轮只扩「builder 优先」的生效语言面，不改其余判据；Java 侧 `@SuperBuilder`/`@Accessors` 载体仍回指 `specs/stack/java.adoc`「编码」，模板照抄约定仍在 `templates/java-object.adoc`。
+
+== 复核实录
+
+档位：**B 档**——判据本体扩面 + 多处联动（Java 落点/README/图书馆/规则数据/测试/台账），无新增防线、无新增规格。
+
+机械手段：`python3 script/check_specs.py` 除本机无 AsciiDoc 处理器（CI 承担）外全绿；`python3 -m unittest check_specs_test.TestCheckObjectInitGuard` 18 条 OK；全量 `unittest discover` 3406 条 OK（skipped 8）；`python3 script/check_effective.py` 共 240 条、抓手缺失 0；`python3 script/gen_derived.py` 生成物与真源一致。
+
+[cols="1,3,4", options="header"]
+|===
+| 视角 | 结论 | 依据
+
+| ①完整性 | 通过 | 用户口径逐条落位：builder 优先定为跨语言通则（任何支持 builder 的语言一律成立）、无 builder 才退回链式 setter、判定标准扩到任何支持 builder 的语言、例外/边界/存量齐备，Java 落点只给具体载体。
+| ②有效性与认知质量 | 通过 | 形态可判定、不写成口号；跨语言通则与 Java 载体分工清楚、无第二真源；「支持 builder 的语言」按能力/形态触发、不维护白名单。复核指出「已写好的链式 setter 与 builder 该怎么排序」一句有被反读为"优先级不归本条管"的张力，已收紧为「链式 setter 或 builder 内部的字段赋值顺序」。
+| ③接纳面 | 通过 | 公共内容自足、回指完整路径+节名、无 Issue 编号/本机路径/轮次。复核首轮指出存量边界的 `specs/core/execution.adoc` 缺节名（悬置），已补为「规范变更的存量处理」，重判通过。
+|===
+
+复核方式：干净上下文一次性 AI 调用（`cnb ai ai-chat-completions --stream`），只带"用户技术口径 + 判据正文 + 三视角分栏要求"、不挂工具、不给探查权。首轮③悬置（存量边界回指缺节名）、②一处非阻断表述张力，均按上表逐条修订；修订为纯文本措辞收紧与节名补全，机械校验重跑全绿。
