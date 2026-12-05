@@ -56,6 +56,7 @@
 | link:solutions/plugin-extension.adoc[插件与扩展] | 重依赖可选、进程隔离、沙箱解析与默认最小
 | link:solutions/regression-prevention.adoc[迭代防回归] | 功能一个接一个做如何避免前面做过的被删/被改坏：与功能全览协作（记录层→约束层），反证判据、回归网、门禁、同步守卫与回退核对
 | link:solutions/method.adoc[方案的方案（元方案）] | 一篇完整系统方案该有的十二节骨架、七路找不足只补不足的方法、粒度与维护约定
+| link:solutions/design-template.adoc[开发就绪详细设计方案模板] | 一份可开工的详细设计填到什么程度：技术选型写死到版本+依据+唯一声明处、表结构/按钮/流程/状态机/测试的填写骨架与验收清单
 |===
 
 == 分发与取用
