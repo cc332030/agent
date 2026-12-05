@@ -37979,11 +37979,16 @@ class TestCheckDeliveryAcceptanceGuard(CheckSpecsTestCase):
         "* **\"用起来\"要实测一次（L1）**：可用性判据须由验收方从**需求场景的入口**跑到"
         "**可观察结果**实测一次；断言落在**下游使用者可观察的结果**上。覆盖要求回指 "
         "`specs/general/testing.adoc`「业务流程须由集成测试走通」。\n"
+        "* **可观察结果须精确到具名数据的期望取值（L1）**：断言须写**具名数据的期望取值**，"
+        "按 `specs/general/testing.adoc`「测试断言（Test Oracle）必须有效」用**精确值断言**。"
+        "**判定标准（任一命中即不合规）**：① 只写\"非空 / 显示成功 / 无异常 / 测试全绿\"一类弱断言；"
+        "② **只给字段名、不写期望取值**——设计细到字段、验收只断非空，等于没验那个字段的取值，正是假绿。\n"
         "* **分工不重复（L1）**：\"完成＝走到最后一步\"在 `specs/core/execution.adoc`，"
         "测试有效性在 `specs/general/testing.adoc`，汇报须与事实一致在本文件「验证的适用边界」；"
         "一处定义、他处引用。\n"
         "* **判定标准（任一命中即不合规）**：① 无独立反查动作；② 对照面用汇报而非原文；"
-        "③ \"从场景入口到可观察结果\"**未实测**。\n"
+        "③ \"从场景入口到可观察结果\"**未实测**；④ 断言落在内部实现；"
+        "⑤ 只写弱断言或只给字段名不给期望取值。\n"
         "* **边界（L1）**：本条**不改变**「验证的适用边界」的分档与按需验证的覆盖面；"
         "\"算不算被下一个场景用起来\"属**语义判断**，结论按「验证的效力等级」的"
         "**三态台账**留证。\n"
@@ -37991,6 +37996,7 @@ class TestCheckDeliveryAcceptanceGuard(CheckSpecsTestCase):
     DICT = (
         "== 本文件的字典（本文件使用的名称，定义写在这里）\n\n"
         "**交付产物验收**：定义与逐条判据在本文件「交付产物验收」。\n"
+        "**可观察结果的期望取值（精确值断言）**：定义与逐条判据在本文件「交付产物验收」。\n"
     )
 
     def setUp(self) -> None:
@@ -38045,6 +38051,11 @@ class TestCheckDeliveryAcceptanceGuard(CheckSpecsTestCase):
             "**判定标准（任一命中即不合规）**：① 无独立反查动作", "**判定标准**：略"))
         cm.check_delivery_acceptance_guard()
         self.assertIn("无独立反查动作", self.error_texts())
+
+    def test_precise_value_anchor_removed_reports(self):
+        self._write_valid(self.SECTION.replace("**可观察结果须精确到具名数据的期望取值（L1）**", "验收时也要看结果"))
+        cm.check_delivery_acceptance_guard()
+        self.assertIn("可观察结果须精确到具名数据的期望取值", self.error_texts())
 
     def test_dictionary_missing_reports(self):
         self._write_valid(dictionary="== 本文件的字典\n\n**别的名称**：见别处。\n")
