@@ -15,7 +15,7 @@
 | `specs/general/coding-shape.adoc` | 写法与结构：表达式与调用、类设计、命名与成员次序、注释的形式与承载
 | `specs/general/coding-objects.adoc` | 数据与对象：手动建对象、对外契约的载体、多层转换、在哪调持久化 API
 | `specs/general/coding-ui.adoc` | 界面：形状/尺度/颜色/交互/文案，以及两处是不是同一件事的第二份来源
-| `specs/general/coding-runtime.adoc` | 运行期约定：一处取值落哪、缓存读写、接口方法与状态码、跨语言脚本落点、警告与弃用、用户个人目录每次现取真实路径（不写死）
+| `specs/general/coding-runtime.adoc` | 运行期约定：一处取值落哪、缓存读写、接口方法与状态码、跨语言脚本落点、警告与弃用、用户个人目录每次现取真实路径（不写死）、优雅关闭优先于强制终止（先请求程序自己退出、给收尾时间，强制终止只作无出口或超时未退的兜底）
 | `specs/general/coding-source.adoc` | 源码管理：常规档还是并发档（工作分支、落点排布、派生件与锁）
 | `specs/general/coding-artifact.adoc` | 分发产物：体积与按需加载、安装程序（setup exe/安装包）的运行模式/覆盖/日志/界面/进度与超时/托盘、停服务关进程归口、桌面应用的单实例、测试隔离与关窗行为
 | `specs/general/coding-file-role.adoc` | 这个落点会不会被并行改动（只在项目取并发档时适用）

@@ -1,0 +1,49 @@
+# 『让程序自己结束：优雅关闭优先于强制终止』防线（**用户提出**）。
+#
+# 用户口径：关闭程序的最优方案是开一个口子让程序自己关闭，而不是强制关闭；适用于各种
+# 情况结束进程，包括安装时。此前公共内容只讲"停服务/关进程归口安装程序""超时到点按失败面
+# 处置"，没有"怎么让进程结束"的底线——实际做法于是滑向 kill/TaskKill/Stop-Process 一类
+# 外部强制终止，跳过程序自己的收尾，留下半成品、丢数据、占文件。
+#
+# 判据本体唯一落 `specs/general/coding-runtime.adoc`「让程序自己结束：优雅关闭优先于强制终止」：
+# 先请求程序自己关闭（给关闭入口、给收尾时间），只有它不给出口或超时未退才按超时处置要求
+# 强制兜底；适用一切要结束某进程/服务的场景（含安装/升级/卸载、托盘退出、测试清理），不因
+# 场景或技术栈豁免。本道只钉**文本与登记是否仍在**；某程序是否真按请求自行退出、收尾是否
+# 真完成属运行时事实与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
+
+[[guards.check_graceful_shutdown_guard]]
+file = "specs/general/coding-runtime.adoc"
+section = "让程序自己结束：优雅关闭优先于强制终止"
+kind = "section_groups"
+token_list = "GRACEFUL_SHUTDOWN_SECTION_ANCHORS"
+message = "优雅关闭防线：{file}「让程序自己结束」缺失要点 {missing}——{desc}"
+
+[[guards.check_graceful_shutdown_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "要**结束进程/停服务/关程序**",
+    "specs/general/coding-runtime.adoc",
+]
+message = "优雅关闭防线：调度器 {file} 未登记识别特征 {missing}——要结束进程时不会加载该节"
+
+[[guards.check_graceful_shutdown_guard]]
+file = "specs/general/coding.adoc"
+kind = "file_tokens"
+tokens = ["优雅关闭优先于强制终止（先请求程序自己退出、给收尾时间，强制终止只作无出口或超时未退的兜底）"]
+message = "优雅关闭防线：族入口 {file} 的「本族怎么加载」未登记触发面 {missing}——按族加载时取不到该份"
+
+[[guards.check_graceful_shutdown_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "优雅关闭优先于强制终止",
+    "coding-runtime.adoc",
+]
+message = "优雅关闭防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_graceful_shutdown_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_graceful_shutdown_guard 钉住 `specs/general/coding-runtime.adoc`"]
+message = "优雅关闭防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

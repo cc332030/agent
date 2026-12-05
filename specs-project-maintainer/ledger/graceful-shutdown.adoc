@@ -1,0 +1,31 @@
+= 逐轮记账：让程序自己结束——优雅关闭优先于强制终止（公共规范）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（优雅关闭优先于强制终止） | `check_graceful_shutdown_guard`（新增） | 由 `CHECKS` 现算 | 用户口径：『关闭程序的最优方案是开一个口子让程序自己关闭，而不是强制关闭，适用于各种情况结束进程，包括安装时』，指派『调整公共规范』。此前公共内容只讲"停服务/关进程归口安装程序""超时按失败面处置"，没有"怎么让一个进程结束"的底线——实际做法于是滑向 kill/TaskKill/Stop-Process 一类强制终止，跳过程序自己的收尾（落盘、释放资源、停子服务）。**改动**：① 判据本体落通用层 `specs/general/coding-runtime.adoc` 新增「让程序自己结束：优雅关闭优先于强制终止」一节：按"要结束进程/服务"行为命中、不按手段名或场景判；默认先经程序声明的关闭能力请求自行退出并给可判定收尾时间；强制终止收窄为"确无入口"或"请求后超时未退"两类兜底，回指 `collab.adoc`「操作超时与超时后的处置」与 `coding-artifact.adoc`「安装程序…」不另立第二套；请求不得用关窗/断连接等外部动作冒充；依据行与本集合取舍声明齐备。② 调度器『任何代码活动』行、族入口 `coding.adoc` 加载表、公开面 README 同步登记；常驻层按实测由 72600 上调为 72700（超原上限 49 字节）。③ 新防线规则数据 `script/specs-rules/graceful-shutdown/`（token 七组 + guard toml + 零字节标记），`check_specs.py` 定义 `check_graceful_shutdown_guard` 并入 `CHECKS`、头部清单第 158 项，`check_specs_test.py` 增反例类 `TestCheckGracefulShutdownGuard`（13 条），`check_effective.py` 台账登记，`guards.adoc` 清单表由 `--write-guards-table` 重算、派生件由 `gen_derived.py` 重算。④ 图书馆 `library/adoption.adoc` 记判据化取舍与用户实证、`library/sources.adoc` 记 ISO/IEC 25010 / 29148 / 9241-110 与 POSIX 信号语义的方向及"未规定次序/收尾时间/两类兜底/适用面"的边界。**只钉文本与落点**——某程序是否真按请求自行退出、收尾是否真完成属运行时事实与语义判断，交人/干净子 agent 复核。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/coding-runtime.adoc`「让程序自己结束：优雅关闭优先于强制终止」。
+* **机械抓手**：`check_graceful_shutdown_guard`；规则数据 `script/specs-rules/graceful-shutdown/`。
+* **与既有落点的边界**：超时与失败处置在 `specs/general/collab.adoc`「操作超时与超时后的处置」、安装场景的停服务/关进程归口在 `specs/general/coding-artifact.adoc`「安装程序（setup exe）的运行模式与停服务/关进程归口」——本节只把它们接到"怎么结束一个进程"上、只回指不复制正文。
+
+== 复核实录（C 档，一次读取分三栏）
+
+档位：**C 档**——新增判据（六条 L1）+ 多份联动（判据本体/族入口/调度器/README/防线/反例/台账/图书馆/常驻层预算），一件不免。
+
+机械手段（全绿）：`python3 script/check_specs.py` OK（含 AsciiDoc 语法编译，本机已装 Ruby 版 `asciidoctor`）；`python3 script/check_effective.py` 共 240 条、有抓手 237、无机械抓手 3、抓手缺失 0；`check_specs_test.py` 全量 3141 条 OK（skipped=6，含 `TestCheckGracefulShutdownGuard` 13 条）；`check_effective_test.py` 37 条 OK；`python3 script/gen_derived.py` 生成物与真源一致。
+
+[cols="1,3,4", options="header"]
+|===
+| 视角 | 结论 | 依据
+
+| ①完整性 | 通过 | 用户口径逐条落位：先请求程序自己关闭、给收尾时间、强制终止只作兜底、适用于包括安装时的一切结束进程场景；六条规则各带可核对的判定标准。
+| ②有效性与认知质量 | 通过 | 按行为形态取值不按手段名/场景判；两类兜底情形可核对；超时与安装归口分别回指 `collab.adoc`「操作超时与超时后的处置」与 `coding-artifact.adoc`「安装程序…」，不另立第二真源；依据与取舍声明齐备。
+| ③接纳面 | 通过 | 公共内容自足、回指均为完整 `specs/...adoc` 路径 + 节名、无 Issue 编号与本机绝对路径；常驻层预算上调有据（实测 72649 超原上限 49）；机械四套全绿。
+|===
+
+复核方式：干净上下文一次性 AI 调用（`cnb ai ai-chat-completions --stream`），只带"用户技术口径（不含派发指令）+ 判据正文 + 三视角分栏"、不挂工具不交探查权。首轮把派发指令"调整公共规范"也列入口径时①判悬置（该行属派发元信息、非技术诉求），按纠正后的口径重跑，①完整性/②有效性与认知质量/③接纳面三栏均判**通过**、无实质缺口。首轮②指出的"正文出现具体命令名"表述风险已按"按行为形态判、不按手段名判"抽象掉（强制终止示例统一写成"外部杀进程一类手段"），重跑②亦通过。三栏无悬置项。

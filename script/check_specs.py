@@ -714,6 +714,7 @@
   155. 日志文件落盘路径与命名防线（**用户提出**）：用户口径——日志默认路径为多类日志 `<LOG ROOT>/yyyy-MM-dd/<log type[-level]>[-n].log`、一类日志（如 spring 服务）`<LOG ROOT>/yyyy-MM-dd/<level>[-n].log`；`-n` 是大日志轮转（可按需、按大小、建议超 1G、只有一个文件不加序号）；`LOG ROOT` 默认运行路径下 logs、可修改。后续拍板：`-level` 设计阶段人工判定、不用自动加，编号从 1 起、`-` 固定分隔符，1G 建议默认值，所有日志进 LOG ROOT，`<level>` 就是日志级别。判据本体落通用层 `specs/general/coding.adoc`「日志」的「日志文件的落盘路径与命名」（不新建文件、避免多真源）：一律进可配置覆盖的 `LOG ROOT`、两套按日期分目录的路径模板、`-level` 设计期人工判定、`-n` 从 1 起以 `-` 分隔且 1G 建议默认、判定标准与依据行。由 `check_log_path_guard` 钉住；「某次日志实际是否落在 LOG ROOT、某文件是否真按级别拆分」属运行时事实与语义判断，交人/子 agent 复核。
   156. 唯一真源核查防线（**用户提出**）：用户口径『重构时，需要检查唯一真源项（如果归 review 检查就加到 review），统一合并取唯一真源』。判据本体落通用层 `specs/general/review.adoc`「review 的默认检查面」的『唯一真源项属必查的问题形态』：同一取值/规则/契约/实体标识/概念定义在两处及以上以完整表述各写一遍即命中（含判定标准三条），统一合并取唯一真源（一处完整定义 + 其余一行引用、真源落点按适用范围定），声明判据本体唯一、各内容规范的具体判据只是被回指的分主题落点；四只承接面（review 检查面、refactor 重构清单、spec-refine 扫描面借用、PROMPTS 登记）只点名回指不复述。由 `check_single_source_check_guard` 钉住；『某两处算不算同一事实、该收敛到哪一处真源』属语义判断与运行时事实，交人/子 agent 复核。
   157. 设计模式优先防线（**用户提出**）：用户口径『功能设计，代码编辑、设计，要优先使用设计模式，设计模式无法满足才考虑正常写，尽可能避免不规范代码，review 时发现可以用设计模式替换时，算问题，重构时要处理』。判据本体落通用层新文件 `specs/general/design-pattern-first.adoc`：术语「设计模式」定义为可复用、能给出结构/职责/接口取舍方案的成熟设计套路（如创建型/结构型/行为型模式）或设计阶段（不钉具体模式名）；L1 主判据（有结构决策先经设计模式出方案、不满足才普通写、判定标准四条含"本可替换没用即违规"、"无法满足"三条可核对口径、不做过度设计边界、存量边界、依据行）；本体声明为唯一真源。三只承接面只回指不复述：review 字典+检查面必查形态、refactor 重构清单、planning 动手前回指；调度器与公开面 README 同步登记。由 `check_design_pattern_first_guard` 钉住；「某次改动是否真有结构决策、设计模式是否真给得出更优方案、本可替换算不算问题」属语义判断与运行时事实，交人/子 agent 复核。
+  158. 让程序自己结束：优雅关闭优先于强制终止防线（**用户提出**）：用户口径『关闭程序的最优方案是开一个口子让程序自己关闭，而不是强制关闭，适用于各种情况结束进程，包括安装时』。判据本体落通用层 `specs/general/coding-runtime.adoc`「让程序自己结束：优雅关闭优先于强制终止」：按"要结束进程/服务"这一行为命中、不按手段名或场景判；默认先请求程序经其声明的关闭能力自行退出并给可判定的收尾时间；强制终止收窄为"确无退出入口"或"请求后超时未退"两类兜底，仍按既有归口与失败面处置（安装场景回指 `coding-artifact.adoc`「安装程序…」、超时回指 `collab.adoc`「操作超时与超时后的处置」，不另立第二套）；请求不得用关窗口/断连接等外部模拟动作冒充。调度器『任何代码活动』行、族入口 `coding.adoc` 加载表、公开面 README 同步登记。由 `check_graceful_shutdown_guard` 钉住；某程序是否真的自行退出、收尾是否真完成属运行时事实与语义判断，交人/子 agent 复核。
 """
 
 import argparse
@@ -1411,7 +1412,11 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 隔离），判据正文全在通用层 `specs/general/ui.adoc`「页面主框架不滚动、滚动归内容区」，常驻层
 # 只留触发面；实测 72550 字节、超原上限 50，就近抬到 72600、余量约 0.07%，下一次仍应先归位、
 # 再考虑抬数。
-RESIDENT_BUDGET = 72600
+# 本轮由 72600 上调为 72700：调度器「任何代码活动」行补「结束进程/停服务/关程序（`kill`/TaskKill）」
+# 这一识别特征（用户口径：关闭程序的最优方案是开一个口子让程序自己关闭；含安装时），判据正文全在
+# 通用层 `specs/general/coding-runtime.adoc`「让程序自己结束」，常驻层只留触发面；实测 72649 字节、
+# 超原上限 49，就近抬到 72700、余量约 0.07%，下一次仍应先归位、再考虑抬数。
+RESIDENT_BUDGET = 72700
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -17256,6 +17261,28 @@ def check_design_pattern_first_guard():
     phase_done()
 
 
+def check_graceful_shutdown_guard():
+    """『让程序自己结束：优雅关闭优先于强制终止』防线（**用户提出**）。
+
+    用户口径：「关闭程序的最优方案是开一个口子让程序自己关闭，而不是强制关闭，
+    适用于各种情况结束进程，包括安装时」。此前公共内容只讲关进程归口与超时处置，
+    没讲"怎么结束一个进程"——实际便滑向直接强制终止，跳过程序自己的收尾。
+    判据本体唯一落 `specs/general/coding-runtime.adoc`「让程序自己结束」一节：
+    先请求程序自行退出并给可判定的收尾时间，强制终止收窄为无入口或超时未退两类兜底，
+    仍走既有归口与失败面。调度器、族入口、README、台账四处登记。
+    只核**文本与落点**；某程序是否真按请求自行退出、收尾是否真完成属运行时事实与
+    语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("让程序自己结束（优雅关闭优先于强制终止）防线检查")
+    if not _rules_topic_present("graceful-shutdown"):
+        err("缺少 script/specs-rules/graceful-shutdown——『优雅关闭优先于强制终止』"
+            "的锚点（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_graceful_shutdown_guard")
+    phase_done()
+
+
 def check_knowledge_distill_guard():
     """『知识提炼 + 优化文档的步骤』防线（**用户提出**）：判据在文档规范、执行在重构、从 review 移除。
 
@@ -17924,6 +17951,7 @@ CHECKS = (
     check_self_consistency_audit_guard,
     check_single_source_check_guard,
     check_design_pattern_first_guard,
+    check_graceful_shutdown_guard,
     check_knowledge_distill_guard,
     check_source_management_guard,
     check_file_role_guard,
