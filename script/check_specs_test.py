@@ -32414,6 +32414,34 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
                              "写操作容器随它去")
         self.assertTrue(cm.errors, "README 里写操作默认弹窗的同步被抽走须报红")
 
+    def test_form_field_order_removed_reports(self):
+        # 反例：字段先后按任务流程、提权须有判据这条 L1 被抽——字段又退回按数据表列序、随手提权
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**表单字段的先后：基线按任务流程、提权须有判据（L1）**",
+                             "字段顺序随数据表列序")
+        self.assertTrue(cm.errors, "字段先后判据被抽走须报红")
+
+    def test_discriminator_field_removed_reports(self):
+        # 反例：判别字段与受控字段同段等权重这条 L1 被抽——判别字段又被做成视觉特殊块、分析术语进界面
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**判别字段与受控字段同段、前置就近，但按普通字段等权重落地（L1）**",
+                             "判别字段按设计需要特殊呈现")
+        self.assertTrue(cm.errors, "判别字段判据被抽走须报红")
+
+    def test_form_field_order_patterns_removed_reports(self):
+        # 反例：模板里字段先后与判别字段的取值口径被抽——只剩「几列、多宽」，排序与落位各凭临场
+        self._run_guard_with("templates/ui-patterns.adoc",
+                             "**字段先后：基线顺序 + 提权",
+                             "字段顺序按表结构来")
+        self.assertTrue(cm.errors, "模板里字段先后取值口径被抽走须报红")
+
+    def test_form_field_order_readme_removed_reports(self):
+        # 反例：公开面 README 的同步被抽——读者按 README 学习时不知道字段排序基线、提权限度与判别字段等权重
+        self._run_guard_with("README.adoc",
+                             "**表单字段先后按任务流程、提权须有判据，判别字段与受控字段同段等权重**",
+                             "表单字段顺序随数据表列序")
+        self.assertTrue(cm.errors, "README 里字段先后与判别字段的同步被抽走须报红")
+
     def test_style_section_removed_reports(self):
         # 反例⑰（后补）：风格这一层整段被抽走——剩下的判据仍会「一套令牌一个取值」，
         # 但"风格只以形容词存在于设计稿里、换风格要逐页改样式"无人报红
