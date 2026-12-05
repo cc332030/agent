@@ -1,7 +1,7 @@
 name: check-specs
 
 # 本仓库自有 CI：只做**确定性校验**（纯本地、幂等、毫秒级）。
-# 全部校验对象都是本仓库自己维护的公共内容（AGENTS_COMMON.adoc + specs/）、项目自身维护层
+# 全部校验对象都是本仓库自己维护的公共内容（AGENTS_COMMON.adoc + specs/ + solutions/）、项目自身维护层
 # （specs-project-maintainer/）与维护工具：
 #   * script/check_specs.py       —— 规范完整性机械校验 + 单元测试
 #   * script/check_effective.py   —— “定义未执行”核验工具 + 单元测试
@@ -21,6 +21,8 @@ on:
       - 'PROMPTS.adoc'
       - 'CHANGELOG.adoc'
       - 'prompts/**'
+      - 'solutions/**'
+      - 'SOLUTIONS.adoc'
       - 'script/**'
       - '.github/workflows/check-specs.yml'
   pull_request:
