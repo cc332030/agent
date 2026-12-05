@@ -1337,6 +1337,11 @@ MECHANISMS = [
      "script/check_specs.py",
      "check_design_pattern_first_guard",
      "check_design_pattern_first_guard 按判据本体核：术语定义（可复用成熟设计套路、不钉具体模式名）、L1 主判据、判定标准四条、『无法满足』才退回的三条可核对口径、不做过度设计边界、存量边界、唯一真源声明与依据行；并钉三只承接面只回指不复述（review 检查面 + 字典、refactor 重构清单、planning 动手前）与调度器登记。用户口径：功能设计/代码编辑/设计先经设计模式出方案、不满足才普通写、本可替换算问题、重构处理；『某次改动是否真有结构决策、设计模式是否真给得出更优方案、本可替换算不算问题』属语义判断与运行时事实，交人/子 agent 复核"),
+    ("让程序自己结束：优雅关闭优先于强制终止（先请求程序自行退出并给收尾时间，强制终止只作无出口或超时未退的兜底）",
+     "specs/general/coding-runtime.adoc「让程序自己结束：优雅关闭优先于强制终止」+ AGENTS_COMMON.adoc、README.adoc",
+     "script/check_specs.py",
+     "check_graceful_shutdown_guard",
+     "check_graceful_shutdown_guard 钉住 `specs/general/coding-runtime.adoc` 的「让程序自己结束」一节（识别判据按行为命中不按手段名、默认先请求自行退出并给收尾时间、强制终止收窄为无出口或超时未退两类兜底、请求须经程序声明的关闭能力、收尾时间可判定、兜底仍按既有归口与失败面并回指 collab.adoc 与 coding-artifact.adoc、依据与取舍声明）+ 调度器识别特征、族入口 coding.adoc 加载表、公开面 README 登记；只钉文本与落点，『某程序是否真按请求自行退出、收尾是否真完成』属运行时事实与语义判断，交人/子 agent 复核"),
 ]
 
 

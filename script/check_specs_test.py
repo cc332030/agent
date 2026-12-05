@@ -33670,6 +33670,125 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
         self.assertIn("全量检查面含**唯一真源核查**", self._run())
 
 
+class TestCheckGracefulShutdownGuard(CheckSpecsTestCase):
+    """钉住『让程序自己结束：优雅关闭优先于强制终止』防线（用户提出）。
+
+    用户口径：关闭程序的最优方案是开一个口子让程序自己关闭，而不是强制关闭，
+    适用于各种情况结束进程，包括安装时。夹具取真文件逐字副本，按点改动后跑防线；
+    只钉文本与落点，不把"某程序是否真按请求自行退出"这类运行时事实交给机械判据。
+    """
+
+    FILES = ("specs/general/coding-runtime.adoc", "specs/general/coding.adoc",
+             "AGENTS_COMMON.adoc", "README.adoc", "script/check_effective.py")
+    SOURCE, CODING, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_graceful_shutdown_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.SOURCE]
+        start = t.index("== 让程序自己结束：优雅关闭优先于强制终止")
+        self.write(self.SOURCE, t[:start])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_request_first_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**默认先请求程序自己关闭、给它自己的收尾机会（L1）**",
+                             "**默认直接强制终止、不留收尾机会（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_self_exit_entry_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**先提供并执行一个让程序自行退出的请求入口**",
+                             "**跳过请求、直接强制结束**")
+        self.assertTrue(cm.errors)
+
+    def test_force_only_fallback_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**强制终止只作为兜底、收窄到两类情形（L1）**",
+                             "**强制终止是与请求并列的常规手段（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_two_fallback_cases_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**请求已发出但在收尾时间内没有退出**",
+                             "**任何时候都可以强制终止**")
+        self.assertTrue(cm.errors)
+
+    def test_request_via_program_ability_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**请求须经程序提供的关闭能力发出（L1）**",
+                             "**用断网、关窗等外部动作冒充请求（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_grace_period_decidable_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**收尾时间须可判定（L1）**",
+                             "**收尾时间可有可无、不必设限（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_fallback_existing_ownership_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**强制兜底仍按既有归口与失败面处置（L1）**",
+                             "**强制兜底另起一套归口与处置（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_scheduler_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要**结束进程/停服务/关程序**",
+                             "要**编写普通业务逻辑**")
+        self.assertTrue(cm.errors)
+
+    def test_family_registration_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "优雅关闭优先于强制终止（先请求程序自己退出、给收尾时间，强制终止只作无出口或超时未退的兜底）",
+                             "运行期约定：一处取值落哪、缓存读写、接口方法与状态码、跨语言脚本落点、警告与弃用、用户个人目录每次现取真实路径（不写死）")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "优雅关闭优先于强制终止",
+                             "进程终止方式无约定")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_graceful_shutdown_guard 钉住 `specs/general/coding-runtime.adoc`",
+                             "check_graceful_shutdown_guard 钉住 `specs/general/nowhere.adoc`")
+        self.assertTrue(cm.errors)
+
+
 class TestCheckDesignPatternFirstGuard(CheckSpecsTestCase):
     """钉住『设计模式优先』（用户提出）：先设计后写、不满足才普通写、本可替换算问题、重构落地。
 

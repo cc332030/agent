@@ -203,7 +203,6 @@
 * **`junit.jupiter.conditions.deactivate` 逐字摘**（JUnit 用户指南 Conditional Test Execution 页已取回）："Sometimes it can be useful to run a test suite without certain conditions being active. For example, you may wish to run tests even if they are annotated with @Disabled in order to see if they are still broken. To do this, provide a pattern for the `junit.jupiter.conditions.deactivate` configuration parameter to specify which conditions should be deactivated (i.e., not evaluated) for the current test run."、示例为 `-Djunit.jupiter.conditions.deactivate=org.junit.*DisabledCondition`。**同义性差异**：官方只给"停用条件"这一机制，**未**规定"哪一类测试该在手工执行时停用它"。
 * 用途：`specs/stack/java-testing.adoc`「测试类命名」「测试分类与执行边界」——五类后缀**一律以 `Tests` 结尾**，因此**全部命中** surefire 默认 includes（亦即 JUnit 平台默认类名过滤），执行边界只能由 `@Tag` + `excludedGroups`/`includes` + `@Disabled` 承担：`PerfTests`/`IntegrationTests`/`SandboxTests` 由 `excludedGroups` 排除（`IntegrationTests` 再由 failsafe 的 `includes` 显式列入），`SandboxTests` 另加类级 `@Disabled` 兜住"配置被改坏"这一形态。**须注意的语义差异（同义性）**：官方材料只给**机制**（哪一组名字会被默认收走、标记与参数怎么用），**均未规定**"测试类必须用哪个后缀""某类测试必须排除出哪个阶段"——「五类后缀 + 三重落点」是本集合据此做的判据化取舍（取向登记见 `library/adoption.adoc`）。`SandboxTests` 的**手工取数用途**（一个用途一个 `@Test` 方法、`-Dtest=<类名>#<方法>` 单选、排除项取可被命令行置空的属性 + 停用 `@Disabled` 条件）同样叠加在本段依据之上，见该文件「取数/调试用例」。
 
-
 == Mockito `@InjectMocks` 的注入机制（Mockito 官方 javadoc）
 
 * **材料**：Mockito 官方 javadoc 的 `InjectMocks` 注解页（经 javadoc.io 镜像 `mockito-core` 取回，官方页面已取回、逐字摘，`https://javadoc.io/doc/org.mockito/mockito-core/latest/org/mockito/InjectMocks.html`）。
@@ -824,3 +823,11 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：判据本体见 `specs/general/ui.adoc`「页面主框架不滚动、滚动归内容区；tab 的滚动归属按放置方向定」，取值见 `templates/ui-patterns.adoc`「页面主框架与 tab 布局的滚动归属（取值口径）」，前端落点见 `specs/stack/web.adoc`「页面主框架与 tab 布局的滚动落点（载体）」；本集合取舍见 `library/adoption.adoc`，本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料**均未**规定"页面最外层主框架不得是滚动容器""tab 水平时只内容区滚、tab 条自身翻页""tab 垂直时 tab 栏与内容区隔离成两块且 tab 栏固定"这组取值，也**未**规定应用内底部状态栏作为页面级固定附着物的归属——它们由用户实证的失效（主框架一滚标题与 tab 全不见）推出，是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/page-tab-scroll.adoc`。
+
+== 让程序自己结束（优雅关闭优先于强制终止）的依据（ISO/IEC 25010 / 29148 / 9241-110；POSIX 信号语义）
+
+* 材料（**按公开章节与语义定位、未逐字取回**）：**ISO/IEC 25010**（可靠性、可维护性——让程序按自己的收尾逻辑结束，避免半成品与资源残留）；**ISO/IEC/IEEE 29148**（要求须单一、无歧义、可验证）；**ISO 9241-110**（可控性与符合用户预期——关闭去向可预期、不靠外部打断）；**POSIX 信号语义**（通知进程退出与强制终止是两种不同强度的机制）；**RFC 2119 / RFC 8174**（要求分级）。
+* 依据要点（**要点转述，非逐字摘录**）：① 通知退出与强制终止在机制强度上不同，前者给程序自己的收尾机会；② 关闭去向须可预期、不靠外部打断；③ 判定须可验证、分级须明确。
+* 用途与真源：规则本体与判定标准见 `specs/general/coding-runtime.adoc`「让程序自己结束：优雅关闭优先于强制终止」；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料只给"通知退出与强制终止在机制上不同"的方向与可控、可靠的质量下限，**未**规定"先请求后强制"的次序、收尾时间的取值、两类兜底情形，也未规定它适用于安装与测试清理等一切场景——这组取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。
+* 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/graceful-shutdown.adoc`。
