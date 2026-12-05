@@ -326,6 +326,67 @@ class TestSelfUpdateGuard(_TmpDirCase):
         self.assertNotIn(str(os.getpid()), os.path.basename(target))
 
 
+class TestBootstrapBeforeTakeover(_TmpDirCase):
+    """自更新须把**新脚本导入期就依赖的那一组**（读取层 + 配置）取到真身旁、再换脚本。
+
+    失效形态（本轮实测）：新脚本在 import 期多读一个配置项（`template_dir`），旧读取层
+    没有该属性 → 换上新脚本、当轮重启后 `AttributeError` 直接退出，**永远到不了清单末尾
+    才取配置那一步**——`--help` 之外的任何跑法都起不来，只能手工替换。这里按"先取组、
+    再换脚本"的顺序核，用例既要证明组被更新，也要证明组取不到时不换脚本。
+    """
+
+    def _module(self):
+        landing = self.mkdir("landing")
+        _stage(landing)
+        return _load_module(landing), landing
+
+    def test_bootstrap_updates_reader_and_config_beside_self(self):
+        module, landing = self._module()
+        # 远端两种内容：脚本不变（新脚本写在别处也行），读取层与配置都变了
+        with open(PATHCONFIG, encoding="utf-8") as fh:
+            new_reader = fh.read() + "\n# bootstrap marker\n"
+        with open(CONFIG, encoding="utf-8") as fh:
+            new_config = fh.read() + "\n# bootstrap marker\n"
+
+        def fake_fetch(base, path, missing_ok=False):
+            if path.endswith(module.PATHCONFIG_MODULE):
+                return new_reader
+            if path.endswith(os.path.basename(CONFIG)):
+                return new_config
+            raise AssertionError(f"意外的取回路径: {path}")
+
+        module.fetch_text = fake_fetch
+        ok, note = module._refresh_bootstrap("http://x")
+        self.assertTrue(ok, note)
+        self.assertIn(module.PATHCONFIG_MODULE, note)
+        self.assertIn(os.path.basename(CONFIG), note)
+        with open(os.path.join(landing, module.PATHCONFIG_MODULE), encoding="utf-8") as fh:
+            self.assertIn("# bootstrap marker", fh.read())
+        with open(os.path.join(landing, os.path.basename(CONFIG)), encoding="utf-8") as fh:
+            self.assertIn("# bootstrap marker", fh.read())
+
+    def test_bootstrap_failure_blocks_takeover(self):
+        module, landing = self._module()
+        local = module._this_file()
+        with open(local, "rb") as fh:
+            original = fh.read()
+        # 新脚本内容在远端，但启动依赖取不到 → `_refresh_self` 必须放弃换脚本
+        with open(SCRIPT, encoding="utf-8") as fh:
+            new_script = fh.read() + "\n# new\n"
+        def fake_fetch(base, path, missing_ok=False):
+            if path == module.INSTALL_SCRIPTS[0]:
+                return new_script
+            raise OSError("no network")
+        module.fetch_text = fake_fetch
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            result = module._refresh_self("http://x", landing, self.root)
+        self.assertIsNone(result)
+        self.assertIn("不换脚本", buf.getvalue())
+        with open(local, "rb") as fh:
+            self.assertEqual(original, fh.read(), "启动依赖没取齐就换了脚本")
+
+
 class TestRestartWaits(_TmpDirCase):
     """自更新重启**必须等新一轮跑完**（入口的 `pause` 与退出码都挂在这件事上）。
 

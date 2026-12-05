@@ -6415,10 +6415,10 @@ def check_fetch_self_update_guard():
         上一次脚本变动的那一版（人按站点找文件看到的是一份过期目录，且**没有任何输出**显示
         它落后了）。用户口径是「避免漏规范」——目录也是规范的一部分，故它按规范副本同一条
         口径**每轮**核对（按内容判、不同才落盘、取不到只警告）。
-      * **更新的次序是定稿**（`bat → py → 下载新 py → 执行新 py → 下载新索引 → 下载新配置`）：
-        头部钉成一句、`main` 里也按这个先后调——顺序一乱，"索引由已经换新的这一份算"与
-        "配置最后取"这两条理由就同时失去着落（只核两处都在时，把配置的调用往上挪一行照样
-        全绿）。
+      * **更新的次序是定稿**（`bat → py → 自更新（取启动依赖 → 下载并执行新 py）→ 下载配置
+        → 下载安装脚本（含 py）→ 下载索引`）：头部钉成一句、`_refresh_self` 与 `main` 里
+        也按这个先后调——顺序一乱，"启动依赖先于 py""配置先于 py"与"索引由已经换新的
+        这一份算"这三条理由就同时失去着落（只核几处都在时，把某一步挪一行照样全绿）。
       * **清理旧的那一份不占次序里的任何一格**（用户口径：『移除旧 py 不限定阶段』）：真身
         就地覆盖，留在盘上的只是中转副本与交接标记——头部那句"开工前清、换之前清、收尾清
         都行"必须在，写成"某格之后才能清"就是给清理加了一个无关的前置条件。
@@ -6496,12 +6496,26 @@ def check_fetch_self_update_guard():
              "失败留标记、下一轮 `hand_off_self` 换的还是同一个只读文件，交接标记永远消费"
              "不掉，本仓库实测）；补位只服务换这一步、由收尾收紧收回，『落点取完即只读』"
              "不因此破"),
+            (("def _refresh_bootstrap(base):", "启动依赖"),
+             "**换脚本前须先把新脚本的启动依赖取齐**（读取层 `pathconfig.py` 与配置）："
+             "脚本在导入期就读配置，远端一次给脚本加一个配置项（本轮实测 `[templates].dir`）"
+             "时，旧读取层没有对应属性——'换上新脚本、当轮重启'的那一轮在 import 阶段就 "
+             "`AttributeError` 退出，**永远走不到清单末尾才取配置那一步**（连 `--list` 都"
+             "起不来，只能手工替换）。故脚本变了的这一轮先取启动依赖、取不齐就不换——"
+             "换上一份起不来的脚本比『本轮仍按旧口径取』更坏"),
+            (("    ok, note = _refresh_bootstrap(base)", "_refresh_self"),
+             "**取启动依赖必须排在换脚本之前**：把 `_refresh_bootstrap` 的调用挪到"
+             "`_take_over_self` 之后（或干脆删掉），新脚本换上去时它要的那一份读取层/配置"
+             "还是旧的，重启后当场 `AttributeError`——这一轮的自更新白做、且比不自更新更坏"),
+            (("本轮不换脚本", "启动依赖"),
+             "启动依赖取不到时**不换脚本**：换上去即把可用状态换成不可用，须如实警告、"
+             "留给下一轮——不得为了『更新成功』把一份起不来的脚本换到真身上"),
             (("更新的次序（固定不变）",
-              "bat → py → 下载新 py → 执行新 py → 下载新索引 → 下载新配置"),
-             "**更新的次序须在脚本头部钉成一句**（用户口径，定稿：入口 → 旧脚本 → 取新 py →"
-             "当轮重启 → 索引 → 配置）——次序只活在 `main` 的调用行里时，下一次改动看不出它"
-             "是定稿，随手调一行就把『索引由已经换新的这一份算』『配置排在索引之后』两条一起"
-             "丢掉"),
+              "bat → py → 自更新（取启动依赖 → 下载并执行新 py）→ 下载配置 → 下载安装脚本（含 py）→ 下载索引"),
+             "**更新的次序须在脚本头部钉成一句**（用户口径，定稿：入口 → 旧脚本 → 取启动依赖 →"
+             "换新 py 并执行 → 配置 → 安装脚本 → 索引）——次序只活在 `main` 的调用行里时，下一次"
+             "改动看不出它是定稿，随手调一行就把『启动依赖先于换 py』『配置先于 py』"
+             "『索引由已经换新的这一份算』三条一起丢掉"),
             (("清掉旧的那一份不占次序里的任何一格", "开工前清、换之前清、收尾清都行"),
              "**清理旧的那一份不得挂到次序上**（用户口径：『移除旧 py 不限定阶段』）——真身是"
              "就地覆盖的，会留在盘上的只有中转副本与交接标记；把清理写成『某一格之后才能清』，"
@@ -6510,17 +6524,34 @@ def check_fetch_self_update_guard():
             missing = [k for k in keys if k not in text]
             if missing:
                 err(f"取规范脚本自更新防线被破坏：{rel} 缺失 {missing}——{desc}", rel)
-        # **次序本身**：索引那一格必须在配置那一格之前（用户口径的固定次序）——只核两处
-        # "都在"时，把配置的调用挪到索引之前照样全绿，而"配置最后取"就只剩注释里那一句。
-        # 只看 `main` 的函数体：这两个名字在头部与注释里也出现，拿整份正文比位置必误判。
+        # **次序本身**：`main` 里必须是"配置 → 安装脚本（含 py）→ 索引"（用户口径：
+        # 先下载配置，再下载 py 脚本）——只核几处"都在"时，把 py 挪到配置之前照样全绿，
+        # 而"先配置后 py"就只剩注释里那一句。
+        # 只看 `main` 的函数体：这几个名字在头部与注释里也出现，拿整份正文比位置必误判。
         main_src = text[text.find("def main("):]
-        i_index = main_src.find("refresh_lagging_followups(base)")
         i_config = main_src.find("fetch_config(base")
-        if i_index < 0 or i_config < 0 or i_config < i_index:
-            err(f"取规范脚本自更新防线被破坏：{rel} 的 `main` 里索引与配置的先后不对"
-                "（须先 `refresh_lagging_followups`、后 `fetch_config`）——次序是定稿：索引"
-                "必须由已经换新的这一份算，配置决定落点与口令入口的取值且启动时读入、"
-                "故排在最后（取到的字节下一轮才生效）", rel)
+        i_scripts = main_src.find("fetch_install_scripts(base")
+        i_index = main_src.find("refresh_lagging_followups(base)")
+        if (i_config < 0 or i_scripts < 0 or i_index < 0
+                or not i_config < i_scripts < i_index):
+            err(f"取规范脚本自更新防线被破坏：{rel} 的 `main` 里配置、安装脚本与索引的先后不对"
+                "（须 `fetch_config` → `fetch_install_scripts` → `refresh_lagging_followups`）"
+                "——配置与读取层是**启动依赖**（新 py 导入期就读）：先落配置、再落 py，"
+                "中途断了最坏停在『新配置 + 旧 py』（向后兼容），下一次仍起得来；反过来就是"
+                "『新 py + 旧配置』，下一次启动当场 `AttributeError`。索引则必须由已经换新的"
+                "这一份算，故排在这一串的最后", rel)
+        # **前置组必须排在换真身之前**（本轮实测的死锁）：只核两处都在时，把取启动依赖的
+        # 调用挪到 `_take_over_self` 之后照样全绿，而重启后的那一轮在 import 阶段就
+        # `AttributeError`，永远走不到清单末尾才取配置那一步。
+        refresh_src = text[text.find("def _refresh_self("):text.find("def _take_over_self(")]
+        i_boot = refresh_src.find("_refresh_bootstrap(base)")
+        i_takeover = refresh_src.find("_take_over_self(local, target)")
+        if i_boot < 0 or i_takeover < 0 or i_takeover < i_boot:
+            err(f"取规范脚本自更新防线被破坏：{rel} 的 `_refresh_self` 里前置组与换真身的"
+                "先后不对（须先 `_refresh_bootstrap(base)`、后 `_take_over_self(local, target)`）"
+                "——新脚本导入期就依赖那一份读取层与配置，换上它再重启、而启动依赖还是旧的"
+                "时，新一轮在 import 阶段即 `AttributeError`（本轮实测），且永远到不了清单"
+                "末尾才取配置那一步", rel)
     phase_done()
 
 

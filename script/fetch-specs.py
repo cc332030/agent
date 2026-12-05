@@ -73,16 +73,21 @@ fetch-specs.py - 把本规范集合（AGENTS_COMMON.adoc + specs/ + 任务提示
     **取不到不算失败**（本仓库以外的来源多半没有这些文件），网络失败只**如实警告**
     "本地那一份可能已落后"——不得静默；
   - **更新的次序（固定不变）**：
-    `bat → py → 下载新 py → 执行新 py → 下载新索引 → 下载新配置`（用户口径，定稿）。
+    `bat → py → 自更新（取启动依赖 → 下载并执行新 py）→ 下载配置 → 下载安装脚本（含 py）→ 下载索引`
+    （用户口径，定稿）。
     落到 `main` 就是这条链：入口（`fetch-specs.bat` / `fetch-specs.sh`）认出**跑得起来**的
     解释器、把本脚本跑起来 → 本脚本（**旧的那一份**）先取远端最新的脚本自身、与本轮真身
-    逐字节比 → 不同就落地、**当轮重启**（两个平台两种做法，见 `_restart_with`）→ **新的**
-    这一份按自己的清单取全（规范副本与提示词）→ 取**索引**（`refresh_lagging_followups`）→
-    取**配置**（`specs-config.toml`，`fetch_config`）。**索引在前、配置在后，各有其所以然**：
-    索引列着什么取决于"谁在算"，故必须由**已经换新的这一份**算（用旧脚本算出来的还是旧目录，
-    新增/改名的文件静默不在里面，"索引与清单同步"就无从核对）；配置决定落点与口令入口的
-    取值、且是启动时读入的，故**最后取**——本轮仍按旧的那一份走、新的一份下一轮才生效，排到
-    前面也只是"取了但本轮不用"。
+    逐字节比 → 不同就**先把新脚本的启动依赖取到真身旁**（读取层 `pathconfig.py` 与配置
+    `specs-config.toml`，见 `_refresh_bootstrap`；取不齐就不换——换上一份起不来的脚本比
+    『本轮仍按旧口径取』更坏）→ 再落地、**当轮重启**（两个平台两种做法，见 `_restart_with`）
+    → **新的**这一份按自己的清单取全（规范副本与提示词）→ **先取配置**
+    （`specs-config.toml`，`fetch_config`）→ 再取**安装脚本**（`fetch_install_scripts`，
+    含 py 与读取层）→ 最后取**索引**（`refresh_lagging_followups`）。
+    **配置先于 py、py 先于索引，各有其所以然**：配置与读取层是**启动依赖**（新 py 在导入期
+    就读），先落它们、再落 py，中途断了最坏停在"新配置 + 旧 py"（旧 py 读新配置向后兼容），
+    下一次仍起得来；反过来先落 py、后落配置，断了就是"新 py + 旧配置"，下一次启动当场
+    `AttributeError`、且自己修不回来（连导入都过不去）。索引则必须由**已经换新的这一份**算
+    （用旧脚本算出来的还是旧目录，新增/改名的文件静默不在里面），故排在这一串的最后。
     **清掉旧的那一份不占次序里的任何一格**：真身是**就地覆盖**的（没有单独的旧文件要删），
     会留在盘上的只有自更新的中转副本与交接标记——开工前清、换之前清、收尾清都行；把清理
     钉在某一格之后，等于给"能不能清"加了一个与清理本身无关的前置条件。
@@ -1318,6 +1323,59 @@ def print_prompt(name, landing=None):
     return EXIT_OK
 
 
+def _refresh_bootstrap(base):
+    """把**新脚本在导入期就要读的那一组**（读取层 + 配置）取到真身旁——自更新的前置一步。
+
+    为什么单列（本轮实测的死锁）：脚本在导入期就 `_PATHCONFIG = _load_pathconfig()`，新版本
+    一旦增读一个配置项（如 `[templates].dir`），旧读取层没有对应属性、当轮 `AttributeError`
+    直接退出——而新的 `pathconfig.py`/`specs-config.toml` 还排在清单末尾、要等重启之后才取，
+    **重启后的进程永远到不了那一步**。这与"缺整组时仍要说清缺什么"是同一处边界：启动依赖
+    必须和脚本同批到位，否则"先更新自身、当轮生效"反而把可用状态换成不可用。
+
+    落点与取法都沿用既有那一套口径、不另立第二份：远端路径 `PATHCONFIG_MODULE` 与
+    `CONFIG_IN_SCRIPTS_DIR` 本脚本已在用（前者加载读取层、后者定位远端配置），本地落到
+    **真身同目录**（`_load_pathconfig` 就近找的那一层）；内容不同才落盘、先取到内存再原子
+    替换、写前补写位、写后再收紧只读（同 `download_one`）。返回值是 ``(是否全成功, 说明)``，
+    取不到/落不下去时**如实警告**并让调用方**不换脚本**（见 `_refresh_self`）。
+    """
+    # 远端相对路径 → 本地真身旁的文件名。两个相对路径都从本脚本已有的常量推出（唯一真源），
+    # 不写第二份路径字面量：`script/` 这一层取自 `CONFIG_IN_SCRIPTS_DIR` 的目录部分，
+    # 读取层与配置在远端同层。
+    source_dir = os.path.dirname(CONFIG_IN_SCRIPTS_DIR)
+    group = ((f"{source_dir}/{PATHCONFIG_MODULE}", PATHCONFIG_MODULE),
+             (CONFIG_IN_SCRIPTS_DIR, CONFIG_BESIDE_SCRIPT))
+    here = os.path.dirname(_this_file())
+    ok = True
+    notes = []
+    for remote, local_name in group:
+        dest = os.path.join(here, local_name)
+        try:
+            data = fetch_text(base, remote).encode("utf-8")
+        except (OSError, http.client.HTTPException) as e:
+            print(f"警告: 自更新前置组 {remote} 取不到（{e}）——本轮不换脚本，"
+                  "否则新脚本在导入期读不到它", file=sys.stderr)
+            ok = False
+            continue
+        try:
+            before = local_bytes(dest) if os.path.isfile(dest) else None
+            if before == data:
+                notes.append(f"{local_name}（在）")
+                continue
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            _ensure_writable(here, dest)
+            tmp = f"{dest}.part"
+            with open(tmp, "wb") as fh:
+                fh.write(data)
+            os.replace(tmp, dest)
+            _make_read_only(dest, is_dir=False)
+            notes.append(f"{local_name}（{'新取' if before is None else '刷新'}）")
+        except OSError as e:
+            print(f"警告: 自更新前置组 {remote} 已取到、但落盘失败（{e}）——本轮不换脚本，"
+                  "否则新脚本在导入期读不到它", file=sys.stderr)
+            ok = False
+    return ok, ", ".join(notes)
+
+
 def _refresh_self(base, out_dir, cwd):
     """把**最新版的脚本自身**取回并落地——`update_self` 的执行体（本函数只管"脚本自己这一份"）。
 
@@ -1346,6 +1404,14 @@ def _refresh_self(base, out_dir, cwd):
     **读得到却换不动时**（只读目录、非属主）才写下待换标记（`_leave_handoff_note`），
     由**下一轮运行**消费——那时"下一轮"是唯一可行的路，且警告里如实说明。此时**也不覆盖
     真身**（写不进去）；落点根下那份（"下次的真身"）已换成功。
+
+    **先换自更新组、再换脚本自己**（本轮实证的死锁）：新脚本在**导入期**就读配置
+    （`_PATHCONFIG = _load_pathconfig()`，如 `template_dir`），而读取层与配置属于
+    `INSTALL_SCRIPTS`、排在清单末尾、要等重启后的那一轮才取——于是"换了新脚本、当场重启"的
+    那一轮在 import 阶段就 `AttributeError`，**永远走不到取配置那一步**（连 `--list` 都起不来）。
+    故脚本变了的这一轮，先把**它启动所依赖的那一份读取层与配置**（`_refresh_bootstrap`）取到
+    真身旁，再换脚本、再重启；取不到时**如实警告、不换脚本**——否则换上去就是一份起不来的
+    脚本，比"这一轮仍按旧口径取"更坏。
     """
     local = _this_file()
     try:
@@ -1359,6 +1425,16 @@ def _refresh_self(base, out_dir, cwd):
                 return None
     except OSError:
         pass                        # 读不到本地那份（权限等）：照"不同"处理，取回的那份仍写出去
+    # 新脚本在导入期就读配置（见上），故先把它的启动依赖取齐；取不齐就不换——换上一份
+    # import 阶段就退出的脚本，比"本轮仍按旧口径取"更坏（连 --list 都起不来）。
+    ok, note = _refresh_bootstrap(base)
+    if not ok:
+        print("警告: 新脚本的启动依赖没取齐，本轮不换脚本——重跑一次（或修好网络/权限）即可",
+              file=sys.stderr)
+        return None
+    if note:
+        print(f"更新: 自更新前置组已取齐（{note}）——新脚本的启动依赖与本轮脚本同批到位",
+              file=sys.stderr)
     # 落盘**逐处试**（不是先选一处、写不进去就放弃）：写位是按 `os.access`/"最近可写的祖先"
     # 估的，而真实可写性与它不总一致（ACL、只读挂载、祖先可写而这一级建不出来）——第一处
     # 写失败时后面那几处**可能写得进去**，那时"无处落盘"是假结论、待换标记也就白丢了。
@@ -1970,8 +2046,9 @@ def fetch_install_scripts(base, out_dir, keep, total=0):
     `--no-scripts` 时调用方不调本函数。语义与规范副本一致：**以远程为准**、失败保留
     本地已有那一份（判据与理由见 `download_one`——同一套"内容不同才落盘 + 原子替换"）。
 
-    配置（`specs-config.toml`）**不在这里**：它排在索引之后（见头部「更新的次序」），
-    由 `fetch_config` 取——两件事合在一处时，配置就会跟着安装脚本一起落在索引之前。
+    配置（`specs-config.toml`）**不在这里**：它排在**安装脚本之前**（见头部「更新的次序」），
+    由 `fetch_config` 先取——新 py 与读取层在**导入期**就读它，反过来先落 py、后落配置，
+    中途断了就是"新 py + 旧配置"，下一次启动直接 `AttributeError`。
     """
     results = []
     for rel in INSTALL_SCRIPTS:
@@ -1982,11 +2059,14 @@ def fetch_install_scripts(base, out_dir, keep, total=0):
 
 
 def fetch_config(base, out_dir, keep, total=0):
-    """把运行期配置取到落点**根下**——**这一串的最后一步**（见头部「更新的次序」）。
+    """把运行期配置取到落点**根下**——**排在安装脚本之前**（见头部「更新的次序」）。
 
-    **与安装脚本分开、且排在索引之后**：配置决定落点与口令入口的取值，而它是启动时读入的，
-    故这一轮取到的字节**下一轮才生效**（排在前面也只是"取了但本轮不用"）。顺序因此按
-    "先索引、后配置"钉死——两件事合在一处时，配置会跟着安装脚本落在索引之前。
+    **与安装脚本分开、且必须排在它们之前**（用户口径：先下载配置，再下载 py 脚本）：配置
+    决定落点与口令入口的取值，也是**新 py 与读取层的启动依赖**（导入期就读）——先落配置、
+    再落 py，中途断了最坏停在"新配置 + 旧 py"（旧 py 读新配置向后兼容），下一次仍起得来；
+    反过来先落 py、后落配置，断了就是"新 py + 旧配置"，下一次启动当场 `AttributeError`，
+    且自己修不回来（连导入都过不去）。这一轮取到的字节仍**下一轮才生效**（启动时已读入），
+    但"先落哪一份"决定的不是生效时机，而是**断在半路时还能不能起来**。
     `--no-scripts` 时与安装脚本一组跳过（同一批"脚本侧"的取值）。
     """
     return [download_one(base, CONFIG_IN_SCRIPTS_DIR, out_dir, keep, total)]
@@ -2489,17 +2569,23 @@ def main(argv=None):
         except Exception as e:          # noqa: BLE001 - 同上（README.adoc 等有则取项）
             _progress(total, rel, "失败", f"取回时发生意外异常: {e!r}", 0.0)
             results.append((rel, "fail", f"取回时发生意外异常: {e!r}"))
+    # **配置先取、安装脚本后取**（用户口径：先下载配置、再下载 py 脚本）：配置是启动依赖，
+    # 新 py 在**导入期**就读它——顺序反了时，中途断了会停在"新 py + 旧配置"，下一次启动
+    # 直接 `AttributeError`；先配置后 py 则最坏停在"新配置 + 旧 py"（旧 py 读新配置向后兼容），
+    # 下一次仍起得来、重跑一次即补齐。`--no-scripts` 时与安装脚本同开同关。
+    if not args.no_scripts:
+        results.extend(fetch_config(base, install_scripts_dir(), args.keep, total))
     # 安装脚本落**落点根下**：这是"下载的文件一律只落这一个地方"里
     # 「安装脚本」那一半——取完规范就不必再手工下载一遍入口（见脚本头部「落点」）。
     # 清单在 `INSTALL_SCRIPTS`，与本脚本同处 `script/`；`--no-scripts` 时整组跳过。
+    # 它**排在配置之后**：这一组里有 py 与读取层，两者都在启动时读配置（见上一条）。
     if not args.no_scripts:
         results.extend(fetch_install_scripts(base, install_scripts_dir(), args.keep, total))
     # 索引**每轮都核一遍**：它不在清单里，`update_self` 又只在脚本自己变了时才动手——不单列
     # 这一步时，"每轮取最新"只覆盖到规范副本与脚本，索引会停在上一次脚本变动的那一版
     # （看着齐全、其实少了几份，见 `refresh_lagging_followups`）。
-    # 它排在**配置之前**、算它的也是**这一份已经更新过的自己**：它列着什么，取决于
-    # "谁在算"——步骤提到前面，读者按站点找文件时看到的那一份就还是旧脚本算出来的
-    # （新增/改名的文件静默不在索引里）。`--list` 不取文件，故也不取它。
+    # 它算它的也是**这一份已经更新过的自己**：它列着什么，取决于"谁在算"——用旧脚本算出来的
+    # 还是旧目录（新增/改名的文件静默不在索引里）。`--list` 不取文件，故也不取它。
     # 清单里列着的提示词**这一轮取到了哪几份**：判据是这一轮的结果，不是"落点里在不在"
     # ——落点只进不出、跨来源共用，按它在不在判会把上一轮的结果读成本轮的。失败项不进集合
     # （"远端没有这一份"与"落盘失败"都以 `fail` 记，见 `download_one`）。
@@ -2510,10 +2596,6 @@ def main(argv=None):
                             if r[0].startswith(SOLUTIONS_DIR + "/") and r[1] != "fail")
     if not args.list:
         refresh_lagging_followups(base)
-        # **配置最后取**（头部「更新的次序」的末格）：它决定落点与口令入口的取值、且启动时
-        # 读入，故这一轮取到的字节下一轮才生效——排在索引之前也只是"取了但本轮不用"。
-        if not args.no_scripts:
-            results.extend(fetch_config(base, install_scripts_dir(), args.keep, total))
         # **口令入口**（用户口径：『没有命令 你不能加进去吗？就一句话的事情』）：提示词取到了
         # 但还得人肉复制，等于没取——故落点根下与各 agent 命令位各生成一份，`<口令> <名>` 即可
         # 把装配好的整段打给会话。生成与否取自"这一轮认不认得提示词那一层"（`_PROMPTS_INDEX_TEXT`），

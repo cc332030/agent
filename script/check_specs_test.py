@@ -29857,28 +29857,48 @@ class TestCheckFetchSelfUpdateGuard(CheckSpecsTestCase):
         # 被抽掉——次序就只剩 `main` 的调用行，下一次改动看不出它是定稿，随手调一行即丢
         self._write_valid()
         self._mutate(self.SCRIPT,
-                     "bat → py → 下载新 py → 执行新 py → 下载新索引 → 下载新配置", "")
+                     "bat → py → 自更新（取启动依赖 → 下载并执行新 py）→ 下载配置 → 下载安装脚本（含 py）→ 下载索引", "")
         self._run()
         self.assertIn("更新的次序", self.error_texts())
 
-    def test_config_fetched_before_index_reports(self):
-        # 反例⑮（同一条次序的另一半）：两处都还在，但**配置的调用挪到了索引之前**——
-        # 只核"都在"时这一改照样全绿，而"配置最后取"就只剩注释里那一句
+    def test_config_after_install_scripts_reports(self):
+        # 反例⑮（同一条次序的另一半）：几处都还在，但**配置的调用挪到了安装脚本之后**——
+        # 只核"都在"时这一改照样全绿，而"先配置、后 py"就只剩注释里那一句；真跑起来时
+        # 中途断了就是"新 py + 旧配置"，下一次启动当场 AttributeError
         self._write_valid()
-        # 变异按**实际形态**取块——索引调用与配置调用之间隔着两行说明，只取调用行时
-        # `replace` 空转，变异没发生、判据自然不报（反例就假绿）
+        # 变异按**实际形态**取块——两段之间隔着说明注释，只取调用行时 `replace` 空转，
+        # 变异没发生、判据自然不报（反例就假绿）
         self._mutate(
             self.SCRIPT,
-            "        refresh_lagging_followups(base)\n"
-            "        # **配置最后取**（头部「更新的次序」的末格）：它决定落点与口令入口的取值、且启动时\n"
-            "        # 读入，故这一轮取到的字节下一轮才生效——排在索引之前也只是\"取了但本轮不用\"。\n"
-            "        if not args.no_scripts:\n"
-            "            results.extend(fetch_config(base, install_scripts_dir(), args.keep, total))\n",
-            "        if not args.no_scripts:\n"
-            "            results.extend(fetch_config(base, install_scripts_dir(), args.keep, total))\n"
-            "        refresh_lagging_followups(base)\n")
+            "    if not args.no_scripts:\n"
+            "        results.extend(fetch_config(base, install_scripts_dir(), args.keep, total))\n"
+            "    # 安装脚本落**落点根下**：这是\"下载的文件一律只落这一个地方\"里\n"
+            "    # 「安装脚本」那一半——取完规范就不必再手工下载一遍入口（见脚本头部「落点」）。\n"
+            "    # 清单在 `INSTALL_SCRIPTS`，与本脚本同处 `script/`；`--no-scripts` 时整组跳过。\n"
+            "    # 它**排在配置之后**：这一组里有 py 与读取层，两者都在启动时读配置（见上一条）。\n"
+            "    if not args.no_scripts:\n"
+            "        results.extend(fetch_install_scripts(base, install_scripts_dir(), args.keep, total))\n",
+            "    if not args.no_scripts:\n"
+            "        results.extend(fetch_install_scripts(base, install_scripts_dir(), args.keep, total))\n"
+            "    if not args.no_scripts:\n"
+            "        results.extend(fetch_config(base, install_scripts_dir(), args.keep, total))\n")
         self._run()
         self.assertIn("先后不对", self.error_texts())
+
+    def test_bootstrap_deleted_reports(self):
+        # 反例（本轮实测）：取启动依赖的执行体被删——新脚本导入期多读一个配置项时，
+        # 换上新脚本、当轮重启即 AttributeError，永远走不到清单末尾才取配置那一步
+        self._write_valid()
+        self._mutate(self.SCRIPT, "def _refresh_bootstrap(base):", "def no_bootstrap(base):")
+        self._run()
+        self.assertIn(self.SCRIPT, self.error_texts())
+
+    def test_bootstrap_call_removed_reports(self):
+        # 只留定义、把调用删掉：新脚本换上去时启动依赖还是旧的，重启即起不来
+        self._write_valid()
+        self._mutate(self.SCRIPT, "    ok, note = _refresh_bootstrap(base)\n", "")
+        self._run()
+        self.assertIn(self.SCRIPT, self.error_texts())
 
     def test_cleanup_bound_to_order_reports(self):
         # 反例⑯（用户口径：『移除旧 py 不限定阶段』）：头部那句"都行"被抽掉——清理从此
