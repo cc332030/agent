@@ -1,0 +1,50 @@
+# 『副作用记录落在唯一真源核心节点』防线（**用户提出**）。
+#
+# 用户口径：日志、通知、留痕等等（包括限不限于）要在核心节点（唯一真源核心节点，需要先
+# 调整节点为唯一真源）上去记录（可以用 aop 之类的方式，不限定方式，只要保证在核心流程那就
+# 行），不然一不小心就丢失了（怕影响性能可以异步，默认同步）。补充：核心节点指真做"那件事"
+# 的时候，不是前面的计算流程（算出来结果不代表真做了）。
+#
+# 判据本体唯一落 specs/general/coding.adoc「副作用必须落在唯一真源核心节点」：核心节点＝真做
+# 那件事的执行点，先收敛唯一真源再挂记录，记录只落那一处，位置只按"保证在核心流程里"判不限
+# 手段，默认同步、异步须显式声明丢失窗口且仍由核心节点触发。本道只钉文本与登记是否仍在；
+# 某处是否真是核心节点、记录是否真在核心流程里发生、异步丢失窗口处置是否真落地属运行时事实
+# 与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。与 check_single_flow_guard（钉
+# 一件事只有一条逻辑）、check_log_path_guard（钉日志落盘路径）分工不同、判据对象不同、均不复制正文。
+
+[[guards.check_side_effect_at_core_guard]]
+file = "specs/general/coding.adoc"
+section = "副作用必须落在唯一真源核心节点（日志/通知/留痕/审计一类）"
+kind = "section_groups"
+token_list = "SIDE_EFFECT_AT_CORE_SECTION_ANCHORS"
+message = "副作用落核心节点防线：{file}「副作用必须落在唯一真源核心节点」缺失要点 {missing}——{desc}"
+
+[[guards.check_side_effect_at_core_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "要定副作用记录落在哪、会不会丢",
+    "specs/general/coding.adoc",
+]
+message = "副作用落核心节点防线：调度器 {file} 未登记识别特征 {missing}——要记录日志/通知/留痕时不会加载该节"
+
+[[guards.check_side_effect_at_core_guard]]
+file = "specs/general/coding.adoc"
+kind = "file_tokens"
+tokens = ["副作用记录落在唯一真源核心节点（日志/通知/留痕/审计/埋点一类记在哪、默认同步异步须声明）"]
+message = "副作用落核心节点防线：族入口 {file} 的「本族怎么加载」未登记触发面 {missing}——按族加载时取不到该主题"
+
+[[guards.check_side_effect_at_core_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "副作用记录落在唯一真源核心节点",
+    "默认同步、异步须显式声明丢失窗口并仍由核心节点触发",
+]
+message = "副作用落核心节点防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_side_effect_at_core_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_side_effect_at_core_guard 钉住 `specs/general/coding.adoc`"]
+message = "副作用落核心节点防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

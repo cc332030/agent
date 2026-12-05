@@ -33789,6 +33789,122 @@ class TestCheckGracefulShutdownGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckSideEffectAtCoreGuard(CheckSpecsTestCase):
+    """钉住『副作用记录落在唯一真源核心节点』防线（用户提出）。
+
+    用户口径：日志/通知/留痕等要在核心节点（唯一真源核心节点，先调整节点为唯一真源）
+    上记录，可用 aop 之类方式、不限手段，只要保证在核心流程里；默认同步，怕影响性能
+    可异步。夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，不把"某处是否真是
+    核心节点、记录是否真在核心流程发生"这类运行时事实交给机械判据。
+    """
+
+    FILES = ("specs/general/coding.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py")
+    SOURCE, COMMON, README, LEDGER = FILES
+    # coding.adoc 既是判据本体又承载族入口加载表，夹具取整族拼接文本。
+    CODING = "specs/general/coding.adoc"
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_side_effect_at_core_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.SOURCE]
+        start = t.index("== 副作用必须落在唯一真源核心节点")
+        self.write(self.SOURCE, t[:start])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_core_node_definition_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**核心节点**＝**真正做出那件事的那一处执行点**",
+                             "**核心节点**＝**流程里任意一处计算步骤**")
+        self.assertTrue(cm.errors)
+
+    def test_record_only_at_core_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**记录必须落在核心节点、且只落唯一真源那一处（L1）**",
+                             "**记录可散落在各计算处、不必唯一（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_position_by_core_flow_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**位置用\"保证在核心流程里\"判定，不绑定具体手段（L1）**",
+                             "**必须直接写在执行点、不得用任何切面（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_observability_boundary_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**与通用可观测性的边界（L1，防误伤）**",
+                             "**入口日志一律禁止、链路埋点也受本节约束（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_sync_default_async_declared_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**同步为默认、异步须显式声明且仍由核心节点触发（L1）**",
+                             "**一律异步、无需声明丢失窗口（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_async_loss_window_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**丢失与失败窗口的处置**",
+                             "**丢失窗口无需处置**")
+        self.assertTrue(cm.errors)
+
+    def test_scheduler_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要定副作用记录落在哪、会不会丢",
+                             "要定别的事落在哪、会不会丢")
+        self.assertTrue(cm.errors)
+
+    def test_family_registration_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "副作用记录落在唯一真源核心节点（日志/通知/留痕/审计/埋点一类记在哪、默认同步异步须声明）",
+                             "代码组织与质量：抽不抽公共件、质量下限、日志")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "副作用记录落在唯一真源核心节点",
+                             "记录落点无约定")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_side_effect_at_core_guard 钉住 `specs/general/coding.adoc`",
+                             "check_side_effect_at_core_guard 钉住 `specs/general/nowhere.adoc`")
+        self.assertTrue(cm.errors)
+
+
 class TestCheckDesignPatternFirstGuard(CheckSpecsTestCase):
     """钉住『设计模式优先』（用户提出）：先设计后写、不满足才普通写、本可替换算问题、重构落地。
 
