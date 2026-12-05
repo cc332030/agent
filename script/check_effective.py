@@ -1342,6 +1342,11 @@ MECHANISMS = [
      "script/check_specs.py",
      "check_graceful_shutdown_guard",
      "check_graceful_shutdown_guard 钉住 `specs/general/coding-runtime.adoc` 的「让程序自己结束」一节（识别判据按行为命中不按手段名、默认先请求自行退出并给收尾时间、强制终止收窄为无出口或超时未退两类兜底、请求须经程序声明的关闭能力、收尾时间可判定、兜底仍按既有归口与失败面并回指 collab.adoc 与 coding-artifact.adoc、依据与取舍声明）+ 调度器识别特征、族入口 coding.adoc 加载表、公开面 README 登记；只钉文本与落点，『某程序是否真按请求自行退出、收尾是否真完成』属运行时事实与语义判断，交人/子 agent 复核"),
+    ("副作用记录落在唯一真源核心节点（日志/通知/留痕/审计/埋点一类记在哪、默认同步异步须声明）",
+     "specs/general/coding.adoc「副作用必须落在唯一真源核心节点（日志/通知/留痕/审计一类）」+ AGENTS_COMMON.adoc、README.adoc",
+     "script/check_specs.py",
+     "check_side_effect_at_core_guard",
+     "check_side_effect_at_core_guard 钉住 `specs/general/coding.adoc` 的「副作用必须落在唯一真源核心节点」一节（核心节点＝真做那件事的执行点不是前面的计算、先收敛唯一真源再挂记录、记录只落唯一真源核心节点一处、位置只按保证在核心流程里判不限手段、默认同步且异步须显式声明丢失窗口并仍由核心节点触发、存量边界、依据与取舍声明）+ 调度器识别特征、族入口 coding.adoc 加载表、公开面 README 登记；只钉文本与落点，『某处是否真是核心节点、记录是否真在核心流程里发生、异步丢失窗口处置是否真落地』属运行时事实与语义判断，交人/子 agent 复核"),
 ]
 
 
