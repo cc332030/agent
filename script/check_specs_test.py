@@ -38385,5 +38385,111 @@ class TestTemplateDistributionCoverage(CheckSpecsTestCase):
         self.assertIn("ui-tokens.adoc", self.error_texts())
 
 
+class TestCheckAuthLockoutVerificationGuard(CheckSpecsTestCase):
+    """『会消耗不可逆认证额度的验证』防线：只钉判据文本与四处登记在不在。
+
+    用户报的失效：WebView2 验证频繁触发用户验证失败、把 Windows 账号锁死；反例取
+    "判据被抽走/登记缺一处"的形态——正文读起来仍成立，但那条判据不再可被反证。
+    """
+
+    SECTION = None  # 在 _section() 里从真文件现取该条 bullet，避免夹具自带一份会漂移的锚点
+    DICT = (
+        "== 本文件的字典（本文件使用的名称，定义写在这里）\n\n"
+        "**会消耗不可逆认证额度的验证**：定义与逐条判据在本文件「编译/运行验证」。\n"
+    )
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        self.write_rules_fixture()
+
+    def _section(self) -> str:
+        """从真文件现取该条 bullet 的逐字副本（夹具不再自带一份会漂移的锚点）。"""
+        text = self.read_real("specs/general/verify.adoc")
+        start = text.index("* **会消耗不可逆认证额度的验证")
+        end = text.index("\n== ", start)
+        return text[start:end] + "\n"
+
+    def _write_valid(self, section: str = None, dictionary: str = None) -> None:
+        self.write("specs/general/verify.adoc",
+                   (self.DICT if dictionary is None else dictionary) + "\n"
+                   "== 编译/运行验证\n\n" +
+                   (self._section() if section is None else section))
+        self.write("script/check_effective.py",
+                   '("会消耗不可逆认证额度的验证", "specs/general/verify.adoc",\n'
+                   ' "script/check_specs.py",\n'
+                   ' "check_auth_lockout_verification_guard 钉住 `specs/general/verify.adoc`"),\n'
+                   '# check_auth_lockout_verification_guard 钉住会消耗不可逆认证额度的验证 `specs/general/verify.adoc`\n')
+        self.write("AGENTS_COMMON.adoc",
+                   "* **编译/运行/分步验证**（网页验证要选浏览器/内核时，"
+                   "担心把账号锁死）→ 会消耗不可逆认证额度 → WebView2。\n* 别的行\n")
+        self.write("README.adoc",
+                   "验证（`verify.adoc`；含**会消耗不可逆认证额度**——WebView2 内核选手段）\n")
+
+    def _run(self):
+        cm.check_auth_lockout_verification_guard()
+
+    def test_valid_passes(self):
+        self._write_valid()
+        self._run()
+        self.assertEqual(cm.errors, [])
+
+    def test_shape_not_product_list_removed_reports(self):
+        self._write_valid(self._section().replace("**按形态判，不按产品名清单判**", "按产品名判"))
+        self._run()
+        self.assertIn("按形态判，不按产品名清单判", self.error_texts())
+
+    def test_irreversible_anchor_removed_reports(self):
+        self._write_valid(self._section().replace("会写账号失败计数的验证属**不可逆**", "这类验证可重复"))
+        self._run()
+        self.assertIn("会写账号失败计数的验证属**不可逆**", self.error_texts())
+
+    def test_threshold_confirmation_removed_reports(self):
+        self._write_valid(self._section().replace(
+            "**服务端失败阈值已放宽到本次验证不会触发锁定**", "阈值不用确认"))
+        self._run()
+        self.assertIn("服务端失败阈值已放宽到本次验证不会触发锁定", self.error_texts())
+
+    def test_no_retry_as_password_removed_reports(self):
+        self._write_valid(self._section().replace(
+            "不得把内核自身触发的计数失败当成账号口令问题反复重试", "失败就重试"))
+        self._run()
+        self.assertIn("不得把内核自身触发的计数失败当成账号口令问题反复重试", self.error_texts())
+
+    def test_judgement_criteria_removed_reports(self):
+        self._write_valid(self._section().replace("**判定标准（任一命中即不合规）**", "判定标准：略"))
+        self._run()
+        self.assertIn("判定标准（任一命中即不合规）", self.error_texts())
+
+    def test_boundary_removed_reports(self):
+        self._write_valid(self._section().replace("不改变「按需验证」的验不验与覆盖面", "这条也要改覆盖面"))
+        self._run()
+        self.assertIn("不改变「按需验证」的验不验与覆盖面", self.error_texts())
+
+    def test_dictionary_missing_reports(self):
+        self._write_valid(dictionary="== 本文件的字典\n\n**别的名称**：见别处。\n")
+        self._run()
+        self.assertIn("本文件的字典", self.error_texts())
+
+    def test_ledger_missing_reports(self):
+        self._write_valid()
+        self.write("script/check_effective.py", "# 什么都没登记\n")
+        self._run()
+        self.assertIn("check_auth_lockout_verification_guard", self.error_texts())
+
+    def test_dispatcher_missing_reports(self):
+        self._write_valid()
+        self.write("AGENTS_COMMON.adoc", "* **编译/运行/分步验证**（要验证）\n")
+        self._run()
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
+    def test_public_surface_missing_reports(self):
+        self._write_valid()
+        self.write("README.adoc", "验证（`verify.adoc`；含验证总纲）\n")
+        self._run()
+        self.assertIn("README.adoc", self.error_texts())
+
+
 if __name__ == "__main__":
     unittest.main()

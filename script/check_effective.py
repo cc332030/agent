@@ -1347,6 +1347,11 @@ MECHANISMS = [
      "script/check_specs.py",
      "check_side_effect_at_core_guard",
      "check_side_effect_at_core_guard 钉住 `specs/general/coding.adoc` 的「副作用必须落在唯一真源核心节点」一节（核心节点＝真做那件事的执行点不是前面的计算、先收敛唯一真源再挂记录、记录只落唯一真源核心节点一处、位置只按保证在核心流程里判不限手段、默认同步且异步须显式声明丢失窗口并仍由核心节点触发、存量边界、依据与取舍声明）+ 调度器识别特征、族入口 coding.adoc 加载表、公开面 README 登记；只钉文本与落点，『某处是否真是核心节点、记录是否真在核心流程里发生、异步丢失窗口处置是否真落地』属运行时事实与语义判断，交人/子 agent 复核"),
+    ("会消耗不可逆认证额度的验证（网页验证选内核避免把 Windows 账号锁死）",
+     "specs/general/verify.adoc「编译/运行验证」+ AGENTS_COMMON.adoc、README.adoc",
+     "script/check_specs.py",
+     "check_auth_lockout_verification_guard",
+     "check_auth_lockout_verification_guard 钉住 `specs/general/verify.adoc`「编译/运行验证」的「会消耗不可逆认证额度的验证：选内核/客户端避免把账号锁死」条（按形态判不按产品名、先判验证会不会留下真实失败计数、按内核认证计数形态选手段、未确认阈值安全前不得用会走 Windows 认证链的内核自动化登录、只能用该内核时须先取得阈值已放宽否则停下交用户、失败码先按内核与登录路径辨因不当口令重试、判定标准与边界、依据行与取舍声明、新名称入字典）+ 调度器识别特征、公开面 README 登记；只钉文本与落点，某内核在真实部署上到底计不计入失败计数、阈值是多少属运行时事实与语义判断，交人/子 agent 复核")
 ]
 
 
