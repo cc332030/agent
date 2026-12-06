@@ -707,6 +707,55 @@ class TestManifestParsing(_TmpDirCase):
         with self.assertRaises(OSError):
             module.manifest_targets("https://x.invalid")
 
+    def test_solutions_index_unreachable_counts_as_incomplete(self):
+        # 用户口径『所有方案必须和规范一起下载』：方案登记处取不到时须按**没取全**计
+        # （返回 False），不得当成"来源没有方案那一层"静默放行、退出码 0。
+        module = self._module()
+
+        def boom(*_a, **_kw):
+            raise OSError("网断了")
+
+        module.fetch_text = boom
+        self.assertEqual(([], False), module.solutions_missing("https://x.invalid"))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertFalse(module.report_solutions_missing("https://x.invalid"))
+        self.assertIn("按没取全计", err.getvalue())
+        self.assertIn("不当成取全了", err.getvalue())
+
+    def test_solutions_index_parses_zero_counts_as_incomplete(self):
+        # 登记处正文取到了、却一份方案都没解析出来（登记表写法变了）时，也必须按没取全计：
+        # 否则会被当成"取全了"、退出码 0——正是"看着取全了、方案却一份没下载"的失效形态。
+        module = self._module()
+        module.fetch_text = lambda *_a, **_kw: "这份正文里没有一条 link:solutions/*.adoc"
+        module._SOLUTIONS_TAKEN.clear()
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertFalse(module.report_solutions_missing("https://x.invalid"))
+        self.assertIn("没解析出任何方案", err.getvalue())
+        self.assertIn("按没取全计", err.getvalue())
+
+    def test_solutions_missing_names_the_undownloaded(self):
+        # 登记处列着的方案里这一轮没取到的须逐个报出名字、按没取全计。
+        module = self._module()
+        module.fetch_text = lambda *_a, **_kw: (
+            "link:solutions/method.adoc[元方案]\n"
+            "link:solutions/rate-calculation.adoc[速度]\n")
+        module._SOLUTIONS_TAKEN = {"solutions/method.adoc"}
+        self.assertEqual((["solutions/rate-calculation.adoc"], True),
+                         module.solutions_missing("https://x.invalid"))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertFalse(module.report_solutions_missing("https://x.invalid"))
+        self.assertIn("solutions/rate-calculation.adoc", err.getvalue())
+
+    def test_solutions_all_taken_is_complete(self):
+        module = self._module()
+        module.fetch_text = lambda *_a, **_kw: (
+            "link:solutions/method.adoc[元方案]\n")
+        module._SOLUTIONS_TAKEN = {"solutions/method.adoc"}
+        self.assertTrue(module.report_solutions_missing("https://x.invalid"))
+
     def test_template_refs_are_downloaded_with_specs(self):
         # 模板不在 specs/ 下、单独目录，但随规范一起下载：入口里指向模板目录的引用
         # 须进清单（用户口径：另建目录、不放 specs 下，但要和规范一起下载）。

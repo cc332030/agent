@@ -15947,6 +15947,7 @@ def check_solutions_distribution_guard():
         ('_PATHCONFIG.value("solutions.dir")', "方案目录须从配置取、不在脚本里写第二份"),
         ("SOLUTIONS_DOC_RE.findall", "脚本须按登记处的链接解析方案清单（登记即清单）"),
         ("report_solutions_missing", "脚本须按清单逐个核方案、缺的报出名字"),
+        ("按没取全计", "方案登记处取不到须按没取全计、退出码非 0——不得当成『来源没有方案那一层』静默跳过（用户口径：所有方案必须和规范一起下载）"),
     ):
         if token not in fetch:
             err(f"script/fetch-specs.py 缺失 `{token}`——{why}；"
