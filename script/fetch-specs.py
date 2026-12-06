@@ -58,8 +58,12 @@ fetch-specs.py - 把本规范集合（AGENTS_COMMON.adoc + specs/ + 任务提示
     机制形同没有）。换不动/留不下标记时**如实警告**、不得静默（同「落点只读」那条的效力边界口径）；
     **"取最新脚本"因此是每轮必然的一步**：它不另立第二套真源、也不引入校验和——更新的判据与
     规范副本**同一条**（取回的字节与本地逐字节比较），只是对象换成了本脚本自己；
-  - **一次取全**：一次运行把入口与其 `specs/`、以及提示词全部取回，调用方不必手拼逐条下载命令
-    （清单从入口自身解析，见上「文件清单」）；
+  - **一次取全**：一次运行把入口与其 `specs/`、提示词与**全部标准设计方案**取回，调用方不必手拼
+    逐条下载命令（清单从入口自身解析，见上「文件清单」）；
+  - **方案必须和规范一起取全**（用户口径：『所有方案必须和规范一起下载』）：方案与规范、提示词
+    同一轮取，方案登记处取不到、没解析出任何方案或登记的方案缺一份都**按没取全计、退出码非 0**
+    （`report_solutions_missing`），不得当成"来源没有方案那一层"就静默跳过——"看着取全了、方案却一份
+    没下载"正是要防的形态；
   - **取全这件事要核得出来**：提示词与规范、索引页**互不引用**，少一份不会有任何东西报错。
     故收尾按清单逐个核一遍（`report_prompts_missing`），缺的**报出名字并按失败计**——
     "看着取全了、其实少了几份"是本脚本最贵的一种失效形态；
@@ -750,15 +754,16 @@ def manifest_targets(base):
     if index:
         targets.append(index)
     targets += list(specs) + list(templates) + list(prompts)
-    # 标准设计方案：登记处自身即清单（与提示词同一条"登记即清单"口径）。登记处取不到时
-    # 不算失败（来源可能只是本规范集合的镜像、没有方案那一层），与提示词登记处同处置；
-    # 认出了登记处却一份都解析不到时才如实警告，避免"取不到方案"被静默当成"没有方案"。
+    # 标准设计方案：登记处自身即清单（与提示词同一条"登记即清单"口径）。方案与规范同一轮
+    # 取、必须一起到齐（用户口径：『所有方案必须和规范一起下载』）：登记处取不到不再是"来源
+    # 没有方案那一层"就静默跳过——如实警告，收尾的 `report_solutions_missing` 会按没取全计、
+    # 退出码非 0（与提示词登记处同处置）。
     solutions_index_text = ""
     try:
         solutions_index_text = fetch_text(base, SOLUTIONS_INDEX)
     except (OSError, http.client.HTTPException) as e:
-        print(f"说明: {SOLUTIONS_INDEX} 取不到，本轮不取标准设计方案"
-              f"（来源 {base} 可能没有方案那一层）：{e}", file=sys.stderr)
+        print(f"警告: {SOLUTIONS_INDEX} 取不到，本轮取不到标准设计方案"
+              f"（方案须与规范一起取全，本轮按没取全计）：{e}", file=sys.stderr)
     solutions = sorted(set(SOLUTIONS_DOC_RE.findall(solutions_index_text)))
     if solutions_index_text and not solutions:
         print(f"警告: {SOLUTIONS_INDEX} 里没解析出任何方案"
@@ -975,12 +980,23 @@ def solutions_missing(base):
 
 
 def report_solutions_missing(base):
-    """把"方案没取全"如实报出来（缺的逐个列出）——与 `report_prompts_missing` 同构。"""
+    """把"方案没取全"如实报出来（缺的逐个列出）——与 `report_prompts_missing` 同构。
+
+    **方案与规范同一轮取、必须一起到齐**（用户口径：『所有方案必须和规范一起下载』）：
+    登记处取不到时按**没取全**计（不是"来源没有方案层"就当作本来无需取）——把没核到的
+    写成取全了，正是"看着齐全、方案却一份没下载"那种失效被静默放过的形态。
+    """
     missing, checkable = solutions_missing(base)
     if not checkable:
-        print(f"说明: 核不到方案是否取全——{SOLUTIONS_INDEX} 取不到"
-              "（来源可能没有方案那一层，本轮按没有方案计）", file=sys.stderr)
-        return True
+        print(f"警告: 核不到方案是否取全——{SOLUTIONS_INDEX} 取不到"
+              "（本轮按没取全计，不当成取全了）", file=sys.stderr)
+        return False
+    if not missing and not _SOLUTIONS_TAKEN:
+        # 登记处正文取到了、却一份方案都没解析出来（登记表写法变了）：这也是"方案没下载"。
+        # 否则会被当成"取全了"、退出码 0——正是"看着取全了、方案却一份没下载"的失效形态。
+        print(f"警告: {SOLUTIONS_INDEX} 里没解析出任何方案"
+              "（登记表写法可能变了，本轮按没取全计、不当成取全了）", file=sys.stderr)
+        return False
     if missing:
         print(f"警告: 标准设计方案有 {len(missing)} 份这一轮没取到"
               f"（{SOLUTIONS_INDEX} 里列着它们）：{'、'.join(missing)}"
