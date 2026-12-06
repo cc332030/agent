@@ -1,0 +1,57 @@
+# 『会消耗不可逆认证额度的验证：选内核/客户端避免把账号锁死』防线（用户提出）。
+#
+# 用户口径：网页验证时，某种 WebView2 验证经常触发用户验证失败，导致
+# windows 用户被卡死；emobile 项目有文档记录明细；要求加一条验证的规范。
+# emobile 的真实记录（test/e2e/real/README.adoc「为什么用 Chrome 不用 Edge」）：
+# Edge/WebView2 的失败走 type=2 + Advapi + 0xc000006a（真·密码错误），在"3 次即锁"策略下
+# 会把 Windows 账号锁死；Chrome 走 LogonProcessName=Chrome + sub=0x0，不计入密码失败。
+#
+# 判据本体唯一落 specs/general/verify.adoc「编译/运行验证」的该条 bullet：先判验证会不会
+# 留下真实失败计数、按内核认证计数形态选手段、未确认阈值安全前不得用会走 Windows 认证链的
+# 内核自动化登录、失败码先辨因不当口令问题重试；只按形态判不按产品名清单判。
+# 本道只钉**文本与登记在不在**；某内核在真实部署上到底计不计入失败计数、阈值是多少属
+# 运行时事实与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
+
+[[guards.check_auth_lockout_verification_guard]]
+file = "specs/general/verify.adoc"
+section = "编译/运行验证"
+kind = "section_groups"
+token_list = "AUTH_LOCKOUT_SECTION_ANCHORS"
+message = "会消耗不可逆认证额度的验证防线被破坏：{file}「编译/运行验证」缺失要点 {missing}——{desc}；缺则该条不再拦住'用 WebView2/Edge 自动化登录把 Windows 账号锁死'"
+
+# 新名称须按数据字典入本文件字典（核对面收在字典节内，防正文兜住字典缺登记）。
+[[guards.check_auth_lockout_verification_guard]]
+file = "specs/general/verify.adoc"
+section = "本文件的字典（本文件使用的名称，定义写在这里）"
+kind = "section_groups"
+groups = [
+    [
+        "名称已入字典",
+        ["**会消耗不可逆认证额度的验证**"],
+        "缺登记则新名称没有唯一检索落点（数据字典「新增与调整内容时都须判定」），正文与字典各自漂移",
+    ],
+]
+
+# 台账登记（check_effective.py）：点了名的防线须在台账里看得到。
+[[guards.check_auth_lockout_verification_guard]]
+file = "script/check_effective.py"
+anchor = ["check_auth_lockout_verification_guard", "会消耗不可逆认证额度的验证"]
+tokens = ["check_auth_lockout_verification_guard", "会消耗不可逆认证额度的验证"]
+kind = "line_tokens"
+message = "会消耗不可逆认证额度的验证防线未登记：{file} 里凡提到 `check_auth_lockout_verification_guard` 的行都须同时写明『会消耗不可逆认证额度的验证』（缺 {missing}）——台账不登记即这条判据在「定义了但没人跑」的清单里看不见"
+
+# 调度器登记：网页验证/选内核时须能被加载。
+[[guards.check_auth_lockout_verification_guard]]
+file = "AGENTS_COMMON.adoc"
+anchor = ["编译/运行/分步验证", "会消耗不可逆认证额度"]
+tokens = ["会消耗不可逆认证额度", "WebView2"]
+kind = "line_tokens"
+message = "会消耗不可逆认证额度的验证未进调度器：AGENTS_COMMON.adoc 里提到「编译/运行/分步验证」的那一行须同时写明『会消耗不可逆认证额度/WebView2』（缺 {missing}）——判据写全了，加载调度器上找不到入口，做网页验证时也不会被想起来"
+
+# 公开面登记：引用方唯一看得见的目录说明。
+[[guards.check_auth_lockout_verification_guard]]
+file = "README.adoc"
+anchor = ["verify.adoc", "会消耗不可逆认证额度"]
+tokens = ["会消耗不可逆认证额度"]
+kind = "line_tokens"
+message = "会消耗不可逆认证额度的验证未进公开面：README.adoc 里提到 `verify.adoc` 的那一行须同时写明『会消耗不可逆认证额度』（缺 {missing}）——公开面漏登记即这份判据只在本仓库里成立"
