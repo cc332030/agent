@@ -22554,6 +22554,8 @@ class TestCheckSpecFetchGuard(CheckSpecsTestCase):
             rc, so, se = self._run_fetch(base, home=home)
             self.assertEqual(0, rc, se + so)
             self.assertIn("新取", so)
+            # 收尾须**点名**新取的那一份（不能只报个数让人回头翻进度行）
+            self.assertIn("[新取] AGENTS_COMMON.adoc", so)
             local = os.path.join(out_dir, "AGENTS_COMMON.adoc")
             with open(local, "rb") as fh:
                 self.assertEqual(entry, fh.read())
