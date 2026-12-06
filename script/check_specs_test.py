@@ -37028,7 +37028,8 @@ class TestCheckInstallerModesGuard(CheckSpecsTestCase):
 
     用户口径：setup exe 三种模式（正常/无人值守/静默），无人值守界面显示不弹提示、
     失败停错误界面显示错误、成功正常关界面；静默无界面、全流程日志落文件含错误、
-    不阻塞、返回正确状态码；停服务/关进程强制归口安装程序，兜底默认不做。
+    不阻塞、返回正确状态码；停服务/关进程强制归口安装程序，兜底默认不做，
+    执行 setup 前调用方不得先关进程/停服务/触发卸载。
     夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，不把"某安装程序实际
     是否真按某模式运行、失败是否真返回正确状态码"这类运行时事实交给机械判据。
     """
@@ -37143,6 +37144,12 @@ class TestCheckInstallerModesGuard(CheckSpecsTestCase):
         self._run_guard_with(self.SOURCE,
                              "**停服务、关进程统一归口安装程序（L1）**",
                              "**停服务、关进程各方可自行处理（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_pre_setup_no_kill_removed_reports(self):
+        self._run_guard_with(self.SOURCE,
+                             "**执行 setup exe 前不得由调用方先关进程、停服务或触发卸载（L1）**",
+                             "**执行 setup exe 前可先关进程、停服务或触发卸载（L1）**")
         self.assertTrue(cm.errors)
 
     def test_fallback_default_off_removed_reports(self):

@@ -9,7 +9,8 @@
 # 关进程归口」与「系统托盘图标的交互」两节：按五个行为形态判三模式、无人值守界面显示不弹提示不阻塞且失败停错误界面
 # 成功关界面、静默无界面日志落文件含错误且返回正确状态码、两种模式都不得把错误做成无人知、
 # 状态码回指 script.adoc「退出码约定」与日志回指 coding.adoc「日志」不另立第二套、停服务关进程
-# 强制归口安装程序、兜底默认关闭显式开启才生效、依据与取舍声明。三处登记在调度器、公开面与
+# 强制归口安装程序、兜底默认关闭显式开启才生效、执行 setup 前调用方不得先关进程/停服务/
+# 触发卸载而由 setup 自己关进程覆盖旧文件、依据与取舍声明。三处登记在调度器、公开面与
 # 台账。本道只钉判据本体、加载门与登记是否仍在；某安装程序实际是否真按某模式运行、某次
 # 失败是否真返回了正确状态码属运行时事实与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
 
@@ -31,7 +32,7 @@ message = "系统托盘防线：{file}「系统托盘图标的交互」缺失要
 file = "script/specs-rules/installer-modes/tokens.toml"
 kind = "anchor_count"
 token_list = "INSTALLER_MODES_SECTION_ANCHORS"
-min = 14
+min = 15
 
 [[guards.check_installer_modes_guard]]
 file = "AGENTS_COMMON.adoc"
