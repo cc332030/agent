@@ -38498,5 +38498,297 @@ class TestCheckAuthLockoutVerificationGuard(CheckSpecsTestCase):
         self.assertIn("README.adoc", self.error_texts())
 
 
+class TestCheckDefinitionPriorityGuard(CheckSpecsTestCase):
+    """钉住『多处要用的取值按在线配置→离线配置→枚举→常量择一处定义、各处引用、禁止写死』防线（用户提出）。
+
+    用户口径：三方接口地址写在配置/枚举/常量里，按顺序作优先级，各处引用，禁止写死；
+    调整口径：优先级为在线配置→离线配置→枚举→常量，在线可覆盖离线、不常改优先离线、
+    条件分支/参数逻辑判断可考虑放枚举，不限于 URL。
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，
+    『某载体是否真可用、使用点是否真写死』属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    FILES = ("specs/general/coding-runtime.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py")
+    RUNTIME, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_definition_priority_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_rule_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**多处要用的取值按「在线配置 → 离线配置 → 枚举 → 常量」的优先级择一处定义、各处引用该处（L1）**",
+                             "**多处要用的取值任选一处定义（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_priority_order_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**按提到的先后择最先可用的一档**",
+                             "**按实现的方便择一档**")
+        self.assertTrue(cm.errors)
+
+    def test_url_no_count_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**URL 一类取值不看次数**",
+                             "**URL 一类取值按出现次数判**")
+        self.assertTrue(cm.errors)
+
+    def test_url_domain_path_split_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "URL 常拆开写成域名与路径，域名、路径各自也是本条所指的取值、同样按本条办",
+                             "URL 拆开写域名与路径时不按本条办")
+        self.assertTrue(cm.errors)
+
+    def test_url_single_use_still_applies_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**没有用到、只用到一次也按本条办**",
+                             "**没用到或只用一次的不按本条办**")
+        self.assertTrue(cm.errors)
+
+    def test_url_literal_criterion_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "含 URL 只出现一次或当前无人调用时仍就地写死",
+                             "URL 只出现一次时可就地写死")
+        self.assertTrue(cm.errors)
+
+    def test_tier_selection_online_override_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "在线配置覆盖离线配置时，离线配置那一份是默认值、在线值是运行期覆盖，两者是**同一取值的默认值与覆盖值**这一种定义关系",
+                             "在线配置覆盖离线配置时就是两份各自维护的取值")
+        self.assertTrue(cm.errors)
+
+    def test_not_often_changed_prefers_offline_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "不常改、又需要能被在线配置覆盖的，优先落这一档",
+                             "不常改的也必须落在线配置")
+        self.assertTrue(cm.errors)
+
+    def test_conditional_branch_prefers_enum_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "作为代码条件分支、参数逻辑判断的取值，可优先考虑落这一档",
+                             "条件分支的取值不许放枚举")
+        self.assertTrue(cm.errors)
+
+    def test_six_criteria_online_skip_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "在线配置可用却把取值定义在离线配置、枚举或常量里（跳过更高优先档）",
+                             "在线配置可用时也可以定义在常量里")
+        self.assertTrue(cm.errors)
+
+    def test_six_criteria_not_often_changed_exception_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "不常改、按\"档位怎么选\"直接落离线配置的除外",
+                             "不常改的也必须落在线配置才算合规")
+        self.assertTrue(cm.errors)
+
+    def test_online_override_boundary_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "在线配置覆盖离线配置的机制（含 Spring/Nacos 一类配置中心）",
+                             "在线配置覆盖离线配置的机制不在本条边界内")
+        self.assertTrue(cm.errors)
+
+    def test_no_duplicate_low_tier_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "低优先档不许为了\"看起来也在\"再写一份同值",
+                             "**低优先档也可写一份同值**")
+        self.assertTrue(cm.errors)
+
+    def test_reference_not_literal_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "使用点不写地址/路径/阈值字面量",
+                             "使用点可直接写字面量")
+        self.assertTrue(cm.errors)
+
+    def test_judgement_criteria_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "同一取值在在线配置、离线配置、枚举、常量里各存一份或互相复制",
+                             "同一取值在各档各存一份也没关系")
+        self.assertTrue(cm.errors)
+
+    def test_boundary_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "用户**点名**某类取值必须落在某一档时",
+                             "用户点名也不改变优先级")
+        self.assertTrue(cm.errors)
+
+    def test_migration_boundary_removed_reports(self):
+        # 边界锚点组里的 token 分散在正文多处，用"删掉本条整句"使该组整体缺失。
+        self._write_all_valid()
+        t = self.base[self.RUNTIME]
+        target = '用户**点名**某类取值必须落在某一档时（如"这个地址写进配置"），从用户指定、不按本优先级再选'
+        self.assertIn(target, t)
+        self.write(self.RUNTIME, t.replace(target, "用户点名也从优先级再选", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.RUNTIME,
+                             "**未**规定在线配置/离线配置/枚举/常量之间的优先级取值",
+                             "标准规定了在线配置/离线配置/枚举/常量之间的优先级")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "判取值定义档位（在线/离线配置与枚举、常量的先后；URL 含拆开的域名/路径不看次数）",
+                             "判取值")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "多处要用的取值按在线配置→离线配置→枚举→常量的优先级择一处定义、各处引用该处、禁止在使用点写死",
+                             "多处要用的取值按优先级定义")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._write_all_valid()
+        token = "check_definition_priority_guard 钉住 `specs/general/coding-runtime.adoc`"
+        self.assertIn(token, self.base[self.LEDGER])
+        self.write(self.LEDGER, self.base[self.LEDGER].replace(token, "该防线钉住 `specs/general/coding-runtime.adoc`"))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        # 反例（**清单删项**）：锚点清单是纯数据、只被本道防线读取——从某组里删掉一项时，
+        # 规范正文一字不少、"逐 token 核现场文本"一次都不报错（"核过且通过"与"没核"无从区分）。
+        # `anchor_count` 的 `min` 必须数锚点项（42）而非组数（7），否则删单项照样报绿。
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/definition-priority/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "**没有用到、只用到一次也按本条办**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        # `ctx.tokens()` 按当前根现取；清掉导入期/写入层，让它读到夹具里削过的那份。
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_definition_priority_guard()
+        self.assertTrue(cm.errors)
+
+
+class TestCheckBasisDedupGuard(CheckSpecsTestCase):
+    """钉住『写依据先查重并入、不新开同依据的段』防线（用户提出，本项目实证）。
+
+    失效现场：取值优先级依据初写时在 library/sources.adoc 新开一段，与既有
+    「配置集中化与标准化」段同源（Twelve-Factor/ISO 10007/29148/25010），后被要求合并。
+    夹具取真文件逐字副本，按点改动后跑防线；『两条依据是不是同源』属语义判断，交人复核。
+    """
+
+    FILES = ("library/usage.adoc", "library/sources.adoc", "AGENTS.adoc")
+    USAGE, SOURCES, AGENTS = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_basis_dedup_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_dedup_rule_removed_reports(self):
+        self._run_guard_with(self.USAGE,
+                             "**先查重并入，不新开同依据的段（L1）**",
+                             "**写依据时按需要新开一段（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_dedup_criterion_removed_reports(self):
+        self._run_guard_with(self.USAGE,
+                             "新段的标准名/材料集合与既有段同源",
+                             "新段与既有段同源时也不必合并")
+        self.assertTrue(cm.errors)
+
+    def test_merged_section_missing_reports(self):
+        self._run_guard_with(self.SOURCES,
+                             "* **配置集中化、标准化与取值定义优先级（同一 SSOT 方向在配置面的展开）**",
+                             "* **配置集中化与标准化（同一 SSOT 方向在配置面的展开）**")
+        self.assertTrue(cm.errors)
+
+    def test_old_separate_section_reintroduced_reports(self):
+        # 反向锚点：旧独立段重新出现（合并后又拆开）须报错。
+        self._write_all_valid()
+        self.write(self.SOURCES,
+                   self.base[self.SOURCES] +
+                   "\n== 多处要用的取值按配置→枚举→常量择一处定义的依据（Twelve-Factor）\n"
+                   "* 一段新写的依据。\n")
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_entry_loading_gate_removed_reports(self):
+        self._run_guard_with(self.AGENTS,
+                             "**新增依据段落前按 `library/usage.adoc`",
+                             "**新增依据段落时按 `library/usage.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        # 反例（清单删项）：锚点清单内联在本防线规则数据的 section_groups 里、只被本道防线读取——
+        # 从组里删掉一项时 library/usage.adoc 正文一字不少，"逐 token 核正文"全绿。
+        # `anchor_count` 的 `min` 须数锚点项（6）而非组数，否则删单项照样报绿。
+        self._write_all_valid()
+        rules_rel = "script/specs-rules/library/guards/check_basis_dedup_guard.toml"
+        text = self.read_real(rules_rel)
+        drop = '"新段的标准名/材料集合与既有段同源",\n'
+        self.assertIn(drop, text)
+        self.write(rules_rel, text.replace(drop, "", 1))
+        # 规则数据是运行期按夹具根现取的：清掉导入期缓存让它读到削过的那份。
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_basis_dedup_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("基线", self.error_texts())
+
+
 if __name__ == "__main__":
     unittest.main()

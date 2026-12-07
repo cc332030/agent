@@ -1,0 +1,56 @@
+# 『多处要用的取值按在线配置→离线配置→枚举→常量择一处定义、各处引用、禁止写死』防线（**用户提出**）。
+#
+# 用户口径：『三方接口的地址，要写在配置、枚举、常量里，按提到的顺序作为优先级，各个地方引用此处，禁止写死在代码里』；
+# 补充口径：『url 这种，不看次数，不管是没用上，还是只用了一次，都按这个规则处理』；
+# 调整口径：『优先级调整为在线配置→离线配置→枚举→常量；在线配置可以覆盖离线配置，不常改的优先放离线配置；
+# 代码里作为条件分支/参数逻辑判断的取值可考虑放枚举；不限于 URL』。
+#
+# 判据本体唯一落通用层 `specs/general/coding-runtime.adoc`「取值的唯一来源」节的那一条：
+# 按在线配置→离线配置→枚举→常量的先后择最先可用的一档定义、低优先档不复制同值、选中处是唯一真源、
+# 各处引用不写字面量、六条判定标准、边界（与易变写死/唯一来源各立、用户点名优先、
+# 语言要求就地写一次、对外契约冻结、在线覆盖离线是一种定义关系、存量随动、URL 类含拆开的域名/路径不看次数）、依据与取舍声明。
+# 本道只钉判据本体与三处登记（调度器、公开面、台账）是否仍在；某处取值该不该算
+# "可用"、使用点到底有没有写死属运行时事实与语义判断（见 GUARD_CHECK_LIMITS），
+# 交人/子 agent 复核。
+
+[[guards.check_definition_priority_guard]]
+file = "specs/general/coding-runtime.adoc"
+section = "取值的唯一来源（配置、路径、常量、名单、阈值——任何会被两处用到的取值）"
+kind = "section_groups"
+token_list = "DEFINITION_PRIORITY_ANCHORS"
+message = "取值定义优先级防线：{file}「取值的唯一来源」缺失要点 {missing}——{desc}"
+
+# 与上面成对：只核正文时，把锚点清单自身削掉几项（规范正文一字不少）防线仍全绿，
+# "核过且通过"与"没核"无从区分——删锚点须与调基线一并发生。
+# **`min` 数的是锚点项、不是组数**（见 `check_test_scope_guard.toml` 同款口径）：只数组数
+# 时删掉组内任一项条数不变、防线静默少核一项仍报绿，故取七组全部锚点项数 42。
+[[guards.check_definition_priority_guard]]
+file = "script/specs-rules/definition-priority/tokens.toml"
+kind = "anchor_count"
+token_list = "DEFINITION_PRIORITY_ANCHORS"
+min = 42
+
+[[guards.check_definition_priority_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["**任何代码活动**"]
+tokens = [
+    "判取值定义档位（在线/离线配置与枚举、常量的先后；URL 含拆开的域名/路径不看次数）",
+    "有没有在使用点写死地址/阈值",
+]
+message = "取值定义优先级防线：调度器 {file}「任何代码活动」未登记识别特征 {missing}——多处取值时不会加载该节"
+
+[[guards.check_definition_priority_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "多处要用的取值按在线配置→离线配置→枚举→常量的优先级择一处定义、各处引用该处、禁止在使用点写死",
+    "coding-runtime.adoc",
+]
+message = "取值定义优先级防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_definition_priority_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_definition_priority_guard 钉住 `specs/general/coding-runtime.adoc`"]
+message = "取值定义优先级防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
