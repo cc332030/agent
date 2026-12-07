@@ -235,6 +235,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_cache_guard` | `script/specs-rules/check_cache_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_desktop_storage_guard` | `script/specs-rules/desktop-storage/check_desktop_storage_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_volatile_value_guard` | `script/specs-rules/volatile-value/check_volatile_value_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_definition_priority_guard` | `script/specs-rules/definition-priority/guards/check_definition_priority_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_tmp_layout_guard` | `script/specs-rules/execution/guards/check_tmp_layout_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_handoff_durability_guard` | `script/specs-rules/execution/guards/check_handoff_durability_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_task_completion_guard` | `script/specs-rules/execution/guards/check_task_completion_guard.adoc`
@@ -266,6 +267,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_git_attributes_merge_guard` | `script/specs-rules/check_git_attributes_merge_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_spec_driven_guard` | `script/specs-rules/spec/guards/check_spec_driven_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_recurrence_escalation_guard` | `script/specs-rules/execution/guards/check_recurrence_escalation_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_basis_dedup_guard` | `script/specs-rules/library/guards/check_basis_dedup_guard.adoc`
 |===
 
 == 记账沿革（两个基线的口径与反复出现的教训）
