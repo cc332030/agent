@@ -32228,6 +32228,7 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
              "templates/ui-voice.adoc", "templates/ui-patterns.adoc",
              "specs/general/feedback.adoc",
              "templates/ui-feedback.adoc", "specs/stack/web.adoc",
+             "specs/general/review.adoc", "specs/general/refactor.adoc",
              "AGENTS_COMMON.adoc", "README.adoc")
 
     def setUp(self) -> None:
@@ -32781,6 +32782,41 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
                              "页面主框架固定而内容区滚动的布局",
                              "滚动布局")
         self.assertTrue(cm.errors, "页面主框架滚动归属的加载门被抹须报红")
+
+    def test_scroll_layer_priority_rule_removed_reports(self):
+        # 反例：判据本体被抽——滚错层、为消空条删表体容器使表头随外层滚走无人判。
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**滚动层级优先级：表体 → 内容区 → 框架 → 外壳，越靠内越先滚（L1）**",
+                             "滚动层级优先级另议")
+        self.assertTrue(cm.errors, "滚动层级优先级判据本体被抹须报红")
+
+    def test_scroll_layer_priority_patterns_removed_reports(self):
+        # 反例：模板取值口径被抽——判据在、没人照着落地。
+        self._run_guard_with("templates/ui-patterns.adoc",
+                             "**滚动层级优先级（取值口径）**",
+                             "滚动层级口径不用管")
+        self.assertTrue(cm.errors, "模板里滚动层级优先级口径被抹须报红")
+
+    def test_scroll_layer_priority_web_carrier_removed_reports(self):
+        # 反例：前端载体被抽——哪一层先滚在前端没有可核对的落点。
+        self._run_guard_with("specs/stack/web.adoc",
+                             "**滚动层级优先级（载体）**",
+                             "滚动层级落点另议")
+        self.assertTrue(cm.errors, "前端滚动层级优先级载体被抹须报红")
+
+    def test_scroll_layer_priority_review_surface_removed_reports(self):
+        # 反例：review 检查面登记被抽——review 时不再把滚错层算问题。
+        self._run_guard_with("specs/general/review.adoc",
+                             "**滚动层级优先级落地缺失属代码问题、必查（L1，用户提出）**",
+                             "滚动层级落地缺失另议")
+        self.assertTrue(cm.errors, "review 检查面的滚动层级必查登记被抹须报红")
+
+    def test_scroll_layer_priority_refactor_surface_removed_reports(self):
+        # 反例：重构清单登记被抽——重构时不再处理滚错层。
+        self._run_guard_with("specs/general/refactor.adoc",
+                             "**滚动层级优先级落地缺失（L1）**",
+                             "滚动层级落地缺失另议")
+        self.assertTrue(cm.errors, "重构清单的滚动层级必查登记被抹须报红")
 
     def test_column_alignment_rule_removed_reports(self):
         # 反例：表格列按字段语义对齐的判据本体被抽——数字不右对齐、备注里的数字被当数值列无人判。

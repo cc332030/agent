@@ -185,6 +185,38 @@ kind = "file_tokens"
 tokens = ["**页面主框架与 tab 布局的滚动落点（载体）**"]
 message = "前端载体里页面主框架与 tab 布局的滚动落点被抽——滚动归属在前端没有可核对的抓手"
 
+# 滚动层级优先级（表体 → 内容区 → 框架 → 外壳）：本体 / 模板 / 载体 / review 检查面 / 重构清单各一段，任一处被抽即报红。
+# 这条管「哪一层先滚、小表不出条≠取消表体容器」，与上面「页面主框架与 tab 布局的滚动归属」（页级骨架）和「表头与分页控件跟随滚动容器」（附着物粘连）是三条不同判据，分别接线。
+[[guards.check_ui_spec_guard]]
+file = "specs/general/ui.adoc"
+kind = "file_tokens"
+tokens = ["**滚动层级优先级：表体 → 内容区 → 框架 → 外壳，越靠内越先滚（L1）**", "「小表按需不出条」≠取消表体容器"]
+message = "滚动层级优先级的判据本体被抽——滚错层、为消空条删表体容器使表头随外层滚走无人判"
+
+[[guards.check_ui_spec_guard]]
+file = "templates/ui-patterns.adoc"
+kind = "file_tokens"
+tokens = ["**滚动层级优先级（取值口径）**"]
+message = "模板里滚动层级优先级的取值口径被抽——只剩判据本体、无人照着落地"
+
+[[guards.check_ui_spec_guard]]
+file = "specs/stack/web.adoc"
+kind = "file_tokens"
+tokens = ["**滚动层级优先级（载体）**"]
+message = "前端载体里滚动层级优先级的落点被抽——哪一层先滚在前端没有可核对的抓手"
+
+[[guards.check_ui_spec_guard]]
+file = "specs/general/review.adoc"
+kind = "file_tokens"
+tokens = ["**滚动层级优先级落地缺失属代码问题、必查（L1，用户提出）**"]
+message = "review 检查面里滚动层级优先级的必查登记被抽——review 时不再把滚错层算问题"
+
+[[guards.check_ui_spec_guard]]
+file = "specs/general/refactor.adoc"
+kind = "file_tokens"
+tokens = ["**滚动层级优先级落地缺失（L1）**"]
+message = "重构清单里滚动层级优先级的必查登记被抽——重构时不再处理滚错层"
+
 [[guards.check_ui_spec_guard]]
 file = "AGENTS_COMMON.adoc"
 kind = "line_tokens"
