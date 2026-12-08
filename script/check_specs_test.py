@@ -37337,6 +37337,13 @@ class TestCheckDesktopAppGuard(CheckSpecsTestCase):
                              "**关闭窗口默认退出进程（L1）**")
         self.assertTrue(cm.errors)
 
+    def test_window_geometry_restore_removed_reports(self):
+        # 反例：窗口几何留存/真全屏恢复的判据本体被抽——普通窗口先默认后跳、全屏记几何被恢复成假全屏无人判。
+        self._run_guard_with(self.ARTIFACT,
+                             "**普通窗口的几何变化须留存、下次直接以留存的几何创建（L1）**",
+                             "**窗口几何的处置另议（L1）**")
+        self.assertTrue(cm.errors, "窗口几何留存与真全屏恢复判据本体被抹须报红")
+
     def test_storage_section_removed_reports(self):
         self._write_all_valid()
         t = self.base[self.WEB]
