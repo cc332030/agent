@@ -32,6 +32,7 @@
 
 * **文档重构（L1）**：要重构的若含文档，须按 `specs/general/doc.adoc`「优化文档的步骤」同时核物理结构（文件）与逻辑结构（内容）两维，该拆该并、引用是否须一次迁移都按那份判据本体判；同类工作反复做过却无可复用步骤文档、或已有步骤文档过时的，按 `specs/general/doc.adoc`「知识提炼（步骤文档沉淀）」那份判据本体报出并沉淀——**两面都由重构活动落地、不从评审发起**（评审侧已移除这两面，见 `specs/general/review.adoc`）。
 * **一个功能的实现跨模块（L1）**：判据本体在 `specs/general/module.adoc`（review 检查面见 `specs/general/review.adoc` 的 `term-cross-module-feature`），本处不复述；命中处须收敛到单一模块或补成显式公共层并落地，不得只记为"已发现"。
+* **滚动层级优先级落地缺失（L1）**：判据本体在 `specs/general/ui.adoc` 的滚动层级优先级条，本处不复述；命中处须进重构清单、在重构里修，验法见 `specs/general/verify.adoc`「可判据的界面检查」。
 * **界面显示缺陷（L1）**：按实际显示效果核对界面，判据本体在 `specs/general/ui.adoc` 的界面显示缺陷六档，验法见 `specs/general/verify.adoc` 的可判据界面检查一节（本处不重复正文）；命中处须进重构清单、在重构里修。
 * **精炼性 / 重复面（L1）**：重构开始时须把"重复面"当必查项（同一事实的既有落点逐处判），判据本体在 `specs/general/review.adoc`「精炼性」，本处不复述；收敛时不得"以去重换缺失"。
 * **设计模式优先（L1）**：涉及结构取舍却没走更优设计手段的，命中处须进重构清单、按更优方案实施，不得只记为"已发现"；判据本体与判定标准在 `specs/general/design-pattern-first.adoc`「设计模式优先（L1）」，review 检查面见 `specs/general/review.adoc` 的 `term-design-pattern-first`，本处不复述。
