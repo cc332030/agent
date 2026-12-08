@@ -1298,7 +1298,7 @@ MECHANISMS = [
     ("桌面应用单实例/测试隔离/关窗行为与套壳 exe 数据落盘（本地、我的文档、统一缓存、点号小写中划线）",
      "specs/general/coding-artifact.adoc + specs/stack/shell-exe.adoc", "script/check_specs.py",
      "check_desktop_app_guard",
-     "check_desktop_app_guard 钉住 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」四组锚点（默认单实例交给既有实例并退出、测试另开独立进程绕过单实例[换配置/换端口/测试开关/无界面入口]且验收被测那份在跑+在用实例没被动过、关窗默认最小化到托盘、依据与取舍声明）与 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」这一唯一真源节的形态取值六组锚点（适用范围与唯一真源、所有数据默认落本地磁盘不写浏览器存储、遵守统一缓存管理、保存路径取我的文档经 KnownFolder 现取不写死不拼环境变量、文件名点号开头小写中划线、存量边界与依据行），另核族入口 coding.adoc 加载表、调度器识别特征、公开面 README 与台账登记；同节禁用/宿主落盘机制锚点由 check_desktop_storage_guard 钉住、缓存判据本体由 check_cache_guard 钉住，三道按锚点分工、本道不复述；『某次测试是否真另开进程、是否真没触及在用实例、某文件是否真落在重定向后的我的文档』属运行时事实与语义判断"),
+     "check_desktop_app_guard 钉住 `specs/general/coding-artifact.adoc`「桌面应用的单实例、测试隔离与关窗行为」五组锚点（默认单实例交给既有实例并退出、测试另开独立进程绕过单实例[换配置/换端口/测试开关/无界面入口]且验收被测那份在跑+在用实例没被动过、关窗默认最小化到托盘、普通窗口几何留存后直接以留存值创建[不先默认后跳]且全屏只存全屏状态并真全屏恢复[不记几何不冒充全屏]、依据与取舍声明）与 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」这一唯一真源节的形态取值六组锚点（适用范围与唯一真源、所有数据默认落本地磁盘不写浏览器存储、遵守统一缓存管理、保存路径取我的文档经 KnownFolder 现取不写死不拼环境变量、文件名点号开头小写中划线、存量边界与依据行），另核族入口 coding.adoc 加载表、调度器识别特征、公开面 README 与台账登记；同节禁用/宿主落盘机制锚点由 check_desktop_storage_guard 钉住、缓存判据本体由 check_cache_guard 钉住，三道按锚点分工、本道不复述；『某次测试是否真另开进程、是否真没触及在用实例、某文件是否真落在重定向后的我的文档』属运行时事实与语义判断"),
     ("用户个人目录每次现取真实路径（文档/桌面/下载/音乐/视频/收藏一类可重定向目录，不写死、不拼环境变量、不跨时点缓存）",
      "specs/general/coding-runtime.adoc「用户个人目录须每次现取真实路径（不写死、不缓存）」+ specs/stack/windows.adoc、specs/stack/shell-exe.adoc", "script/check_specs.py",
      "check_personal_dir_live_read_guard",

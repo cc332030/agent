@@ -27,7 +27,7 @@ message = "桌面应用防线：{file}「桌面应用的单实例、测试隔离
 file = "script/specs-rules/desktop-app/tokens.toml"
 kind = "anchor_count"
 token_list = "DESKTOP_APP_LIFECYCLE_ANCHORS"
-min = 4
+min = 5
 
 [[guards.check_desktop_app_guard]]
 file = "specs/stack/shell-exe.adoc"
