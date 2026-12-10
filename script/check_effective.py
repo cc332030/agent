@@ -1316,7 +1316,7 @@ MECHANISMS = [
     ("界面 review / 重构时按实际显示效果核对显示缺陷（空白、对齐、遮挡、溢出、滚动、组合态）",
      "specs/general/review.adoc", "script/check_specs.py",
      "check_ui_display_defects_guard",
-     "check_ui_display_defects_guard 钉住 `specs/general/ui.adoc`「界面显示缺陷的六个维度」四组判据本体锚点（按维度查的六档、命中即报与看一眼不算判据与组合态必查、回指 review/verify 不另立第二套规范、实际显示效果为准与存量不动边界）与 `specs/general/review.adoc`「review 的默认检查面」的检查面回指（显示缺陷属代码问题、六档回指 ui.adoc、判定标准与存量不动、不复述正文）以及『事件流触发渲染的缺陷属代码问题、必查』（review 报出且须修复、回指 coding-ui 形态十一）；另核调度器 review 与重构两处、公开面 README 与两份提示词登记；只钉文本与落点，『某处显示缺陷实际有没有、某处渲染是否真出错』属运行时事实与语义判断"),
+     "check_ui_display_defects_guard 钉住 `specs/general/ui.adoc`「界面显示缺陷的六个维度」四组判据本体锚点（按维度查的六档、命中即报与看一眼不算判据与组合态必查、回指 review/verify 不另立第二套规范、实际显示效果为准与存量不动边界）与「整体先于局部、按整页/弹窗关系核对」条（六档之外的组装层判据：先分语义组再成对核对组间与跨段同级关系、整页/弹窗为判关系最小单位、令牌合规不等于组合成立）与 `specs/general/review.adoc`「review 的默认检查面」的检查面回指（显示缺陷属代码问题、六档回指 ui.adoc、判定标准与存量不动、不复述正文）以及『事件流触发渲染的缺陷属代码问题、必查』（review 报出且须修复、回指 coding-ui 形态十一）；另核调度器 review 与重构两处、公开面 README 与两份提示词登记；只钉文本与落点，『某处显示缺陷实际有没有、某处渲染是否真出错』属运行时事实与语义判断"),
     ("业务流程须由集成测试走通（补了方法用例不等于流程通）",
      "specs/general/testing.adoc", "script/check_specs.py",
      "check_integration_flow_guard",
