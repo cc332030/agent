@@ -25366,6 +25366,144 @@ class TestCheckMethodPlacementGuard(CheckSpecsTestCase):
         self.assertIn("library/adoption.adoc", self.error_texts())
 
 
+class TestCheckBlockInitAdjacentGuard(CheckSpecsTestCase):
+    """钉住『块初始化变量：一个变量一个块、块紧挨变量』防线（用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，"某处到底是不是块初始化、
+    块与变量是不是真紧挨"属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    SHAPE = "specs/general/coding-shape.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    FAMILY = "specs/general/coding.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (SHAPE, COMMON, FAMILY, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_block_init_adjacent_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.SHAPE]
+        idx = t.index("== 块初始化变量：一个变量一个块、块紧挨变量")
+        self.write(self.SHAPE, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_one_var_one_block_removed_reports(self):
+        self._run_guard_with(self.SHAPE,
+                             "**一个变量一个块（L1）**",
+                             "**多个变量可以共用一个块（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_block_adjacent_removed_reports(self):
+        self._run_guard_with(self.SHAPE,
+                             "**块紧挨它所初始化的变量（L1）**",
+                             "**块可集中放在类首（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_boundary_removed_reports(self):
+        self._run_guard_with(self.SHAPE,
+                             "**与相邻条的分工与边界（L1）**",
+                             "**本节管所有赋值（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_stock_boundary_removed_reports(self):
+        self._run_guard_with(self.SHAPE,
+                             "**不发动全库重排**",
+                             "**全库一次性重排所有块**")
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.SHAPE,
+                             "「一个变量一个块、块紧挨变量」是本集合的判据化取值",
+                             "「一个变量一个块、块紧挨变量」是本集合的取向")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要**通过块（静态块/构造块）给变量初始化**",
+                             "要**写普通字段赋值**")
+        self.assertTrue(cm.errors)
+
+    def test_family_entry_registration_removed_reports(self):
+        self._run_guard_with(self.FAMILY,
+                             "块初始化一变量一块紧挨变量、注释的形式与承载",
+                             "命名与成员次序、注释的形式与承载")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "块初始化一变量一块、块紧挨变量（人眼在变量处就能看到值）",
+                             "成员与方法次序")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_block_init_adjacent_guard 钉住 `specs/general/coding-shape.adoc`",
+                             "该防线钉住 `specs/general/coding-shape.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        # 反例（**清单删项**）：锚点清单是纯数据、只被本道防线读取——从某组里删掉一项时，
+        # 规范正文一字不少、"逐 token 核现场文本"一次都不报错（"核过且通过"与"没核"无从区分）。
+        # `anchor_count` 的 `min` 必须数锚点项（26）而非组数（6），否则删单项照样报绿。
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/block-init-adjacent/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "**不发动全库重排**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        # 让 `ctx.tokens()` / `RULES` 从夹具根现取削过的那份，而不是导入期的现场那份。
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_block_init_adjacent_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("锚点", self.error_texts())
+
+    def test_plain_language_shortcut_removed_reports(self):
+        # 同义口径短句是给"初始化代码要和定义放一起"那句口语的落点——删掉它（正文与锚点
+        # 清单同时删）须报红，防它被"更精确"地改回去后无人察觉。
+        self._run_guard_with(
+            self.SHAPE,
+            "**同义口径（便于口述）：块初始化变量，初始化代码就写在变量定义（声明）的正下方，一变量一块。**",
+            "",
+        )
+        self.assertTrue(cm.errors)
+
+
 class TestCheckChainAssignmentOrderGuard(CheckSpecsTestCase):
     """钉住『链式赋值顺序随字段顺序』防线（用户提出）。
 

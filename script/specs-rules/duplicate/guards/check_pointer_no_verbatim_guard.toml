@@ -60,6 +60,10 @@ ignore = [
     # 与 `specs/general/doc.adoc`「引用路径」的"引用须指向真实存在的节名"同源。
     "改完规范必做的五件事（机械手段必跑，干净子 agent 复核不可漏）",
     "跨环境脚本（入口 + 跨平台逻辑 + 实现语言取舍）",
+    # **节名**（`块初始化变量：一个变量一个块、块紧挨变量`）：Java 落点、图书馆取舍行、
+    # 逐轮记账都按题名回指 `specs/general/coding-shape.adoc` 的这一节，节名逐字一致才定位得到
+    # （与上组节名同口径）——不是复述取值。
+    "块初始化变量：一个变量一个块、块紧挨变量",
     # **术语/固定译法**：`progressive disclosure` 是业界通行术语（`library/throughput.adoc`
     # 与维护方 `priority.adoc` 都引它），译名不统一的代价高于逐字一致——与标准名同口径。
     "progressive disclosure",
