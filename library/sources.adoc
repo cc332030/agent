@@ -855,3 +855,10 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 用途与真源：规则本体与判定标准见 `specs/general/verify.adoc`「编译/运行验证」的「会消耗不可逆认证额度的验证」条；本集合的取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料只给"可复现、可控、可用"的方向与下限，**未**规定"按内核认证计数形态选验证内核"、"未放宽阈值前不得用 Windows 认证链内核自动化登录"、"有不计入失败计数的内核优先"、"失败码先按内核与登录路径辨因"这组取值，也未规定具体内核名称与阈值数字——这组取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。
 * 实证反例（**用户口径，本项目真实记录**）：见 `specs-project-maintainer/ledger/auth-lockout-verification.adoc`。
+
+== deepseek-harness 调研第一档 11 条的依据（29148 / 25010 / 10007 / RFC 9111 / Fowler / Parnas / W3C CSS）
+
+* 材料（**按标准名/编号与公开文档定位、未逐字取回全文**）：**ISO/IEC/IEEE 29148**（需求须单一、无歧义、可验证）、**ISO/IEC 25010**（可靠性、可维护性、可移植性、性能效率）、**ISO 10007**（配置项单一受控来源与变更控制）、**ISO/IEC/IEEE 12207**（维护须定位根因、先调查既有方案）、**RFC 9111**（HTTP 缓存新鲜度与校验，标识副本对应哪版）、**RFC 2119/8174**（要求分级）、**Martin Fowler《Refactoring》**（行为不变的取值）、**SOLID 依赖倒置原则**与 **David L. Parnas《On the Criteria To Be Used in Decomposing Systems into Modules》**（对应公共层不写单一业务分支）、**W3C CSS 规范**（声明式布局与容器查询）。调研对象 **deepseek-harness**（高星开源实现：其 agent 指南与 `docs/core-guidelines/`、`docs/defensive-patterns/`、`.agents/skills/` 给出做法与取舍样本；反例面给“无效状态可表示、一个 null 包多种事实、setTimeout 补排序、公共件加业务开关”等失效形态）。
+* 依据要点（**要点转述、非逐字摘录**）：① 要求须可验证、无歧义，语义不同的事实不可用一个值混淆；② 无效状态若可表示，正确性就依赖每个消费方都记得排除；③ 共享状态须有单一受控来源与明确生命周期；④ 变更须可追溯、门禁按风险分级；⑤ 缓存副本须能标识它反映的输入；⑥ 声明式表达优先于逐帧脚本校准。
+* 用途与真源：规则本体与判定标准见 `specs/general/coding-shape.adoc`、`specs/general/coding-runtime.adoc`、`specs/general/coding-objects.adoc`、`specs/general/module.adoc`、`specs/general/refactor.adoc`、`specs/general/ui.adoc` 与 `specs-project-maintainer/spec-lifecycle.adoc` 的同名条；本集合取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料只给方向与下限，**未**规定“无效状态在类型上不可表示”“一个值一个事实”“正交结果独立上报”“时序不承载正确性”“缓存副本三约束”“共享状态具名所有者”“可选参数两行为”“迁移先搬动后改”“公共层不写单一业务分支”“加规则即加门禁”“CSS 优先于实时脚本校准”这组逐条取值，也未规定其级别与判定标准——这组取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。

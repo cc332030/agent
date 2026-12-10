@@ -22,7 +22,7 @@ message = "界面显示缺陷防线：{file}「review 的默认检查面」缺�
 file = "script/specs-rules/ui-display-defects/tokens.toml"
 kind = "anchor_count"
 token_list = "UI_DISPLAY_DEFECTS_SECTION_ANCHORS"
-min = 16
+min = 22
 
 [[guards.check_ui_display_defects_guard]]
 file = "script/specs-rules/ui-display-defects/tokens.toml"
