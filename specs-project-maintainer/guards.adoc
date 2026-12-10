@@ -243,6 +243,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_auth_lockout_verification_guard` | `script/specs-rules/auth-lockout-verification/guards/check_auth_lockout_verification_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_doc_sync_guard` | `script/specs-rules/doc-sync/guards/check_doc_sync_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_single_flow_guard` | `script/specs-rules/single-flow/guards/check_single_flow_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_block_init_adjacent_guard` | `script/specs-rules/block-init-adjacent/guards/check_block_init_adjacent_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_self_serve_guard` | `script/specs-rules/check_self_serve_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_degradation_scan_guard` | `script/specs-rules/check_degradation_scan_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_self_consistency_audit_guard` | `script/specs-rules/review/guards/check_self_consistency_audit_guard.adoc`
