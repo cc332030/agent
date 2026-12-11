@@ -25630,6 +25630,141 @@ class TestCheckErrorCodeShapeGuard(CheckSpecsTestCase):
         self.assertIn("锚点", self.error_texts())
 
 
+class TestCheckDocLocationGuard(CheckSpecsTestCase):
+    """钉住『文档默认放项目根目录文件夹、仅功能专属才放模块下』防线（用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，「某份文档到底算不算功能
+    专属、该不该下沉模块」属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    DOC = "specs/general/doc.adoc"
+    DESIGN = "specs/general/doc-design.adoc"
+    LIFECYCLE = "specs/general/doc-lifecycle.adoc"
+    MODULE = "specs/general/doc-module.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (DOC, DESIGN, LIFECYCLE, MODULE, COMMON, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_doc_location_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.DOC]
+        idx = t.index("== 文档组织与导航")
+        self.write(self.DOC, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_default_landing_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "**文档默认放项目根目录下的文件夹，仅功能专属时才放模块下（L1）**",
+                             "**文档与代码就近存放（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_judgement_criteria_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             '以"就近存放"为由把功能文档按模块铺开',
+                             '以"统一管理"为由把功能文档集中到一处')
+        self.assertTrue(cm.errors)
+
+    def test_boundary_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             '**模块专属的准入按"功能是否只属于该模块"判**',
+                             '**模块专属的准入按最初写在哪个模块判**')
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.DOC,
+                             "是本集合据上述方向做的判据化取舍",
+                             "是通行做法")
+        self.assertTrue(cm.errors)
+
+    def test_design_backref_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "文档默认放项目根目录下的文件夹，仅功能专属时才放模块下",
+                             "一律放各模块 doc/")
+        self.assertTrue(cm.errors)
+
+    def test_lifecycle_backref_removed_reports(self):
+        self._run_guard_with(self.LIFECYCLE,
+                             "文档默认放项目根 `doc/` 下的阶段目录、仅功能专属才下沉模块",
+                             "模块内部细节文档一律下沉各模块 doc/")
+        self.assertTrue(cm.errors)
+
+    def test_module_backref_removed_reports(self):
+        self._write_all_valid()
+        old = "文档默认放项目根目录下的文件夹，仅功能专属时才放模块下"
+        self.assertGreaterEqual(self.base[self.MODULE].count(old), 1)
+        # 该回指在 doc-module 里出现多处，须全删才失效（防线钉的是 file_tokens 存在性）
+        self.write(self.MODULE, self.base[self.MODULE].replace(old, "就近存放"))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要判文档落点",
+                             "要写一段说明文字")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "文档默认放项目根目录下的文件夹、仅功能专属时才放模块下",
+                             "文档与代码就近存放")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_doc_location_guard 钉住 `specs/general/doc.adoc`",
+                             "该防线钉住 `specs/general/doc.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/doc-location/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "**文档默认放项目根目录下的文件夹，仅功能专属时才放模块下（L1）**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_doc_location_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("锚点", self.error_texts())
+
+
 class TestCheckChainAssignmentOrderGuard(CheckSpecsTestCase):
     """钉住『链式赋值顺序随字段顺序』防线（用户提出）。
 

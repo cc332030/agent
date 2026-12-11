@@ -1,0 +1,74 @@
+# 『文档默认放项目根目录下的文件夹，仅功能专属时才放模块下』防线（**用户提出**）。
+#
+# 用户口径（Issue）：『除非有必要，否则文档统一放项目根目录下的文件夹里，慎重放到模块下的
+# 文件夹里，除非功能真的只涉及到此模块』——指派『调整公共规范』。此前公共规范的默认落点是
+# "与代码同模块就近存放（多模块放该模块 doc/）、不进根 doc/"，与新口径相反。
+#
+# 失效形态：文档按模块就近铺开，跨模块读者从根文档目录找不到、同一主题要翻多个模块才凑齐；
+# 或非专属文档被塞进某模块 doc/，脱离该模块就无人消费；或把类/方法级细节落成独立文档。
+# 判据本体唯一落 specs/general/doc.adoc「文档默认放项目根目录下的文件夹，仅功能专属时才放模块下」；
+# doc-design/doc-lifecycle/doc-module/doc-tool 四份只回指、不复述本条判据。
+#
+# 本道只钉判据本体、四处回指、调度器、公开面与台账登记是否仍在；
+# 「某份文档到底算不算功能专属、该不该下沉模块」属运行时事实与语义判断，交人/子 agent 复核。
+
+[[guards.check_doc_location_guard]]
+file = "specs/general/doc.adoc"
+section = "文档组织与导航"
+kind = "section_groups"
+token_list = "DOC_LOCATION_SECTION_ANCHORS"
+message = "文档落点防线：{file}「文档组织与导航」缺失要点 {missing}——{desc}；默认落点被改回就近/模块 doc 时本道报红"
+
+# 入场核：`min` 数锚点项（4 组共 23 项，见 tokens.toml），不数组数——删单项时清单无声变少须报红。
+[[guards.check_doc_location_guard]]
+file = "script/specs-rules/doc-location/tokens.toml"
+kind = "anchor_count"
+token_list = "DOC_LOCATION_SECTION_ANCHORS"
+min = 23
+
+[[guards.check_doc_location_guard]]
+file = "specs/general/doc-design.adoc"
+kind = "file_tokens"
+tokens = [
+    "文档默认放项目根目录下的文件夹，仅功能专属时才放模块下",
+]
+message = "文档落点防线：{file}「存放位置」未回指判据本体——设计文档落点会重新读成『一律各模块 doc/』"
+
+[[guards.check_doc_location_guard]]
+file = "specs/general/doc-lifecycle.adoc"
+kind = "file_tokens"
+tokens = [
+    "文档默认放项目根 `doc/` 下的阶段目录、仅功能专属才下沉模块",
+]
+message = "文档落点防线：{file} 未回指判据本体——阶段文档落点会重新读成『细节一律下沉各模块 doc/』"
+
+[[guards.check_doc_location_guard]]
+file = "specs/general/doc-module.adoc"
+kind = "file_tokens"
+tokens = [
+    "文档默认放项目根目录下的文件夹，仅功能专属时才放模块下",
+]
+message = "文档落点防线：{file} 未回指判据本体——模块文档归属会重新读成『就近/默认下沉模块 doc/』"
+
+[[guards.check_doc_location_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["注释与文档、判定内容写在哪一层"]
+tokens = [
+    "要判文档落点",
+]
+message = "文档落点防线：调度器 {file} 的「注释与文档」条目未登记识别特征 {missing}——判文档落点时不会加载该条"
+
+[[guards.check_doc_location_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "文档默认放项目根目录下的文件夹、仅功能专属时才放模块下",
+]
+message = "文档落点防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_doc_location_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_doc_location_guard 钉住 `specs/general/doc.adoc`"]
+message = "文档落点防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
