@@ -25504,6 +25504,132 @@ class TestCheckBlockInitAdjacentGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckErrorCodeShapeGuard(CheckSpecsTestCase):
+    """钉住『错误码码值形态：点分分层字符串（形态与取值由约定给出、不写死）』防线（用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，"某条码值到底合不合规、
+    某段算不算见名知义"属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    FEEDBACK = "specs/general/feedback.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (FEEDBACK, COMMON, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_error_code_shape_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.FEEDBACK]
+        idx = t.index("== 错误码的码值形态：点分分层字符串（形态与取值由约定给出、不写死）")
+        self.write(self.FEEDBACK, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_category_plus_detail_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**点分分层字符串：怎么分段由本集合约定、不写死（L1）**",
+                             "**写死 HTTP 状态码类别（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_scalable_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**按段伸缩、不按位宽切分，长度给出建议而不写死（L1）**",
+                             "**位数是固定的（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_parent_code_and_single_shape_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**父段可单独使用、写法由约定统一（L1）**",
+                             "**父码不可单用、写法随意（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_string_compare_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**码值只做字符串比较、不按数值解析（L1）**",
+                             "**码值按数值解析（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_single_source_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "**已发布的码值不改、码表唯一真源与文案分列（L1）**",
+                             "**改旧码表达新语义、本节另立一张码表（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.FEEDBACK,
+                             "是本集合的判据化取舍**",
+                             "是通行做法**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "定错误码码值形态",
+                             "写一句人话")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "错误码的码值形态（点分分层字符串",
+                             "错误码表有哪些列")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_error_code_shape_guard 钉住 `specs/general/feedback.adoc`",
+                             "该防线钉住 `specs/general/feedback.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        # 反例（**清单删项**）：锚点清单是纯数据、只被本道防线读取——从某组里删掉一项时，
+        # 规范正文一字不少、"逐 token 核现场文本"一次都不报错（"核过且通过"与"没核"无从区分）。
+        # `anchor_count` 的 `min` 必须数锚点项（36）而非组数（7），否则删单项照样报绿。
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/error-code-shape/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "**按段伸缩、不按位宽切分，长度给出建议而不写死（L1）**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_error_code_shape_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("锚点", self.error_texts())
+
+
 class TestCheckChainAssignmentOrderGuard(CheckSpecsTestCase):
     """钉住『链式赋值顺序随字段顺序』防线（用户提出）。
 
