@@ -1,0 +1,53 @@
+# 『错误码的码值形态：点分分层字符串（形态与取值由约定给出、不写死）』防线（**用户提出**）。
+#
+# 用户口径：错误码是字符串类型，能否添加分隔符、而不是通过位数来控制；错误一多不好管理，
+# 甚至可以引入英文（见名思义），错误码是字符串就是为了灵活。取长补缺进公共规范。
+#
+# 失效形态：用固定位数分段（前几位表模块、后几位表序号），业务一多、模块一增，段就挤爆或
+# 越界、规则跟着改、老码与新码套不进同一套解释；纯数字流水码难检索、难归堆。既有「一处登记：
+# 错误码与提示文案同一张表」管表有哪些列、「数据字典」管码表归哪，都不管"码字符串长什么样"；
+# 本节只定这一面。
+#
+# 判据本体唯一落 specs/general/feedback.adoc「错误码的码值形态：点分分层字符串（形态与取值由约定给出、不写死）」
+# 一节。本道只钉判据本体、调度器、公开面与台账登记是否仍在；「某条码值到底合不合规、某段算不算
+# 见名知义」属运行时事实与语义判断，交人/子 agent 复核。与 check_data_dictionary_guard（钉码表
+# 按作用域取唯一真源）分工明确、判据对象不同、均不复制其正文。
+
+[[guards.check_error_code_shape_guard]]
+file = "specs/general/feedback.adoc"
+section = "错误码的码值形态：点分分层字符串（形态与取值由约定给出、不写死）"
+kind = "section_groups"
+token_list = "ERROR_CODE_SHAPE_SECTION_ANCHORS"
+message = "错误码形态防线：{file}「错误码的码值形态：点分分层字符串（形态与取值由约定给出、不写死）」缺失要点 {missing}——{desc}"
+
+# 入场核：`min` 数**锚点项**（7 组共 36 项，见 tokens.toml），不数组数——否则删掉某组里一项
+# 时还剩 34 项 ≥ 35，"清单无声变少"的抓手当场空转（与 definition-priority 等同口径）。
+[[guards.check_error_code_shape_guard]]
+file = "script/specs-rules/error-code-shape/tokens.toml"
+kind = "anchor_count"
+token_list = "ERROR_CODE_SHAPE_SECTION_ANCHORS"
+min = 36
+
+[[guards.check_error_code_shape_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["定提示与反馈面"]
+tokens = [
+    "定错误码码值形态",
+    "是否点分分层、段内容按什么标准",
+]
+message = "错误码形态防线：调度器 {file} 的「定提示与反馈面」条目未登记识别特征 {missing}——定错误码形态时不会加载该条"
+
+[[guards.check_error_code_shape_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "错误码的码值形态（点分分层字符串",
+]
+message = "错误码形态防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_error_code_shape_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_error_code_shape_guard 钉住 `specs/general/feedback.adoc`"]
+message = "错误码形态防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
