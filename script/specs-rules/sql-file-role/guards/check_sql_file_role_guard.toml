@@ -1,0 +1,52 @@
+# 『新增 SQL 文件默认临时』防线（**用户提出**）。
+#
+# 用户口径：除非主动声明，否则所有新增的 sql 文件统一视为临时文件（写入 tmp），不进
+# 正式文档（临时文档可以进）、不进 git 管理。
+#
+# 用户后续更正：『是否视为临时文件的标准是文件是否在临时目录下……根据文件的路径判断，
+# 这个是临时文件的规范，不是 sql 的规范，调整公共规范』——故"按路径判临时"抽到公共层
+# specs/general/common-dir.adoc，由 check_temp_file_role_guard 钉住；本道只钉 SQL 专属的
+# "新增默认落哪、算什么角色"，并核 SQL 节对公共判据的回指仍在，不复制其正文。
+#
+# 判据本体唯一落 specs/general/sql.adoc「SQL 文件的角色（新增默认临时）」。
+# 本道只钉判据本体、调度器、公开面与台账登记是否仍在；「某份 .sql 到底落哪个目录」属
+# 运行时事实与语义判断，交人/子 agent 复核。与 check_alter_merge_guard 分工明确
+# （前者管写法、本道管角色），均不复制其正文。
+
+[[guards.check_sql_file_role_guard]]
+file = "specs/general/sql.adoc"
+section = "SQL 文件的角色（新增默认临时）"
+kind = "section_groups"
+token_list = "SQL_FILE_ROLE_SECTION_ANCHORS"
+message = "SQL 文件角色防线：{file}「SQL 文件的角色（新增默认临时）」缺失要点 {missing}——{desc}"
+
+# `min` 数锚点项（4 组共 22 项，见 tokens.toml），不数组数——删单项时组数不变、
+# 锚点项变少，抓手当场空转（与 error-code-shape 等同口径）。
+[[guards.check_sql_file_role_guard]]
+file = "script/specs-rules/sql-file-role/tokens.toml"
+kind = "anchor_count"
+token_list = "SQL_FILE_ROLE_SECTION_ANCHORS"
+min = 22
+
+[[guards.check_sql_file_role_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["写/改 SQL、新增 SQL 文件"]
+tokens = [
+    "新增一份 `.sql` 文件要判它临不临时、落哪、进不进正式文档与 git",
+]
+message = "SQL 文件角色防线：调度器 {file} 的「写/改 SQL、新增 SQL 文件」条目未登记识别特征 {missing}——新增 .sql 时不会加载该条"
+
+[[guards.check_sql_file_role_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "新增 SQL 文件默认临时、写入项目根 `tmp/`、按路径判是不是临时、不进正式文档与 git",
+]
+message = "SQL 文件角色防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_sql_file_role_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_sql_file_role_guard 钉住 `specs/general/sql.adoc`"]
+message = "SQL 文件角色防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

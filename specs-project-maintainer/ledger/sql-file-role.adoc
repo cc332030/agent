@@ -1,0 +1,12 @@
+= 本轮记账：新增 SQL 默认临时 + 抽公共判据「是不是临时按路径判」（公共规范）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 首轮（新增 SQL 文件默认临时、按路径判） | 新增 `check_sql_file_role_guard` | 247 → **248** | 用户口径：『除非主动声明，否则所有新增的 sql 文件统一视为临时文件（即写入 tmp），不进任何正式文档（临时文档可以进），不进 git 管理；是否视为临时文件的标准是文件是否在临时目录下（比如 tmp 目录下，包括但不限于），根据文件的路径判断；所以如果一个 sql 文件要不要进正式文档，取决于它的路径，生成 sql 时如果主动声明了路径，判断是否临时文件，根据它的路径来』，指派『@CodeBuddy 调整公共规范』。要治的失效：新增的 `.sql` 落进正式文档目录或源码资源目录被当正式交付物提交，而它本该临时；或临不临时靠"感觉像临时"和口头说法判，路径与登记角色对不上。**改动**：通用层 `specs/general/sql.adoc` 新增一节，规则数据 `script/specs-rules/sql-file-role/`，`check_specs.py` 新增 `check_sql_file_role_guard` 接入 `CHECKS`、常驻预算按实测抬数，台账、记账、防线清单表、图书馆取舍登记同步。
+
+| 次轮（按用户更正拆分：按路径判抽公共规范） | 新增 `check_temp_file_role_guard`；`check_sql_file_role_guard` 收窄为 SQL 专属 | 248 → **249** | 用户更正：『是否视为临时文件的标准是：文件是否在临时目录下（比如 tmp 目录下，包括但不限于），根据文件的路径判断；这个是临时文件的规范，不是 sql 的规范，调整公共规范。至于 sql 属于临时文件，属于临时文件的规范，还是sql规范？感觉属于sql规范，调研下怎样合理』。调研结论：**拆两条**——"新增 `.sql` 默认临时、写入 tmp、不进正式文档与 git"是 **SQL 专属**的角色判定，留在 `sql.adoc` 本节；"一份文件算不算临时，唯一看路径、主动声明按路径落位、不按口头或形态猜"是对一切文件成立的**临时文件公共判据**，抽到 `specs/general/common-dir.adoc`「四类公共底线」新增一条真源，`tmp/`/`keep/` 共用。`sql.adoc` 删去自造的"按路径判"说法、改为回指公共判据，不复制正文。**改动**：① `common-dir.adoc` 新增公共判据条（含三类判定标准）；② `sql.adoc` 节题收为「SQL 文件的角色（新增默认临时）」、路径判改为回指；③ 规则数据新增 `script/specs-rules/temp-file-role/`（令牌 + 防线 toml + 零字节标记），`check_specs.py` 新增 `check_temp_file_role_guard` 接入 `CHECKS`，`check_sql_file_role_guard` 的令牌/防线/测试同步收窄，常驻预算按实测抬数；④ 台账 `check_effective.py` 两行、调度器本地目录条目、公开面 README、逐字重合豁免、图书馆取舍与本记账同步。**分工**：`check_alter_merge_guard` 钉 SQL 写法、`check_sql_file_role_guard` 钉 SQL 专属默认落点、`check_tmp_layout_guard` 钉 tmp 布局、`check_temp_file_role_guard` 钉公共判据——四道判据对象不同、均不复制正文。**只钉文本与落点是否仍在**——"某份 `.sql` 到底落哪个目录、某路径算不算临时目录"属运行时事实与语义判断，交人/子 agent 复核。
+|===

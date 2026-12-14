@@ -3490,6 +3490,7 @@ class TestCheckAdmissionGuard(CheckSpecsTestCase):
                    "=== 归类举证（写入规范时同步登记）\n\n"
                    "=== 级别变更与复盘（防降级、防级别混乱）\n\n"
                    "== 新增规范的提案校验\n\n"
+                   "**按规范性质归类、不按提出历史归类（先判规范本身管哪一类事、对谁成立、判据形态，再定进不进公共规范与哪一层哪一文件）。\n\n"
                    "先找参照物、别自己造；检查是否已有标准；检查是否已有本项目条目；升级与举一反三；"
                    "存在比用户口述更优的设计时，按更优的设计收。\n\n"
                    "== 同一条规则有两种读法（读的形态要跟着场景变）\n\n"
@@ -3532,6 +3533,18 @@ class TestCheckAdmissionGuard(CheckSpecsTestCase):
         self.write("AGENTS.adoc", "见 `specs-project-maintainer/spec-lifecycle.adoc`")
         cm.check_spec_admission_guard()
         self.assertIn("举一反三", self.error_texts())
+
+    def test_dropped_classification_by_nature_reports(self):
+        # 反例：提案校验的「按规范性质归类、不按提出历史归类」被删——
+        # 新增规范又回到「谁先提的放哪里」，同一类规范按来路散到多处
+        self.write("specs-project-maintainer/spec-lifecycle.adoc",
+                   "= t\n\n== 公共规范还是项目规范\n\n== 准入判定\n\n"
+                   "== 提案校验\n\n先找参照物、别自己造；检查是否已有标准；检查是否已有本项目条目。"
+                   "\n")
+        self.write("AGENTS_COMMON.adoc", "登记 `specs-project-maintainer/spec-lifecycle.adoc`")
+        self.write("AGENTS.adoc", "见 `specs-project-maintainer/spec-lifecycle.adoc`")
+        cm.check_spec_admission_guard()
+        self.assertIn("按规范性质归类", self.error_texts())
 
     def test_dropped_leveling_criteria_reports(self):
         # 反例：定级口径（四问/判定表等）被删 → 条目级别再无判定依据、级别会重新混乱
@@ -8195,6 +8208,10 @@ class TestCheckDevFlowGuard(CheckSpecsTestCase):
                    "**力度按改动性质定**——**全档**、**简档**、**免档**三档，档位口径复用 verify-tier 的 A/B/C、"
                    "**判不准取更严一档**，**免档不得自称**「已调研」；"
                    "判定标准：把分档当成范围可回问、全档按简档办、免档却称已调研。\n\n"
+                   "** **新增与调整规范条目，按「这是个什么规范」归类、不按「谁先提出来的」归类（L1）**："
+                   "先判规范本身管哪一类事、对谁成立、判据形态，据此定进不进公共规范与哪一层哪一文件，"
+                   "不得按「谁先提的」「提出历史」归位；归类之后该不该收仍按规范维护口径执行；"
+                   "用户显式声明时按其声明。\n\n"
                    "=== 要改的那一处是否已实际读过（改动面按处读）\n\n"
                    "* **改动面按处读（L1）**：**动手改文件时，先读该文件里要改的那一处**——核对对象是"
                    "**要改的那一处现状**（与本次改动无关的部分**不必读**）。**判定标准（任一命中即不合规）**："
@@ -8471,6 +8488,19 @@ class TestCheckDevFlowGuard(CheckSpecsTestCase):
         os.remove(os.path.join(self.root, "specs", "general", "self-check.adoc"))
         cm.check_dev_flow_guard()
         self.assertIn("『要改的那一处读过没有』不再有人问", self.error_texts())
+
+    def test_classification_by_nature_removed_reports(self):
+        # 反例：「按规范性质归类、不按提出历史归类」被抽——新增规范回到「谁先提的放哪里」，
+        # 同一类规范按来路散到多处（用户口径：按这是个什么规范判，不是按谁先提出来的判）
+        self._write_valid()
+        f = os.path.join(self.root, "specs", "general", "planning.adoc")
+        text = open(f, encoding="utf-8").read()
+        idx = text.index("**新增与调整规范条目，按「这是个什么规范」归类")
+        head, rest = text[:idx], text[idx:]
+        rest = rest.split("\n", 1)[1] if "\n" in rest else ""
+        open(f, "w", encoding="utf-8").write(head + rest)
+        cm.check_dev_flow_guard()
+        self.assertIn("按「这是个什么规范」归类", self.error_texts())
 
     def test_unknown_placeholder_in_custom_message_rejected(self):
         # 反例：自定义文案里写了引擎不认的占位符——报错正文会原样带着它
@@ -25626,6 +25656,213 @@ class TestCheckErrorCodeShapeGuard(CheckSpecsTestCase):
         cm._RULE_TOKENS_DELETED.clear()
         cm._RULES_RUN_THIS_PHASE.clear()
         cm.check_error_code_shape_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("锚点", self.error_texts())
+
+
+class TestCheckSqlFileRoleGuard(CheckSpecsTestCase):
+    """钉住『新增 SQL 文件默认临时』防线（用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，"某份 .sql 到底落哪个目录"
+    属运行时事实与语义判断，交人/子 agent 复核。"是不是临时按路径判"已抽到公共层
+    common-dir，由 TestCheckTempFileRoleGuard 钉住。
+    """
+
+    SQL = "specs/general/sql.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (SQL, COMMON, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_sql_file_role_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.SQL]
+        idx = t.index("== SQL 文件的角色（新增默认临时）")
+        self.write(self.SQL, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_default_tmp_removed_reports(self):
+        self._run_guard_with(self.SQL,
+                             "**新增 SQL 默认临时、写入项目根 `tmp/`（L1）**",
+                             "**新增 SQL 一律进正式文档（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_path_ref_removed_reports(self):
+        # 反例（删回指）：SQL 节若不再回指 common-dir 的公共判据，两处口径即开始漂移。
+        self._run_guard_with(self.SQL,
+                             "**一份 `.sql` 到底是不是临时，按路径判、不按口头（回指公共判据）**",
+                             "**一份 `.sql` 是不是临时我自己判（不回指）**")
+        self.assertTrue(cm.errors)
+
+    def test_boundary_removed_reports(self):
+        self._run_guard_with(self.SQL,
+                             "**临时目录的通用规则不在此复制（边界）**",
+                             "**在此复制临时目录全部规则（边界）**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "新增一份 `.sql` 文件要判它临不临时、落哪、进不进正式文档与 git",
+                             "写一句人话")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "新增 SQL 文件默认临时、写入项目根 `tmp/`、按路径判是不是临时、不进正式文档与 git",
+                             "SQL 写法（独立成文件、带库名）")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_sql_file_role_guard 钉住 `specs/general/sql.adoc`",
+                             "该防线钉住 `specs/general/sql.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        # 反例（**清单删项**）：锚点清单是纯数据、只被本道防线读取——从某组里删掉一项时，
+        # 规范正文一字不少、"逐 token 核现场文本"一次都不报错（"核过且通过"与"没核"
+        # 无从区分）。`anchor_count` 的 `min` 必须数锚点项（22）而非组数（4）。
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/sql-file-role/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "**一份 `.sql` 到底是不是临时，按路径判、不按口头（回指公共判据）**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_sql_file_role_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("锚点", self.error_texts())
+
+
+class TestCheckTempFileRoleGuard(CheckSpecsTestCase):
+    """钉住『是不是临时文件一律按路径判』公共判据防线（用户提出）。
+
+    该判据对一切文件成立、真源在 common-dir.adoc；SQL 节只回指不复制。本类只钉文本与
+    落点，"某路径到底算不算临时目录"属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    COMMON_SPEC = "specs/general/common-dir.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (COMMON_SPEC, COMMON, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_temp_file_role_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_path_criterion_removed_reports(self):
+        self._run_guard_with(self.COMMON_SPEC,
+                             "* **是不是临时文件，一律按路径判、不按口头或形态猜（L1）**",
+                             "* **是不是临时文件，按创建者口头声明判（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_shared_scope_removed_reports(self):
+        self._run_guard_with(self.COMMON_SPEC,
+                             "**这是对全部文件成立的公共判据**",
+                             "**这是只对 SQL 文件成立的判据**")
+        self.assertTrue(cm.errors)
+
+    def test_declared_path_removed_reports(self):
+        self._run_guard_with(self.COMMON_SPEC,
+                             "**若主动声明了路径**",
+                             "**若主动声明了它是临时的**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "是不是临时文件一律按路径判（临时目录内即临时、其外即正式，不按口头或形态猜）",
+                             "写一句人话")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "是不是临时文件一律按路径判（临时目录内即临时、其外即正式，不按口头或形态猜）",
+                             "按目录名猜")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_temp_file_role_guard 钉住 `specs/general/common-dir.adoc`",
+                             "该防线钉住 `specs/general/common-dir.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/temp-file-role/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "* **是不是临时文件，一律按路径判、不按口头或形态猜（L1）**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_temp_file_role_guard()
         self.assertTrue(cm.errors)
         self.assertIn("锚点", self.error_texts())
 
