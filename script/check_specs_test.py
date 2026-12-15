@@ -2968,12 +2968,14 @@ class TestCheckDataDictionaryGuard(CheckSpecsTestCase):
         "**本文件的字典写在本文开头**。判据即表末一列，**抽取**掉专有名词后核对。\n\n"
         "| 作用域 | 唯一落点 | 判据 |\n"
         "| 全局 | `specs/**` | 抽取后仍成立 |\n"
-        "| 项目全局 | 根 `AGENTS.adoc` | 只在本项目成立 |\n"
+        "| 项目全局（本项目内成立） | **项目自身的文档** | 只在本项目成立、且**不是术语载体**的规范入口不算 |\n"
         "| 模块/功能 | 模块设计文档 | 跨类共用 |\n"
         "| 类/接口 | 代码文档注释 | 单类内部 |\n"
         "| 当前文档 | 该文档开头 | 只有读这份文档的人需要 |\n"
         "| 图书馆 | 入口主题登记表 | 依据 |\n"
         "| 提示词 | 产物所在文件 | 随产物走 |\n\n"
+        "* **落点须是承载该内容的文档本身，入口/索引不得代位（L1）**：规范入口、索引页不承担名称定义"
+        "（入口与索引不是内容载体），定义落在讲这件事的那份文档里。\n"
         "* **一行一个名称（L1）**：**每个名称独占一段**、不得挤在同一行；"
         "增删或引用其中一个名称**不必碰到**同一段里的其他名称。\n"
         "* **条目形态照标准（L2）**：照 ISO 1087，**定义**与**使用说明**分列"
@@ -3157,6 +3159,28 @@ class TestCheckDataDictionaryGuard(CheckSpecsTestCase):
         self.write("specs/general/terminology.adoc", bad)
         cm.check_data_dictionary_guard()
         self.assertIn("只放后端代码", self.error_texts())
+
+
+    def test_entry_not_definition_carrier_clause_removed_reports(self):
+        # 反例⑫：入口/索引不作定义载体这条被整条抽走 → 术语又被塞回规范入口（用户口径：
+        # 「术语为什么要写进规范入口 AGENTS.adoc？」）
+        self._write_valid()
+        bad = self.TERM.replace(
+            "* **落点须是承载该内容的文档本身，入口/索引不得代位（L1）**：规范入口、索引页不承担名称定义"
+            "（入口与索引不是内容载体），定义落在讲这件事的那份文档里。\n", "")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("入口/索引不得代位", self.error_texts())
+
+    def test_project_global_home_back_to_entry_reports(self):
+        # 反例⑬：项目全局档落点被改回「根 AGENTS.adoc」→ 入口又被当术语载体
+        self._write_valid()
+        bad = self.TERM.replace(
+            "| 项目全局（本项目内成立） | **项目自身的文档** | 只在本项目成立、且**不是术语载体**的规范入口不算 |\n",
+            "| 项目全局 | 根 `AGENTS.adoc` | 只在本项目成立 |\n")
+        self.write("specs/general/terminology.adoc", bad)
+        cm.check_data_dictionary_guard()
+        self.assertIn("项目自身的文档", self.error_texts())
 
 
 # integration：完整合法样例全通过
