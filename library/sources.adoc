@@ -26,6 +26,13 @@
 * 版本：IEEE Std 1016-2009。
 * 用途：设计信息的**组织与表达**（设计描述须承载什么）——支撑 `specs/general/doc-design.adoc` 对设计文档内容范围（方案与取舍、兜底、适用范围、已知限制）的要求。
 
+== ISO 704 / ISO 1087（术语工作的原则与方法 / 术语工作与术语科学——词汇）
+
+* 标准名（取自 `specs/general/terminology.adoc` 既有依据行）：ISO 704《Terminology work — Principles and methods》；ISO 1087《Terminology work and terminology science — Vocabulary》。
+* **版本未确证**：编写时 ISO 官方页取不回题名页（403 / JS 壳）——故此处**不写年号与版次**，也**不引用其条款字句**（宁可标未确证，也不编一个版本号）。要核版本请以 ISO 官方目录为准。
+* 用途：`specs/general/terminology.adoc` 的「条目形态照标准」（名称 → 定义 → 使用说明/边界 → 示例与注的元素次序、"定义"与"使用说明"必须分列）与 `specs/general/doc-design.adoc`「第一步先给定义（先定名、再设计，L1）」的方向性依据。
+* **须注意的同义性差异**：这两份标准规定的是**术语条目该长什么样**（形态与元素次序），**未**规定"写设计文档的第一步是先给定义"这一**时序**——那条时序是本集合按现场失效做的判据化取舍（见 `library/adoption.adoc` 对应条）。
+
 == ISO/IEC/IEEE 29119-4（软件测试——测试技术）
 
 * 标准名（ISO 官方网页已取回）：Software and systems engineering — Software testing — Part 4: Test techniques。
@@ -876,3 +883,10 @@ AWS Prescriptive Guidance *Best practices for using architectural decision recor
 * 依据要点（**要点转述、非逐字摘录**）：① 要求须能按其适用性独立理解与分类；② 配置项须有单一、受控、可定位的落点。
 * 用途与真源：规则本体与判定标准见 `specs/general/planning.adoc`「新增与调整规范条目，按『这是个什么规范』归类、不按『谁先提出来的』归类」；维护方提案校验的接入口见 `specs-project-maintainer/spec-lifecycle.adoc`「新增规范的提案校验」；本集合取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
 * **须注意的语义差异（同义性，L1）**：上述材料只给「按性质组织、单一受控来源」的方向与下限，**未**规定「谁先提出来的不作归类依据」「提出历史与规范性质分开」这组取值，也未规定与归属/准入/定级的分工边界——这组取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。
+
+== 需求会变（改规格、不冻结）的依据（Agile Manifesto / Scrum Guide 2020 / ISO/IEC/IEEE 29148）
+
+* 材料（**按公开文本与公开章节定位、未逐字取回全文**）：**Agile Manifesto**（"响应变化胜于遵循计划""可工作的软件胜于面面俱到的文档"——**业界通行宣言、非标准**，它给的是**取向**、不给判据）、**Scrum Guide 2020**（Product Backlog 持续细化、产品目标随学习调整、Sprint 内范围只收紧不放宽、验收按 Definition of Done）、**ISO/IEC/IEEE 29148**（要求须单一、无歧义、可验证、可追溯）。
+* 依据要点（**要点转述、非逐字摘录**）：① 变化是常态，计划与文档服务于响应变化，不是相反；② 待办事项与目标随学习持续细化，学习发生在实现期而不只在立项期；③ 要求须可验证、可追溯——改了哪条要求，覆盖它的判据须跟着改。
+* 用途与真源：规则本体与判定标准见 `specs/general/spec.adoc`「需求会变：改规格、不冻结（L1）」；本集合取舍论证见 `library/adoption.adoc`；本处只登记依据与语义差异。
+* **须注意的语义差异（同义性，L1）**：上述材料只给"按学习调整要求、变化优先"这一方向，**未**规定"改规格时须同步哪些落点（验收标准/用例/设计）"、"规格是否要留下变更史"、"未做而先发现的需求记到功能全览"，也**未**规定要不要设需求冻结与变更申请节点——这组取值是本集合自定（取舍见 `library/adoption.adoc`），不得读成标准原文。Agile Manifesto 是**宣言**而非标准：它只表明取向、不构成可核对判据，本集合不拿它当判据依据，只当方向出处。

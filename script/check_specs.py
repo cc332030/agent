@@ -671,7 +671,7 @@
      与 `script/specs-rules/prompts/guards/check_delivery_guard.toml`。「这次到底发没发那条评论、走没走
      两个通道、发的内容算不算汇报、评论与推送的先后」属运行时事实与语义判断，交人/子 agent 复核。
 
- 132. 构造器注入的被测对象由框架注入防线（**用户提出**）：用户口径（Issue）为"junit mock service
+ 132. 构造器注入的被测对象由框架注入防线（**用户提出**）：用户口径为"junit mock service
      时不手动 new 对象，因为 bean 构造器注入时，少了类、类顺序调整了就会报错，最好使用自动注入的
      方式像 spring 一样去生成类，好像是使用 InjectMocks"。判据本体落技术栈层
      `specs/stack/java-testing.adoc`「用例编写」——被测类是构造器注入的容器 bean 时，由测试框架的
@@ -724,6 +724,7 @@
  165. 文档默认放项目根目录文件夹、仅功能专属才放模块下防线（**用户提出**）：用户口径『除非有必要，否则文档统一放项目根目录下的文件夹里，慎重放到模块下的文件夹里，除非功能真的只涉及到此模块』，指派『调整公共规范』。此前公共规范默认『与代码同模块就近存放、放该模块 doc/、不进根 doc/』，与本口径相反。判据本体落通用层 `specs/general/doc.adoc`「文档组织与导航」一条 L1——独立成篇文档默认统一放项目根目录下专门承载文档的文件夹（约定名 `doc/`）、按主题/功能建子目录、不按源文件所在模块就近铺开；只有确实只服务某个模块、移出即无人消费的功能专属文档才放该模块 `doc/`；四条判定标准（跨模块未落根 / 非专属却下沉 / 按模块铺开 / 根里出现类级文档）、四条边界（专属按功能归属而非最初写在哪个模块判 / 代码文档注释不受影响 / 脚本例外 / 阶段与模块规范回指不复述）、依据行与取舍声明。`doc-design.adoc`「存放位置」、`doc-lifecycle.adoc`、`doc-module.adoc`、`doc-tool.adoc` 改为回指本体；调度器「注释与文档」行、公开面 README 同步登记。由 `check_doc_location_guard` 钉住；「某份文档到底算不算功能专属、该不该下沉模块」属运行时事实与语义判断，交人/子 agent 复核。
  166. 新增 SQL 文件默认临时防线（**用户提出**）：用户口径『除非主动声明，否则所有新增的 sql 文件统一视为临时文件（写入 tmp），不进任何正式文档（临时文档可以进）、不进 git 管理』。判据本体落通用层 `specs/general/sql.adoc`「SQL 文件的角色（新增默认临时）」：与同文件「SQL 写法」（管语句怎么写）分工、本节只管**这一类文件默认落哪、算什么角色**；新增 `.sql` 默认临时写入项目根 `tmp/`、不进正式文档与 git。"是不是临时按路径判"是公共判据（见第 167 条 `common-dir.adoc`），本节只回指、不复制；临时目录通用规则（tmp 四条底线、布局清理、keep）也只回指。调度器「写/改 SQL、新增 SQL 文件」识别特征与公开面 README 同步登记。由 `check_sql_file_role_guard` 钉住；「某份 .sql 到底落哪个目录」属运行时事实与语义判断，交人/子 agent 复核。
  167. 是不是临时文件一律按路径判的公共判据防线（**用户提出**）：用户口径『是否视为临时文件的标准是：文件是否在临时目录下（比如 tmp 目录下，包括但不限于），根据文件的路径判断；这个是临时文件的规范，不是 sql 的规范，调整公共规范』。判据本体落通用层 `specs/general/common-dir.adoc`「四类公共底线」新增一条：一份文件算不算临时，**唯一判据是所在路径**（临时目录内即临时、其外即正式），主动声明了路径就按路径落位再判角色、口头与路径不得相反，路径与登记角色须一致；对一切文件成立、`tmp/`/`keep/` 共用，各类文件（SQL 等）只写自己那类的默认落点并回指本条、不复制正文。`specs/general/sql.adoc`「SQL 文件的角色（新增默认临时）」据此删去自造的"按路径判"说法、改为回指；调度器本地目录条目与公开面 README 同步登记。由 `check_temp_file_role_guard` 钉住；「某路径到底算不算临时目录」属运行时事实与语义判断，交人/子 agent 复核。
+ 168. 设计文档第一步先给定义防线（**用户提出**）：用户口径『写设计文档的第一步，好像给定义，不然定义错了，后面的全都会错』。本轮之前 `specs/general/doc-design.adoc` 全文没有这条时序要求，设计模板把术语表塞在第 1 节「文档元信息」里（与版本/作者并列，位置就说明它不是第一步）。判据本体落通用层 `specs/general/doc-design.adoc` 新增一节 L1——第一步把本次设计涉及的名称逐个列出来、各给一条定义，名称未定/定义未定不得开始写接口、表结构、错误码、用例；三条判定标准（未定义概念名 / 先写后补 / 定义只在口头）；落点按作用域分档回指 `specs/general/terminology.adoc`「作用域决定落点、每档只一处」（不复制其判据）；改定义＝改全部下游、同一提交内改完；别处只引名称、不复述定义；依据行与取舍声明（标准给的是术语须单一、无歧义的下限，未规定第一步时序）。承接面：`specs/general/planning.adoc` 补「动手前先给定义（L1）」、`solutions/design-template.adoc` 把术语表提为「第 0 节（先定名与定义，第一步）」、`specs/general/doc-lifecycle.adoc` 补「按批次增量写，不要求一次写到终版（L1）」、`specs/general/doc-design.adoc`「版本与变更记录」补「设计文档头部不设版本字段」与模板元信息里删去「版本」。调度器设计文档行、公开面 README 同步登记。由 `check_design_definition_first_guard` 钉住；「某次设计到底有没有先给定义、某个名称的定义算不算定全了」属运行时事实与语义判断，交人/子 agent 复核。
 """
 
 import argparse
@@ -1461,7 +1462,16 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 「SQL 文件的角色（新增默认临时）」与 `specs/general/common-dir.adoc`「四类公共底线」，
 # 常驻层只留触发面）；实测 74201 字节；按实测就近抬到 74250、余量约 0.07%，
 # 下一次仍应先归位、再考虑抬数。
-RESIDENT_BUDGET = 74250
+#
+# 本轮（设计文档第一步先给定义）：调度器「写/更新设计文档」行补一条识别特征（**先给定义**，
+# 判据正文在通用层 `specs/general/doc-design.adoc`「第一步先给定义（先定名、再设计，L1）」，
+# 常驻层只留触发面，未新增正文）；实测 74264 字节，按实测就近抬到 74300、余量约 0.05%——
+# 下一次仍应先归位、再考虑抬数。
+# 本轮（需求会变：改规格、不冻结）：调度器「写/更新设计文档」行的 `spec.adoc` 那一段补一条最短
+# 触发词（**需求要改**，判据正文在通用层 `specs/general/spec.adoc`「需求会变：改规格、不冻结（L1）」，
+# 常驻层只留触发面、未新增正文）；实测 74283 字节、仍在 74300 之内（余量约 17 字节），**不再抬数**——
+# 下一次仍应先归位、再考虑抬数。
+RESIDENT_BUDGET = 74300
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -8368,7 +8378,7 @@ def check_java_test_playground_guard():
 def check_java_mock_bean_injection_guard():
     """『构造器注入的被测对象由框架注入、不在测试里手动 new』防线。
 
-    用户口径（Issue）：junit mock service 时不手动 new 对象——bean 构造器注入时少一个类、
+    用户口径：junit mock service 时不手动 new 对象——bean 构造器注入时少一个类、
     类顺序调整就报错；用自动注入（像 spring 一样生成类），即 Mockito 的 `@InjectMocks`。
 
     失效形态是**把构造器签名复制进测试**：测试里 `new X(mock1, mock2, ...)`，bean 加依赖或
@@ -10527,7 +10537,7 @@ def check_cleanup_guard():
 def check_dependency_direct_add_guard():
     """『能用现有依赖满足时不新增直接依赖』防线（**用户提出**）。
 
-    用户口径（Issue）：『除非有冲突或者其他原因，否则能用的情况下（间接依赖），不要去新增
+    用户口径：『除非有冲突或者其他原因，否则能用的情况下（间接依赖），不要去新增
     依赖（直接依赖），比如 maven 手动写依赖到 pom.xml 但是可能已经间接依赖了』。
 
     要治的失效：某个类一直在用、却不知道它是被哪条依赖带进来的，于是"顺手补一条直接依赖"
@@ -12160,7 +12170,7 @@ def check_dependency_view_guard():
 def check_feature_overview_guard():
     """『功能全览防线』：项目须有一份按功能组织的全览，而不是需求事件流。
 
-    用户口径（Issue）：『我的目的是需要有个项目的功能全览（包括细节），不是用户的需求流水账』。
+    用户口径：『我的目的是需要有个项目的功能全览（包括细节），不是用户的需求流水账』。
     为什么需要它：需求阶段的文档是**按时间排的事件流**——它能证明"这条被要过"，
     却答不上"项目现在有什么"。同一功能被要过三次就有三段说法，两个功能的边界从事件流里
     根本读不出来；于是"这功能还在不在、现在长什么样"只能回溯任务单，而那正是删改能静默
@@ -17848,6 +17858,29 @@ def check_doc_location_guard():
     phase_done()
 
 
+def check_design_definition_first_guard():
+    """『设计文档第一步先给定义（先定名、再设计）』防线（**用户提出**）。
+
+    用户口径：『根据软件工程里的理论，写设计文档的第一步，好像给定义，不然定义错了，
+    后面的全都会错』。本轮之前 `specs/general/doc-design.adoc` 全文没有这条时序要求，模板把术语表
+    塞在第 1 节「文档元信息」里（与版本/作者并列，位置就说明它不是第一步）。判据本体唯一落
+    `specs/general/doc-design.adoc`「第一步先给定义（先定名、再设计，L1）」；分档落点回指
+    `specs/general/terminology.adoc`（不复制其判据）；`specs/general/planning.adoc` 是动手前那一面的
+    承接、`solutions/design-template.adoc` 第 0 节是模板面的承接。只核判据本体、承接面、调度器、
+    公开面与台账登记是否仍在；「某次设计到底有没有先给定义、某个名称的定义算不算定全了」属运行时
+    事实与语义判断（见 GUARD_CHECK_LIMITS），交人/子 agent 复核。
+
+    """
+    phase("设计定义先行（第一步先给定义）防线检查")
+    if not _rules_topic_present("doc-definition-first"):
+        err("缺少 script/specs-rules/doc-definition-first——『设计文档第一步先给定义』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_design_definition_first_guard")
+    phase_done()
+
+
 def check_single_flow_guard():
     """『一个功能只有一套流程、多入口走同一条逻辑』防线（**用户提出**）。
 
@@ -17905,7 +17938,7 @@ RECURRENCE_ESCALATION_ANCHORS = _RULES_TOKENS["RECURRENCE_ESCALATION_ANCHORS"]
 def check_recurrence_escalation_guard():
     """『复发即面』防线：同一处改到第二遍就升级检查；反复修改的功能须落设计基线。
 
-    用户口径（Issue）：『需要自查，比如一个格式化sql的问题被改了好几次，就需要升级检查，
+    用户口径：『需要自查，比如一个格式化sql的问题被改了好几次，就需要升级检查，
     因为发现一只蟑螂的时候，就意味着整个屋子都是蟑螂了，且反复修改的功能意味着细节很多或者
     很麻烦，这个时候要自己去生成文档入库进git管理（保留设计基线），方便排查以及避免后面
     被改错』。
@@ -18201,6 +18234,7 @@ CHECKS = (
     check_temp_file_role_guard,
     check_sql_file_role_guard,
     check_doc_location_guard,
+    check_design_definition_first_guard,
     check_self_serve_guard,
     check_degradation_scan_guard,
     check_self_consistency_audit_guard,

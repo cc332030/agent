@@ -26002,6 +26002,139 @@ class TestCheckDocLocationGuard(CheckSpecsTestCase):
         self.assertIn("锚点", self.error_texts())
 
 
+class TestCheckDesignDefinitionFirstGuard(CheckSpecsTestCase):
+    """钉住『设计文档第一步先给定义（先定名、再设计）』防线（用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，「某次设计到底有没有先给
+    定义、某个名称的定义算不算定全了」属运行时事实与语义判断，交人/子 agent 复核。
+    """
+
+    DESIGN = "specs/general/doc-design.adoc"
+    PLANNING = "specs/general/planning.adoc"
+    LIFECYCLE = "specs/general/doc-lifecycle.adoc"
+    TEMPLATE = "solutions/design-template.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (DESIGN, PLANNING, LIFECYCLE, TEMPLATE, COMMON, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_design_definition_first_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_subsection_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.DESIGN]
+        idx = t.index("=== 第一步先给定义（先定名、再设计，L1）")
+        end = t.index("=== 信息归属（同一信息只写一处）")
+        self.write(self.DESIGN, t[:idx] + t[end:])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_definition_first_rule_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "**第一步先给定义（L1）**",
+                             "**设计写完后补上定义（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_definition_must_precede_design_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "名称未定、定义未定的，**不得**开始写接口、表结构、错误码、用例",
+                             "名称未定的，可以先写接口、表结构、错误码、用例")
+        self.assertTrue(cm.errors)
+
+    def test_scope_ref_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "`specs/general/terminology.adoc`「作用域决定落点、每档只一处」",
+                             "`specs/general/terminology.adoc`「数据字典」")
+        self.assertTrue(cm.errors)
+
+    def test_change_definition_updates_downstream_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "**改定义＝改全部下游（L1）**",
+                             "**改定义时改自己那一处即可**")
+        self.assertTrue(cm.errors)
+
+    def test_planning_carry_removed_reports(self):
+        self._run_guard_with(self.PLANNING,
+                             "**动手前先给定义（L1）**",
+                             "**动手前看情况**")
+        self.assertTrue(cm.errors)
+
+    def test_template_section_zero_removed_reports(self):
+        self._run_guard_with(self.TEMPLATE,
+                             "第 0 节（先定名与定义，第一步",
+                             "术语表（可放文末）")
+        self.assertTrue(cm.errors)
+
+    def test_lifecycle_batch_rule_removed_reports(self):
+        self._run_guard_with(self.LIFECYCLE,
+                             "**按批次增量写，不要求一次写到终版（L1）**",
+                             "**必须一次写到终版（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_common_dispatcher_hint_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "（**先给定义**、多模块项目",
+                             "（多模块项目")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "第一步先给定义",
+                             "文档分档")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_design_definition_first_guard 钉住 `specs/general/doc-design.adoc`",
+                             "该防线钉住 `specs/general/doc-design.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_list_item_removed_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/doc-definition-first/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        drop = "**第一步先给定义（L1）**"
+        self.assertIn(drop, tokens)
+        self.write(tokens_rel, tokens.replace(f'"{drop}",\n', "", 1))
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.check_design_definition_first_guard()
+        self.assertTrue(cm.errors)
+        self.assertIn("锚点", self.error_texts())
+
+
 class TestCheckChainAssignmentOrderGuard(CheckSpecsTestCase):
     """钉住『链式赋值顺序随字段顺序』防线（用户提出）。
 
