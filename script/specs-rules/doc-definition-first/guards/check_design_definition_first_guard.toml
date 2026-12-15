@@ -1,0 +1,77 @@
+# 『设计文档第一步先给定义（先定名、再设计）』防线（**用户提出**）。
+#
+# 用户口径：『根据软件工程里的理论，写设计文档的第一步，好像给定义，不然定义错了，
+# 后面的全都会错，不知道现有的有没有提』——调研后确认：本轮之前 `doc-design.adoc` 全文没有
+# 任何「先给定义」的时序要求；模板把术语表塞在第 1 节「文档元信息」里（与版本/作者并列，
+# 位置就说明它不是第一步）。
+#
+# 失效形态：接口/表/错误码/用例挂在一批命名上，而那个命名指什么从没定过（或只在一人口头）——定义错了，
+# 后面全按错的写，改一处要连着改一串。
+# 判据本体唯一落 specs/general/doc-design.adoc「第一步先给定义（先定名、再设计，L1）」；
+# 分档落点回指 specs/general/terminology.adoc（不复制其判据）；planning.adoc 是动手前那一面的承接；
+# solutions/design-template.adoc 是模板第 0 节的承接。
+#
+# 本道只钉判据本体、承接面、调度器、公开面与台账登记是否仍在；
+# 「某次设计到底有没有先给定义、某个名称的定义算不算定全了」属运行时事实与语义判断，交人/子 agent 复核。
+
+[[guards.check_design_definition_first_guard]]
+file = "specs/general/doc-design.adoc"
+section = "设计文档"
+kind = "subsection_groups"
+subsection = "第一步先给定义（先定名、再设计，L1）"
+token_list = "DOC_DEFINITION_FIRST_SECTION_ANCHORS"
+message = "设计定义先行防线：{file}「第一步先给定义」缺失要点 {missing}——{desc}；定义退到方案之后即回到本轮之前的状态"
+
+# 入场核：`min` 数锚点项（5 组），不数组数——删单项时清单无声变少须报红。
+[[guards.check_design_definition_first_guard]]
+file = "script/specs-rules/doc-definition-first/tokens.toml"
+kind = "anchor_count"
+token_list = "DOC_DEFINITION_FIRST_SECTION_ANCHORS"
+min = 22
+
+[[guards.check_design_definition_first_guard]]
+file = "specs/general/planning.adoc"
+kind = "file_tokens"
+tokens = [
+    "**动手前先给定义（L1）**",
+]
+message = "设计定义先行防线：{file} 缺动手前那一面的承接——设计先定名、动手前也须先定名，缺则只在写文档时生效"
+
+[[guards.check_design_definition_first_guard]]
+file = "solutions/design-template.adoc"
+kind = "file_tokens"
+tokens = [
+    "第 0 节（先定名与定义，第一步",
+]
+message = "设计定义先行防线：模板 {file} 少了「第 0 节 · 先定名与定义」——术语表被塞回文档元信息里，位置就说明它不是第一步"
+
+[[guards.check_design_definition_first_guard]]
+file = "specs/general/doc-lifecycle.adoc"
+kind = "file_tokens"
+tokens = [
+    "**按批次增量写，不要求一次写到终版（L1）**",
+]
+message = "设计定义先行防线：{file} 缺『按批次增量写』——阶段文档会被重新读成瀑布式的「写到终版才进下一阶段」"
+
+[[guards.check_design_definition_first_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["写/更新设计文档、测试设计文档，或判定信息归属"]
+tokens = [
+    "先给定义",
+]
+message = "设计定义先行防线：调度器 {file} 的设计文档条目未登记识别特征 {missing}——写设计文档时不会读到「先给定义」"
+
+[[guards.check_design_definition_first_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "第一步先给定义",
+]
+message = "设计定义先行防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_design_definition_first_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_design_definition_first_guard 钉住 `specs/general/doc-design.adoc`"]
+message = "设计定义先行防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
