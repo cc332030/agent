@@ -19344,6 +19344,10 @@ class TestCheckAfterChangeReviewGuard(CheckSpecsTestCase):
         "动作＝**按改动性质取值**。\n"
         "* **改完即审的固定动作（L1）**：①**跑**机械手段；②**比**基线；③**核**原话；"
         "④**留**证。\n"
+        "* **复核的产物是结论与处置、不是往文档写时间线（L1）**："
+        "**修复经过、复核经过、按日期或批次排列的记录不进任何持久文档**；"
+        "违规形态：① 只在文档新增一段按日期/批次排列的记录；"
+        "留证按 `specs/general/verify.adoc`「验证的效力等级」的三态台账随交付发布。\n"
         "* **规范类改动不得只跑机械手段（L1）**：**跑绿了** **不等于**判据没被压成口号。\n"
         "* **复核者不可用时（L1）**：**不跳过复核**；或**如实标悬置**。\n"
         "* 依据（标准名/编号）：IEEE 1028、ISO 10007。\n")
@@ -19415,6 +19419,15 @@ class TestCheckAfterChangeReviewGuard(CheckSpecsTestCase):
             "**跑绿了** **不等于**判据没被压成口号。", "跑绿就行。"))
         cm.check_after_change_review_guard()
         self.assertIn("跑绿了", self.error_texts())
+
+    def test_review_record_timeline_bullet_removed_reports(self):
+        # 反例（本漏洞的根）：本条被抽走后「改完要复核」退回"往文档写一段复核记录"，
+        # 每修一处就追加一段日期流水账——用户口径『谁让你加的流水账』
+        self._write_all(review=self.REVIEW.replace(
+            "**修复经过、复核经过、按日期或批次排列的记录不进任何持久文档**；",
+            "复核记录写进文档即可；"))
+        cm.check_after_change_review_guard()
+        self.assertIn("不是往文档写时间线", self.error_texts())
 
     def test_maintainer_landing_removed_reports(self):
         self._write_all(maint="= 维护方验证\n* 别的\n")
@@ -33947,8 +33960,9 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
     """
 
     FILES = ("specs/general/doc.adoc", "specs/core/CORE.adoc",
-             "README.adoc", "script/check_effective.py")
-    DOC, CORE, README, LEDGER = FILES
+             "README.adoc", "script/check_effective.py",
+             "prompts/review.adoc", "prompts/refactor.adoc")
+    DOC, CORE, README, LEDGER, PROMPT_REVIEW, PROMPT_REFACTOR = FILES
 
     def setUp(self) -> None:
         super().setUp()
@@ -34021,6 +34035,14 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
                              "**变更日志一并更新（L1）**")
         self.assertTrue(cm.errors)
 
+    def test_run_through_excluded_removed_reports(self):
+        # 反例（用户口径『谁让你加的流水账』）：本条被抽走/降级后，「更新文档」被读成
+        # 每修一处就往文档追加一段日期流水账——过程明细的落点须是 tmp/<任务>/
+        self._run_guard_with(self.DOC,
+                             "**执行经过不在此列（L1）**",
+                             "**执行经过一并记录（L1）**")
+        self.assertTrue(cm.errors)
+
     def test_basis_removed_reports(self):
         self._run_guard_with(self.DOC,
                              "是本集合的判据化取舍",
@@ -34045,6 +34067,35 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
         self._run_guard_with(self.LEDGER,
                              "check_doc_sync_guard 钉住 `specs/general/doc.adoc`",
                              "该防线钉住 `specs/general/doc.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_review_no_run_log_removed_reports(self):
+        # 反例：提示词会被复制到未知项目执行，只写在规范里的一份那边读不到——
+        # 抽走后执行者照旧把修复/复核经过写成日期流水账
+        self._run_guard_with(self.PROMPT_REVIEW,
+                             "不写修复经过与复核经过",
+                             "记录修复与复核经过")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_refactor_no_run_log_removed_reports(self):
+        self._run_guard_with(self.PROMPT_REFACTOR,
+                             "不写执行经过",
+                             "记录执行经过")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_review_update_equals_align_removed_reports(self):
+        # 反例：第 5 步「完善补齐」的「更新＝把受影响的内容改到与现状一致」被抽走后，
+        # 「更新文档」退回往文档追加一段本次做了什么——过程明细的落点是 tmp/<任务>/
+        self._run_guard_with(self.PROMPT_REVIEW,
+                             "**更新＝把受影响的内容改到与现状一致**",
+                             "**更新按需进行**")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_refactor_update_equals_align_removed_reports(self):
+        # 反例：重构提示词第 4 步同口径，抽走后同判
+        self._run_guard_with(self.PROMPT_REFACTOR,
+                             "**更新＝把受影响的内容改到与现状一致**",
+                             "**更新按需进行**")
         self.assertTrue(cm.errors)
 
 

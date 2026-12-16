@@ -1,0 +1,33 @@
+= 本轮记账：文档只写结论与取舍，修复/复核经过不进项目文档（公共规范）
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（文档只写最终结论与取舍；修复/复核的过程明细不进项目文档） | 无（沿用既有 `check_doc_sync_guard` / `check_after_change_review_guard` 扩面，不新开防线） | 251 → **251**（接线数不变：只扩锚点组与提示词侧锚点） | 用户口径（『谁让你加的流水账』，随即指派「调整公共规范」）：执行者把"更新设计/测试文档""改完东西后复核"误用成"每修一处就往测试文档追加一段日期流水账"（实证：`docs/03-testing.md` 被追加 17 段）。**根因**：既有规范只写"要更新文档""要复核"与"测试文档不留执行记录"，**没写「任何持久文档的结论/过程分界」**，也没在提示词侧的「完善补齐」「有取舍的…记录依据与边界」处带同口径——提示词会被复制到未知项目执行，只写在规范里的那一份那边读不到。**改动**：① 判据本体 `specs/general/doc.adoc` 的『执行经过不在此列』条由"只管测试文档"扩到全景：任何持久文档只写最终结论与取舍，跑测试、命令时序、修复与复核过程、耗时与版本号都不属该写的范围，过程明细落 `tmp/<任务>/`（本地、不提交）；并写明"复核""记录依据与边界"指把结论写进该内容自己的唯一落点、不是写一份时间线。② 通用层 `specs/general/review.adoc`「改动后的 review」新增一条 L1（复核的产物是结论与处置；过程中不写时间线，留证走三态台账）。③ 两个提示词同口径：`prompts/review.adoc` 第 3 步「有取舍的…记录依据与边界」改为"写进该内容自己的唯一落点、不写修复经过与复核经过"、第 5 步「完善补齐」加"更新＝把受影响的内容改到与现状一致"；`prompts/refactor.adoc` 第 4 步同口径。④ 规则数据 `script/specs-rules/doc-sync/tokens.toml` 增一组锚点（并由 `anchor_count` 7 → 8 钉住条数）、`check_doc_sync_guard.toml` 增 README 与两个提示词的锚点，`script/specs-rules/_tokens.toml` 的 `CHANGE_REVIEW_ANCHORS` 增一组；`check_specs.py` 清单第 144 项与 `check_effective.py` 台账备注同口径（七组 → 八组）。⑤ 反例：`TestCheckDocSyncGuard` 补『执行经过不在此列』被降级即报红、提示词 `review`/`refactor` 各一条（含本轮补的『更新＝把受影响的内容改到与现状一致』被抽走即报红两条——该措辞在修复前无锚点可核，抽掉整套仍全绿），`TestCheckAfterChangeReviewGuard` 补『修复经过…不进任何持久文档』被改回即报红一条。⑥ 公开面 `README.adoc` 的 `doc.adoc` 目录说明登记『执行经过不在此列』；图书馆 `library/adoption.adoc` 记取舍与同义性差异。**只钉文本与落点**——"这段文字算结论还是过程明细、该不该写进这份文档"属语义判断，交人/子 agent 复核
+|===
+
+== 这件事各自落在哪
+
+* **判据本体（唯一真源）**：通用层 `specs/general/doc.adoc` 里『执行经过不在此列』那一条；复核活动那一面在 `specs/general/review.adoc`「改动后的 review（每次改完都得复核一次）」、落点回指前者。
+* **机械抓手**：`check_doc_sync_guard`（`script/specs-rules/doc-sync/`，本体八组锚点 + README + 两个提示词）与 `check_after_change_review_guard`（`CHANGE_REVIEW_ANCHORS` 新增一组）。
+* **与邻近落点的边界**：测试文档那一面（记录随用例设计一次落位）归 `specs/general/testing.adoc`「用例设计」；节奏与轮次边界归 `specs/general/context.adoc`「token 纪律」的『只记结论与取值、不带原始日志』；本条补齐两者之间的空白——**其它持久文档同样只写结论与取舍**，并把"复核/记录依据与边界"的口径钉死。
+
+== 复核实录（C 档，一次读取分三栏）
+
+档位：**C 档**——新增一条 L1 判据（`review.adoc`）+ 扩写一条既有 L1（`doc.adoc`）+ 两处提示词同口径 + 规则数据锚点组与 `anchor_count` 基线 + 六条反例 + 公开面与图书馆，无一项可免。
+
+[cols="1,3,4", options="header"]
+|===
+| 视角 | 结论 | 依据
+
+| ①完整性 | 通过 | 用户口径各面都落位：结论/过程分界（doc.adoc）、复核那一面（review.adoc）、两个提示词（review/refactor）、公开面（README）、规则数据与台账、六条反例；既有的测试文档那一面与 token 纪律两面未被削弱，只在空白处补，不复述它们。
+| ②有效性与认知质量 | 通过 | 判据可核对（两类违规形态可逐条比）；落点写的是"该内容自己的唯一落点"而不是"写进测试文档"（不会把取舍逼回测试文档）；明写 `tmp/<任务>/` 落点与"留证走三态台账"的分界，避免"复核不留证"的误读；依据未新增标准引用、图书馆已记同义性差异。
+| ③接纳面 | 通过 | 不引入新依赖、不默认改动引用方工作区、不阻断；`tmp/` 落点是既有公共约定；与引用方自身规范冲突时以其为准（既有公共声明不变）；常驻层未新增正文（`specs/core/CORE.adoc` 未改），加载代价零增。
+|===
+
+机械手段（全量）：`python3 script/check_specs.py` 通过（含 AsciiDoc 语法编译段）；`python3 script/check_effective.py` 共 252 条、有抓手 249、无机械抓手 3、抓手缺失 0；`python3 -m unittest script.check_specs_test.TestCheckDocSyncGuard` 16 条 OK、`TestCheckAfterChangeReviewGuard` 13 条 OK；全量 `check_specs_test.py` 与 `check_effective_test.py` 见本轮汇报。
+
+语义复核（C 档，降级路径）：本环境取不到"同一 Agent 的干净子执行者"通道，故按 `specs/general/verify.adoc`「改完规范必做的五件事」⑤ 由执行者本人在本次执行内串行核对；**未做到上下文隔离（降级、非独立复核）**这一独立性边界如实标注。三视角结论见上表，无悬置项，剩余风险即"未独立复核"。
