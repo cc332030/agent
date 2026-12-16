@@ -26,7 +26,7 @@ message = "任务完成后同步更新文档防线：{file}「每次任务完成
 file = "script/specs-rules/doc-sync/tokens.toml"
 kind = "anchor_count"
 token_list = "DOC_SYNC_SECTION_ANCHORS"
-min = 7
+min = 8
 
 [[guards.check_doc_sync_guard]]
 file = "specs/core/CORE.adoc"
@@ -46,8 +46,32 @@ kind = "file_tokens"
 tokens = [
     "每次任务完成后同步更新文档",
     "doc.adoc",
+    "执行经过不在此列",
 ]
 message = "任务完成后同步更新文档防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+# 提示词侧同口径：两个提示词（review / refactor）在「完善补齐」那一步都要带到
+# 「更新＝把内容改到与现状一致、不是追加一段本次做了什么」——复制到未知项目执行的是提示词，
+# 只写在规范里的一份，那边读不到（用户口径『谁让你加的流水账』）。
+[[guards.check_doc_sync_guard]]
+file = "prompts/review.adoc"
+kind = "file_tokens"
+tokens = [
+    "有取舍的把结论与边界写进该内容自己的唯一落点",
+    "不写修复经过与复核经过",
+    "**更新＝把受影响的内容改到与现状一致**",
+]
+message = "任务完成后同步更新文档防线：提示词 {file} 缺 {missing}——复制到未知项目执行的那一份没有这条，执行者会照旧把修复/复核经过写成日期流水账"
+
+[[guards.check_doc_sync_guard]]
+file = "prompts/refactor.adoc"
+kind = "file_tokens"
+tokens = [
+    "同步补注释、更新设计/测试文档",
+    "不写执行经过",
+    "**更新＝把受影响的内容改到与现状一致**",
+]
+message = "任务完成后同步更新文档防线：提示词 {file} 缺 {missing}——重构提示词的「完善补齐」同样须写明更新＝改到与现状一致、过程明细不进文档"
 
 [[guards.check_doc_sync_guard]]
 file = "script/check_effective.py"
