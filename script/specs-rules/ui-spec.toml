@@ -100,6 +100,27 @@ kind = "section_groups"
 section = "组件的通用形态（自建件按这类东西本该长成什么样）"
 token_list = "UI_SPEC_CONTROL_ANCHORS"
 
+# 固定少量选项优先平铺：本体 / 取值模板 / 前端载体三处各一段锚点，任一处被抽即报红。
+# 与上面「控件按值域取」同属控件选型，但管的是「同为选项类控件时摊开还是收进下拉」，分别接线；
+# 加载门沿用「选容器或排表（含这一格用什么控件）」那一条，不另立第二个。
+[[guards.check_ui_spec_guard]]
+file = "specs/general/ui.adoc"
+kind = "file_tokens"
+tokens = ["**固定且少量选项优先平铺、可选项多或要检索才用下拉（L1）**"]
+message = "固定少量选项优先平铺的判据本体被抽——固定枚举默认给下拉、选项藏进二次点击无人判"
+
+[[guards.check_ui_spec_guard]]
+file = "templates/ui-patterns.adoc"
+kind = "file_tokens"
+tokens = ["**互斥的固定少数几项（不超过 5 个，六项起按多那档）一律用单选/分段摊开**"]
+message = "模板里选项少摊开、多或要检索才下拉的取值口径被抽——只剩判据本体、无人照着落地"
+
+[[guards.check_ui_spec_guard]]
+file = "specs/stack/web.adoc"
+kind = "file_tokens"
+tokens = ["**固定少量选项优先平铺（载体）**"]
+message = "前端载体里固定少量选项平铺的落点被抽——控件选型在前端没有可核对的抓手"
+
 [[guards.check_ui_spec_guard]]
 file = "specs/general/ui.adoc"
 kind = "section_groups"
