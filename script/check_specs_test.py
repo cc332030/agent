@@ -33797,6 +33797,27 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
                              "")
         self.assertTrue(cm.errors, "控件选型的加载门被抽走须报红")
 
+    def test_flat_options_body_removed_reports(self):
+        # 反例：固定少量选项优先平铺的判据本体被抽——固定枚举默认给下拉无人判
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**固定且少量选项优先平铺、可选项多或要检索才用下拉（L1）**",
+                             "选项控件随意取")
+        self.assertTrue(cm.errors, "平铺判据本体被抽走须报红")
+
+    def test_flat_options_template_removed_reports(self):
+        # 反例：模板里选项少摊开、多或要检索才下拉的取值口径被抹
+        self._run_guard_with("templates/ui-patterns.adoc",
+                             "**互斥的固定少数几项（不超过 5 个，六项起按多那档）一律用单选/分段摊开**",
+                             "选项按习惯取控件")
+        self.assertTrue(cm.errors, "模板里平铺取值口径被抹须报红")
+
+    def test_flat_options_web_carrier_removed_reports(self):
+        # 反例：前端载体里平铺落点被抽——控件选型在前端没有可核对的抓手
+        self._run_guard_with("specs/stack/web.adoc",
+                             "**固定少量选项优先平铺（载体）**",
+                             "前端控件随意")
+        self.assertTrue(cm.errors, "前端平铺落点被抽走须报红")
+
     def test_validation_timing_removed_reports(self):
         # 反例㊲（录入既有分析结果）：模板里的校验时机被抹——「一填就报错」与「提交后一句话」
         # 两种形态重新成为唯一做法，摘要与字段处各写一句也无人看得出来。
