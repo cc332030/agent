@@ -37971,6 +37971,25 @@ class TestCheckInstallerModesGuard(CheckSpecsTestCase):
         self._run_guard()
         self.assertEqual([], cm.errors)
 
+    def test_naming_anchor_list_shrunk_reports(self):
+        # 反例：命名节的锚点清单（纯数据）被削一组——规范正文一字不少、逐 token 核全绿，
+        # 只有 `anchor_count`（min 取清单现有锚点项数 14）接得住；min 写成组数 3 时此例假绿。
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/installer-modes/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        start = tokens.index("INSTALLER_NAMING_SECTION_ANCHORS = [")
+        # 削掉第一组（到第二组 `    [` 之前），剩下的仍是合法 TOML。
+        first = tokens.index("\n    [\n", start)
+        second = tokens.index("\n    [\n", first + 1)
+        end = tokens.index("\n    ],\n", second) + len("\n    ],\n")
+        self.write(tokens_rel, tokens[:first] + "\n" + tokens[end:])
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        self._run_guard()
+        self.assertIn("INSTALLER_NAMING_SECTION_ANCHORS", self.error_texts())
+
     def test_section_removed_reports(self):
         self._write_all_valid()
         t = self.base[self.SOURCE]

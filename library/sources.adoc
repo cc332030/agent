@@ -138,7 +138,7 @@
 == Semantic Versioning 2.0.0
 
 * 标准名：Semantic Versioning 2.0.0（作者 Tom Preston-Werner）。逐字摘（官方文本已取回）："Given a version number MAJOR.MINOR.PATCH, increment the: MAJOR version when you make incompatible API changes, MINOR version when you add functionality in a backwards compatible manner, and PATCH version when you make backwards compatible bug fixes."，以及标题句"'v1.2.3'"所定义的版本形态。
-* 用途：`specs/general/doc-design.adoc`「版本与变更记录」（版本号递增语义）。**本集合的取舍**：只采用其主/次版本递增语义，**不采用**完整三段式与预发布标识要求。
+* 用途：`specs/general/doc-design.adoc`「版本与变更记录」（版本号递增语义）；`specs/general/coding-artifact.adoc`「安装包与对外产物的命名规则」（命名中的版本段取 `<主>.<次>.<修订>` 形态）。**本集合的取舍**：版本号递增语义按 doc-design 既有口径**只采用主/次两段、不采用**完整三段式与预发布标识要求；产物命名一节只借其 MAJOR.MINOR.PATCH 的**形态**作版本段写法（具体取值由构建取得、不写死），**未**要求产物必须三段齐全或带预发布标识——「产品标识-版本-平台与架构[-用途].扩展名」整条结构是本集合自定，SemVer 未规定安装包名。
 
 == 变更日志的形态（Keep a Changelog 1.1.0 / Conventional Commits 1.0.0 / Conventional Changelog）
 
