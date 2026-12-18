@@ -63,3 +63,17 @@ file = "script/check_effective.py"
 kind = "file_tokens"
 tokens = ["check_installer_modes_guard 钉住 `specs/general/coding-artifact.adoc`"]
 message = "安装程序模式防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
+
+[[guards.check_installer_modes_guard]]
+file = "specs/general/coding-artifact.adoc"
+section = "安装包与对外产物的命名规则"
+kind = "section_groups"
+token_list = "INSTALLER_NAMING_SECTION_ANCHORS"
+message = "产物命名防线：{file}「安装包与对外产物的命名规则」缺失要点 {missing}——{desc}"
+
+[[guards.check_installer_modes_guard]]
+file = "specs/general/coding-artifact.adoc"
+section = "安装包与对外产物的命名规则"
+kind = "anchor_count"
+token_list = "INSTALLER_NAMING_SECTION_ANCHORS"
+min = 14
