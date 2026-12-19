@@ -34236,6 +34236,266 @@ class TestCheckSingleFlowGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckLayerIsolationGuard(CheckSpecsTestCase):
+    """钉住『层间隔离：互不影响的层，写入不被另一层的资源闸门阻断』防线（用户提出）。
+
+    用户 Issue（职责分层）：职责分层、互不影响的各层不能互相影响；git-fleet 同步里本地仓库
+    的槽位/竞争影响了缓存写入、导致仓库从缓存丢失，而写缓存本身不受任何因素影响。夹具取真
+    文件逐字副本，按点改动后跑防线；只钉文本与落点，"某两层是不是本无依赖"属运行时事实与
+    语义判断，交人/子 agent 复核。
+    """
+
+    FILES = ("specs/general/module.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py")
+    MODULE, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_layer_isolation_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.MODULE]
+        idx = t.index("== 层间隔离：互不影响的层，写入不被另一层的资源闸门阻断")
+        self.write(self.MODULE, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_layer_by_dependency_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**层按职责划分、依赖单向（L1）**",
+                             "**层按调用顺序划分（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_no_gate_passthrough_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**一层内部的资源闸门、等待与失败，不得成为另一层写入的前置条件（L1）**",
+                             "**一层内部闸门可以决定另一层写入（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_write_self_sufficient_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**写入边自足，不因无关层的竞争而丢失或改写（L1）**",
+                             "**写入边可随无关层竞争变化（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_no_exception_for_passthrough_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**边界**：本条禁的是**无关层之间的穿透**",
+                             "**边界**：本条禁所有层的串行")
+        self.assertTrue(cm.errors)
+
+    def test_stock_boundary_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**改到哪条流程就归位哪条**",
+                             "**全库一次性归位所有流程**")
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             '是本集合的判据化取值**——通行材料给"关注点分离',
+                             '是本集合的取向**——通行材料给"关注点分离')
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "判无关层槽位/竞争穿透写入边",
+                             "判同一功能只有一套流程")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "层间隔离：互不影响的层，写入不被另一层的资源闸门阻断",
+                             "一个功能只有一套流程")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_layer_isolation_guard 钉住 `specs/general/module.adoc`",
+                             "该防线钉住 `specs/general/module.adoc`")
+        self.assertTrue(cm.errors)
+
+
+class TestCheckArchExceptionGuard(CheckSpecsTestCase):
+    """钉住『架构约束的例外登记』防线（多项目调研取长，用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；只钉文本与落点，"某条反向边是不是有意例外"
+    属语义判断，交人/子 agent 复核。
+    """
+
+    FILES = ("specs/general/doc-design.adoc", "README.adoc", "script/check_effective.py")
+    DESIGN, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+        self.write("templates/architecture-exception.adoc",
+                   self.read_real("templates/architecture-exception.adoc"))
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_arch_exception_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.DESIGN]
+        idx = t.index("== 架构约束与例外登记")
+        self.write(self.DESIGN, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_register_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "**有意的架构例外须逐条登记（L1）**",
+                             "**架构例外可按需登记（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_unregistered_is_violation_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "**未登记的例外按违规处理（L1）**",
+                             "**未登记的例外先观察（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_burden_of_proof_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "举证责任放在**登记**上",
+                             "举证责任放在**读者**上")
+        self.assertTrue(cm.errors)
+
+    def test_template_removed_reports(self):
+        self._write_all_valid()
+        self.write("templates/architecture-exception.adoc", "= 空模板\n")
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_readme_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "未登记按违规处理",
+                             "未登记按需处理")
+        self.assertTrue(cm.errors)
+
+
+class TestCheckIdentityKeyGuard(CheckSpecsTestCase):
+    """钉住『身份键的稳定性』防线（多项目调研取长，用户提出）。
+
+    夹具取真文件逐字副本，按点改动后跑防线；"某字段算不算可变元数据"属语义判断，交复核。
+    """
+
+    FILES = ("specs/general/coding-objects.adoc", "specs/general/coding.adoc",
+             "README.adoc", "script/check_effective.py")
+    OBJECTS, CODING, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_identity_key_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.OBJECTS]
+        idx = t.index("== 身份键的稳定性")
+        self.write(self.OBJECTS, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_stable_semantics_removed_reports(self):
+        self._run_guard_with(self.OBJECTS,
+                             "**身份键只由被标识对象的稳定语义构成（L1）**",
+                             "**身份键可由任意字段构成（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_mutable_metadata_removed_reports(self):
+        self._run_guard_with(self.OBJECTS,
+                             "**可变元数据只作旁挂信息，不参与身份计算（L1）**",
+                             "**可变元数据可参与身份计算（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_lookup_vs_identity_removed_reports(self):
+        self._run_guard_with(self.OBJECTS,
+                             "问\"是不是同一个东西\"用身份键",
+                             "路由键即身份键")
+        self.assertTrue(cm.errors)
+
+
 class TestCheckSelfServeGuard(CheckSpecsTestCase):
     """钉住『卡住时先自证：缺什么自己找、有问题自己排、有疑问自己查』（用户提出）。
 

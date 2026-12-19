@@ -1,0 +1,34 @@
+# 『架构约束与例外登记』防线（**用户提出**，多项目调研取长）。
+# 判据本体唯一落 specs/general/doc-design.adoc「架构约束与例外登记（分层/依赖规则的明确例外）」一节。
+# 本道只钉判据本体、调度器与公开面登记是否仍在；「某条反向边是不是有意例外、登记理由成不成立」
+# 属语义判断，交人/子 agent 复核。
+[[guards.check_arch_exception_guard]]
+file = "specs/general/doc-design.adoc"
+section = "架构约束与例外登记（分层/依赖规则的明确例外）"
+kind = "section_groups"
+token_list = "ARCH_EXCEPTION_SECTION_ANCHORS"
+message = "架构例外登记防线：{file}「架构约束与例外登记」缺失要点 {missing}——{desc}"
+
+[[guards.check_arch_exception_guard]]
+file = "script/specs-rules/arch-contracts/tokens.toml"
+kind = "anchor_count"
+token_list = "ARCH_EXCEPTION_SECTION_ANCHORS"
+min = 22
+
+[[guards.check_arch_exception_guard]]
+file = "templates/architecture-exception.adoc"
+kind = "file_tokens"
+tokens = ["架构约束例外登记表", "违反的约束", "未登记的按违规处理"]
+message = "架构例外登记防线：模板 {file} 缺 {missing}——要登记时无处落笔"
+
+[[guards.check_arch_exception_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = ["架构约束与例外登记", "未登记按违规处理"]
+message = "架构例外登记防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_arch_exception_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_arch_exception_guard"]
+message = "架构例外登记防线未进台账：{file} 缺 {missing}"

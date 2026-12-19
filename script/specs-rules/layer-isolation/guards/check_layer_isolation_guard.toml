@@ -1,0 +1,54 @@
+# 『层间隔离：互不影响的层，写入不被另一层的资源闸门阻断』防线（**用户提出**）。
+#
+# 用户口径：用户 Issue（职责分层）『需要对功能的各个流程进行职责分层，原则上互不影响的各层不能互相影响……
+# git-fleet 中同步就出现了很严重的功能耦合，本地仓库的什么槽位、竞争，居然影响了缓存的写入
+# 导致丢失仓库，写入缓存本身是不受任何因素影响的』，指派『调整公共规范』——定为公共规范。
+#
+# 失效形态：流程里本地仓库用容量 1 的槽位串行，缓存写入被排进同一条流水线、要等槽位排到才
+# 执行；槽位被占时缓存写入跟着排队，写出过期快照乃至空结果，仓库从缓存里"消失"——而缓存写入
+# 本身只由数据源和写入时刻决定，与槽位毫无关系。既有「一个功能只有一套流程」「缓存副本三条
+# 硬约束」「共享状态具名所有者」都不管**无关层的内部资源闸门穿透到另一层写入**这一面。
+#
+# 判据本体唯一落 specs/general/module.adoc「层间隔离：互不影响的层，写入不被另一层的资源闸门
+# 阻断（不限语言）」一节。本道只钉判据本体、调度器与公开面登记是否仍在；「某两层是不是本无
+# 依赖、某写入是不是被无关层槽位穿透」属运行时事实与语义判断，交人/子 agent 复核。与
+# check_single_flow_guard（钉流程分叉）、check_cache_guard（钉缓存自身）分工明确、判据对象不同、
+# 均不复制其正文。
+
+[[guards.check_layer_isolation_guard]]
+file = "specs/general/module.adoc"
+section = "层间隔离：互不影响的层，写入不被另一层的资源闸门阻断（不限语言）"
+kind = "section_groups"
+token_list = "LAYER_ISOLATION_SECTION_ANCHORS"
+message = "层间隔离防线：{file}「层间隔离」缺失要点 {missing}——{desc}"
+
+[[guards.check_layer_isolation_guard]]
+file = "script/specs-rules/layer-isolation/tokens.toml"
+kind = "anchor_count"
+token_list = "LAYER_ISOLATION_SECTION_ANCHORS"
+min = 28
+
+[[guards.check_layer_isolation_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["模块＝功能单元，一个文件也是"]
+tokens = [
+    "判无关层槽位/竞争穿透写入边",
+    "「层间隔离」",
+]
+message = "层间隔离防线：调度器 {file} 的模块识别行未登记识别特征 {missing}——写功能/缓存时读不到'要判层间隔离'，规则实际失效"
+
+[[guards.check_layer_isolation_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "层间隔离：互不影响的层，写入不被另一层的资源闸门阻断",
+    "派生写入只由自身数据源决定",
+]
+message = "层间隔离防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_layer_isolation_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_layer_isolation_guard 钉住 `specs/general/module.adoc`"]
+message = "层间隔离防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

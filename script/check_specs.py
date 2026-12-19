@@ -136,6 +136,12 @@
 
  105. 知识提炼 + 优化文档的步骤防线（**用户提出**）：用户口径演变——先要『每个 review 步骤下自动提炼本项目步骤文档（提炼知识）』，再纠正『判据归文档规范、review 引入』，最后定为『从 review 下移除、统一放重构下，作为文档规范里优化文档的步骤』：优化文档须同时调整文件与内容两层结构，并全量改写引用、按需要拆分或合并。**判据本体唯一落点在通用层 `specs/general/doc.adoc`**：「知识提炼（步骤文档沉淀）」（三条判定标准：反复做过却无可复用步骤文档 / 踩过的坑与必确认点没落文档 / 已有步骤文档与实际做法脱节；可沉淀面清单回指既有判据）与「优化文档的步骤」（两维结构 + 一次迁移所有引用 + 按需拆分合并 + 一次性的触发与边界）。**执行规范归通用层 `specs/general/refactor.adoc`（与 review 并列的重构活动规范，逐面回指本体）、执行步骤在 `prompts/refactor.adoc` 的文档重构一类**，`specs/general/review.adoc` 与 `prompts/review.adoc` **不得再承载这两面**（file_forbidden 钉住）；一键优化规范借用同一份判据本体、不重写。**归类口径固化成公共规范** `specs/general/doc.adoc` 的「本体归内容、执行归活动」条。由 `check_knowledge_distill_guard` 钉住；『某类工作算不算反复做过、该不该沉淀、文档写得好不好、该不该拆并』属语义判断与运行时事实，交人/子 agent 复核，边界见判据本体。
 
+ 106. 层间隔离：互不影响的层，写入不被另一层的资源闸门阻断防线（**用户提出**）：用户口径（用户 Issue（职责分层））『需要对功能的各个流程进行职责分层，原则上互不影响的各层不能互相影响……git-fleet 中同步就出现了很严重的功能耦合，本地仓库的什么槽位、竞争，居然影响了缓存的写入导致丢失仓库，写入缓存本身是不受任何因素影响的』，指派『调整公共规范』。判据本体落通用层 `specs/general/module.adoc`「层间隔离：互不影响的层，写入不被另一层的资源闸门阻断（不限语言）」：按职责划分层、依赖单向（下层不反向依赖上层）；职责互不相干的两层，其一层的串行槽位/并发竞争/排队等待/失败不得成为另一层写入的前置条件，另一层写入须自足；写入边只由自身数据源+写入时刻+键规则决定，不随无关层槽位占用状态变化（回指缓存三条硬约束）；与「一个功能只有一套流程」「缓存副本三约束」「共享状态具名所有者」各自成立互不替代；存量随动迁移。调度器模块识别行与公开面 README 同步登记。由 `check_layer_isolation_guard` 钉住；「某两层是不是本无依赖、某写入是不是被无关层的槽位穿透」属运行时事实与语义判断，交人/子 agent 复核。
+
+ 107. 架构约束的例外登记防线（**用户提出**，多项目调研取长）：用户口径『调研所列项目各自的结构/架构/设计问题，对比公共规范取长补短加缺失的公共规范、模板，全网调研每个项目各自的最佳实践』。判据本体落通用层 `specs/general/doc-design.adoc`「架构约束与例外登记」：架构约束（分层/依赖方向/层间隔离/模块边界）的有意例外须逐条登记（位置/违反哪条/为何必须/代价），未登记按违规处理、举证责任在登记方，例外清单可核对且只减不增、改动触达同提交核；与依赖视图/层间隔离/一功能一流程各自成立互不替代；存量随动迁移。模板 `templates/architecture-exception.adoc`（整份复制、判据本体不复制）；调度器与 README 同步登记。由 `check_arch_exception_guard` 钉住；「某条反向边是不是有意例外、理由成不成立」属语义判断，交人/子 agent 复核。
+
+ 108. 身份键的稳定性防线（**用户提出**，多项目调研取长）：同一用户口径。判据本体落通用层 `specs/general/coding-objects.adoc`「身份键的稳定性」：持久身份键只由被标识对象的稳定语义构成、不得掺入 mtime/路径/时间戳一类可变元数据（可变元数据只旁挂不参与身份相等判定）、身份算法一处定义其余取用；缓存键/路由键是查找坐标不等于身份键，按"问是不是同一东西 / 问在哪个槽位找到"分工；存量随动迁移、身份键变更按破坏性变更确认；any-file 的 `FileId=BLAKE3(manifest)` 与 query-harbor-url 的路由键为实证。族入口 `coding.adoc` 与 README 同步登记。由 `check_identity_key_guard` 钉住；「某字段算不算可变元数据、身份键该怎么取」属语义判断，交人/子 agent 复核。
+
 **清单一到此为止**：下面「逐项说明」里的 ` NN. ` 是同一批编号的逐项展开，不是第二份索引
 （两处都按"编号清单"读会把它们读成重号与乱序）。
 
@@ -1472,7 +1478,13 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 触发词（**需求要改**，判据正文在通用层 `specs/general/spec.adoc`「需求会变：改规格、不冻结（L1）」，
 # 常驻层只留触发面、未新增正文）；实测 74283 字节、仍在 74300 之内（余量约 17 字节），**不再抬数**——
 # 下一次仍应先归位、再考虑抬数。
-RESIDENT_BUDGET = 74300
+# 本轮（层间隔离）：调度器「任何代码活动」的模块识别行补一条最短触发词（**判无关层槽位/竞争穿透
+# 写入边**，判据正文在通用层 `specs/general/module.adoc`「层间隔离」节，常驻层只留触发面、未新增
+# 正文）；触发词已压到最短，实测 74322 字节，按实测就近抬到 74350、余量约 0.04%——下一次仍应
+# 先归位、再考虑抬数。
+# 本轮（架构例外登记）仅在设计文档加载行追加模板分发落点一行、判据正文在通用层未新增，触发词
+# 已压到最短，实测 74394 字节，按实测就近抬到 74400。
+RESIDENT_BUDGET = 74400
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -17886,6 +17898,63 @@ def check_design_definition_first_guard():
     phase_done()
 
 
+def check_layer_isolation_guard():
+    """『层间隔离：互不影响的层，写入不被另一层的资源闸门阻断』防线（**用户提出**）。
+
+    用户口径：用户 Issue（职责分层）——职责分层、互不影响的各层不能互相影响；git-fleet 同步里本地仓库
+    的槽位/竞争影响了缓存写入、导致仓库从缓存丢失，而写缓存本身不受任何因素影响。判据本体
+    唯一落 `specs/general/module.adoc`「层间隔离：互不影响的层，写入不被另一层的资源闸门阻断
+    （不限语言）」。只钉判据本体、调度器模块识别行与公开面 README 三处登记；「某两层是不是
+    本无依赖、某写入是不是被无关层的槽位穿透」属运行时事实与语义判断（见 `GUARD_CHECK_LIMITS`），
+    交人/子 agent 复核。与 check_single_flow_guard（流程分叉）、check_cache_guard（缓存自身）
+    分工明确、判据对象不同、不重复。
+    """
+    phase("层间隔离防线检查（职责划分、写入自足、无关层闸门不穿透）")
+    if not _rules_topic_present("layer-isolation"):
+        err("缺少 script/specs-rules/layer-isolation——『层间隔离』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_layer_isolation_guard")
+    phase_done()
+
+
+def check_arch_exception_guard():
+    """『架构约束的例外登记』防线（多项目调研取长，用户提出）。
+
+    判据本体唯一落 `specs/general/doc-design.adoc`「架构约束与例外登记」。只钉判据本体、
+    模板与公开面登记；「某条反向边是不是有意例外、理由成不成立」属语义判断，交复核。
+    与 check_dependency_view_guard（依赖视图）、check_layer_isolation_guard（层间隔离）
+    分工明确、判据对象不同、不重复。
+    """
+    phase("架构例外登记防线检查（有意例外逐条登记、未登记按违规）")
+    if not _rules_topic_present("arch-contracts"):
+        err("缺少 script/specs-rules/arch-contracts——『架构例外登记/身份键稳定性』的锚点"
+            "失去唯一来源，防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_arch_exception_guard")
+    phase_done()
+
+
+def check_identity_key_guard():
+    """『身份键的稳定性』防线（多项目调研取长，用户提出）。
+
+    判据本体唯一落 `specs/general/coding-objects.adoc`「身份键的稳定性」。只钉判据本体、
+    族入口与公开面登记；「某字段算不算可变元数据、身份键该怎么取」属语义判断，交复核。
+    与 check_entity_dto_guard（对外契约载体）、check_same_thing_one_source_guard（唯一来源）
+    分工明确、判据对象不同、不重复。
+    """
+    phase("身份键稳定性防线检查（稳定语义构成、可变元数据不参与身份）")
+    if not _rules_topic_present("arch-contracts"):
+        err("缺少 script/specs-rules/arch-contracts——『身份键稳定性』的锚点"
+            "失去唯一来源，防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_identity_key_guard")
+    phase_done()
+
+
 def check_single_flow_guard():
     """『一个功能只有一套流程、多入口走同一条逻辑』防线（**用户提出**）。
 
@@ -18233,6 +18302,9 @@ CHECKS = (
     check_delivery_acceptance_guard,
     check_auth_lockout_verification_guard,
     check_doc_sync_guard,
+    check_layer_isolation_guard,
+    check_arch_exception_guard,
+    check_identity_key_guard,
     check_single_flow_guard,
     check_block_init_adjacent_guard,
     check_error_code_shape_guard,
