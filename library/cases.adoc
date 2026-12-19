@@ -24,3 +24,16 @@
 
 * **材料与用途（支持 `AGENTS.adoc`「NPC 不得合并」与 `specs/platform/cnb.adoc`「合并请求的合并主体（NPC 禁合并）」）**：DORA 的交付性能研究把变更审批列为交付性能要素、GitHub Docs 关于受保护分支与 required approvals 给"变更须经独立审批"的方向；**外部材料未**规定"某一类执行者绝对不得合并"——这是本仓库的组织约定。
 * **本项目实证（口径来源）**：本仓库曾把"合并提交"当作用户原话后追加执行——原话要的是"压缩提交"，执行者却读成"最后一个待办是合并"、直接调平台合并、回"已合并 ✅"，而"压缩提交"一件都没做，也没停下确认。三处成因：① `CNB_TOKEN` 在 CI 环境里能执行 `cnb pulls merge-pull`（凭据可用即能力可用）；②"合并提交/合并关系/合并分支"与"合并 PR"共用一个词；③ 以"PR 已合并"收尾、丢了"交付到创建/推送 PR 分支为止"的终点。当时文本侧三道防线（要点、提示词片段、入口登记）全部报 OK——它们只证"规则写着"、证不了"动作没做"，故补了动作侧防线。规则本体见 `specs/platform/cnb.adoc`「合并请求的合并主体」，抓手 `check_npc_merge_guard` / `check_merge_state_guard`。
+
+== 7 项目结构/架构/设计问题实证
+
+* **材料与用途（支持 `specs/general/doc-design.adoc`「架构约束与例外登记」与 `specs/general/coding-objects.adoc`「身份键的稳定性」）**：用户口径——『作为全领域架构师，调研这些项目各自的问题，尤其是结构、架构、设计上的问题；对比本项目公共规范，取长补短加上缺失的公共规范、模板，需要最佳实践；全网调研每个项目各自的最佳实践』，并给出 7 个仓库。逐项目问题清单与调研边界落 `tmp/issue-609/research-report.adoc`（临时、不进版本库）；此处只留可跨会话复用的结论。
+* **须注意的同义性差异（如实标注）**：外部材料不直接给这组判据；本节是实证清单，规则本体见上面两份规范。
+* **本项目实证（7 项目，按调研所见）**：
+** **ctool4j**：62 个 Gradle 模块 + JDK8/LTS 双档（javax/jakarta），档位靠 `JDK_VERSION` 与模块白名单排除，构建配置与模块坐标强耦合；TODO 里 分页对象的 `getOrders()` 返回不可修改空集合被 Jackson SetterlessProperty 合并抛异常——对外契约载体与可变语义混用的典型。
+** **ai-hub**：pnpm workspace + Rust server + Tauri 壳；正面样本——`doc/foundations/dependency.adoc` 维护唯一依赖视图并显式登记三处有意反向边（domain→entry、ports→infra、infra→domain），逐条写明为何不是遗留；风险——`apps/shared` 与 `packages/shared` 两处 shared 并存。
+** **git-fleet**：用户点名的严重耦合——本地仓库容量 1 槽位穿透到缓存写入致仓库从缓存丢失（已由 `specs/general/module.adoc`「层间隔离」覆盖，判据见本仓库层间隔离条目）；走查另发现 35 个返工/事故级问题。
+** **emobile**：`doc/client-defect-fixes.adoc` 长清单——HTTP 兜底 id-only 行整体替换吞掉 unread、状态查询解析裸数组被静默 reject、缓存落盘须写"合并后的当前行"否则首屏退化——多为"同一份数据两个来源/兜底覆盖主路径"。
+** **query-harbor**：正面样本——`components→usecases→store→api→domain` 单向依赖由 `guards.mjs` 静态守卫、单 store 四 slice、打开 0 请求/未连数据源只读本机快照不建连；前端分包靠真实功能边界（无 manualChunks、不调高告警上限）。
+** **query-harbor-url**：`jdbc:mysql://.../<库>?user=<路由键>` 用路由键作查找坐标、凭据不写死——支撑"查找坐标≠身份键"的分工。
+** **any-file**：正面样本——`FileId = BLAKE3(manifest)`、mtime 明确不参与身份计算；索引对齐 Lucene/Tantivy/Quickwit 共识（不可变段 + manifest 原子切换 + tombstone）；支撑"身份键只用稳定语义"。

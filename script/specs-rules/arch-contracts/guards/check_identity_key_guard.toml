@@ -1,0 +1,35 @@
+# 『身份键的稳定性』防线（**用户提出**，多项目调研取长）。
+# 判据本体唯一落 specs/general/coding-objects.adoc「身份键的稳定性（标识只用稳定语义，不掺可变元数据）」一节。
+# 本道只钉判据本体、族入口登记与公开面登记是否仍在；「某字段算不算可变元数据、身份键是否该这么取」
+# 属语义判断，交人/子 agent 复核。
+[[guards.check_identity_key_guard]]
+file = "specs/general/coding-objects.adoc"
+section = "身份键的稳定性（标识只用稳定语义，不掺可变元数据）"
+kind = "section_groups"
+token_list = "IDENTITY_KEY_SECTION_ANCHORS"
+message = "身份键稳定性防线：{file}「身份键的稳定性」缺失要点 {missing}——{desc}"
+
+[[guards.check_identity_key_guard]]
+file = "script/specs-rules/arch-contracts/tokens.toml"
+kind = "anchor_count"
+token_list = "IDENTITY_KEY_SECTION_ANCHORS"
+min = 18
+
+[[guards.check_identity_key_guard]]
+file = "specs/general/coding.adoc"
+kind = "line_tokens"
+anchor = "`coding-objects.adoc`"
+tokens = ["身份键的稳定性"]
+message = "身份键稳定性防线：族入口 {file} 的 coding-objects 加载行缺 {missing}——按主题加载时读不到"
+
+[[guards.check_identity_key_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = ["身份键的稳定性", "mtime/路径一类可变元数据只旁挂不参与身份"]
+message = "身份键稳定性防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_identity_key_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_identity_key_guard"]
+message = "身份键稳定性防线未进台账：{file} 缺 {missing}"
