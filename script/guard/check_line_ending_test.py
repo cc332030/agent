@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """check_line_ending.py 的单元测试（纯 stdlib，零 git 依赖地核解析逻辑）。
 
-覆盖：索引侧 CRLF/mixed 必报、工作区与声明不符/混用必报、正确形态与空文件/二进制放行；
-scan() 的前置条件（非 git 目录）与退出码由真实仓库的端到端在 CI 里覆盖。
+覆盖：索引侧 CRLF/mixed 必报、工作区与声明不符/混用必报、非空文本末尾缺换行必报、
+正确形态与空文件/二进制放行；scan() 的前置条件（非 git 目录）与退出码由真实仓库的端到端在 CI 里覆盖。
 """
 
 import os
@@ -63,6 +63,46 @@ class TestEolViolations(unittest.TestCase):
     def test_unparseable_lines_skipped(self):
         v = cle.eol_violations(["warning: some git hint without tab"])
         self.assertEqual(v, [])
+
+
+class TestFinalNewlineViolations(unittest.TestCase):
+    def test_missing_final_newline_reports(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "a.py"), "wb") as f:
+                f.write(b"print(1)")           # 缺末尾换行
+            v = cle.final_newline_violations(
+                ["i/lf    w/none  attr/text eol=lf\ta.py"], d)
+            self.assertTrue(any("a.py" in x and "末尾" in x for x in v))
+
+    def test_final_newline_present_passes(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            for name, data in (("a.py", b"print(1)\n"), ("b.bat", b"@echo off\r\n")):
+                with open(os.path.join(d, name), "wb") as f:
+                    f.write(data)
+            v = cle.final_newline_violations(
+                ["i/lf    w/lf    attr/text eol=lf\ta.py",
+                 "i/lf    w/crlf  attr/text eol=crlf\tb.bat"], d)
+            self.assertEqual(v, [])
+
+    def test_empty_and_binary_skipped(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "empty.adoc"), "wb") as f:
+                f.write(b"")
+            with open(os.path.join(d, "img.bin"), "wb") as f:
+                f.write(b"\x00\x01\x02")     # 二进制（含 NUL）
+            v = cle.final_newline_violations(
+                ["i/none  w/none  attr/text eol=lf\tempty.adoc",
+                 "i/none  w/none  attr/binary\timg.bin"], d)
+            self.assertEqual(v, [])
+
+    def test_text_attr_binary_skip_and_missing_file(self):
+        v = cle.final_newline_violations(
+            ["i/none  w/none  attr/binary\timg.png",
+             "i/lf    w/lf    attr/text eol=lf\tgone.adoc"], ".")
+        self.assertEqual(v, [])             # 二进制与工作区无此文件都不报
 
 
 class TestScanPreconditions(unittest.TestCase):

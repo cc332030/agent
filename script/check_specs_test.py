@@ -7851,7 +7851,8 @@ class TestCheckLineEndingGuard(CheckSpecsTestCase):
                    "内容以 LF 为基准；`.bat`/`.cmd` 必须 CRLF；`.ps1` 用 CRLF；"
                    "由 `.gitattributes`（行尾）与 `.editorconfig` 固定，"
                    "`core.autocrlf` 交给仓库配置、不靠人工手动调整。\n"
-                   "须接成阻断式校验：提交前与 CI 的换行符门禁，违规即阻断。\n")
+                   "须接成阻断式校验：提交前与 CI 的换行符门禁，违规即阻断。\n"
+                   "门禁另按实字节核 `insert_final_newline`：非空文本须以换行结尾。\n")
         for f in ("bash.adoc", "python.adoc", "powershell.adoc"):
             self.write(f"specs/stack/{f}",
                        "行尾：按本栈要求（LF 或 CRLF）；BOM 是唯一允许出现在首行之前的东西\n")
@@ -7864,6 +7865,24 @@ class TestCheckLineEndingGuard(CheckSpecsTestCase):
         self._write_valid()
         cm.check_line_ending_guard()
         self.assertEqual(cm.errors, [])
+
+    def test_dropped_final_newline_anchor_reports(self):
+        # 反例：末尾换行纳入门禁的口径被抽走 → 两道门禁只核行尾形态、漏掉缺末尾换行
+        self.write("specs/general/encoding.adoc",
+                   "= t\n\n== 换行符（行尾）\n"
+                   "内容以 LF 为基准；`.bat`/`.cmd` 必须 CRLF；`.ps1` 用 CRLF；"
+                   "由 `.gitattributes` 与 `.editorconfig` 固定，"
+                   "`core.autocrlf` 交给仓库配置、不靠人工手动调整。\n"
+                   "须接成阻断式校验：提交前与 CI 的换行符门禁，违规即阻断。\n")
+        for f in ("bash.adoc", "python.adoc", "powershell.adoc"):
+            self.write(f"specs/stack/{f}",
+                       "行尾：按本栈要求（LF 或 CRLF）；BOM 是唯一允许出现在首行之前的东西\n")
+        self.write("specs/stack/batch.adoc",
+                   "行尾：CRLF，纯 ASCII，**天然不带 BOM**（二者是一件事的两面）；"
+                   "**首行** `@echo off`\n")
+        self.write("AGENTS_COMMON.adoc", "登记 `specs/general/encoding.adoc`")
+        cm.check_line_ending_guard()
+        self.assertIn("insert_final_newline", self.error_texts())
 
     def test_missing_encoding_file_reports(self):
         # 反例：编码规范文件整体被删 → 行尾判据失去集中落点
@@ -13030,6 +13049,7 @@ class TestCheckCiCdGuard(CheckSpecsTestCase):
                    "测试文件须能被测试框架自动发现；跑得快也是校验链的一部分；"
                    "按文件并行分片；单片自成时限；只报结论、不留全量输出。\n"
                    "* 触发路径须覆盖校验对象。\n"
+                   "* 校验器的扫描范围须覆盖它声明要校验的对象；模板见 templates/checker-coverage.adoc。\n"
                    "* 上游依赖须先确认实际可用。\n"
                    "* 每次执行须有可判定的超时。\n"
                    "* 不在 CI 中调用会给出非确定性结论的外部 AI。\n")
@@ -13047,11 +13067,28 @@ class TestCheckCiCdGuard(CheckSpecsTestCase):
                    "= 协作\n\n"
                    "* 派发对象须钉定 commit sha。\n"
                    "* 派发前确认执行者可执行。\n")
+        self.write("templates/checker-coverage.adoc", "= 校验器覆盖面对照表（模板）\n")
 
     def test_valid_passes(self):
         self._write_valid()
         cm.check_ci_cd_guard()
         self.assertEqual(cm.errors, [])
+
+    def test_missing_checker_coverage_anchor_reports(self):
+        # 反例：校验器覆盖面判据被抽掉（回到"扫描子集也报全量通过"）
+        self._write_valid()
+        p = "specs/general/ci-cd.adoc"
+        t = open(os.path.join(self.root, p), encoding="utf-8").read()
+        self.write(p, t.replace("校验器的扫描范围须覆盖它声明要校验的对象", "扫描范围另说"))
+        cm.check_ci_cd_guard()
+        self.assertIn("校验器的扫描范围须覆盖它声明要校验的对象", self.error_texts())
+
+    def test_missing_checker_coverage_template_reports(self):
+        # 反例：覆盖面核对模板落点被删（判据正文指向悬空文件）
+        self._write_valid()
+        os.remove(os.path.join(self.root, "templates", "checker-coverage.adoc"))
+        cm.check_ci_cd_guard()
+        self.assertIn("checker-coverage.adoc", self.error_texts())
 
     def test_missing_ci_cd_file_reports(self):
         self.write("specs/platform/cnb.adoc", "CNB")

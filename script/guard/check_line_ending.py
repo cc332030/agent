@@ -3,7 +3,7 @@
 
 要治的失效
 ----------
-公共规范定义了换行符标准（LF 基准、`.bat`/`.cmd`/`.ps1` 用 CRLF）并配好了
+公共规范定义了换行符标准（LF 基准、`.bat`/`.cmd`/`.ps1` 用 CRLF、末尾换行）并配好了
 `.gitattributes`/`.editorconfig`，但"文件真的按这个标准落盘了没有"此前无人核对——
 标准写在文档里、错了靠人肉发现，正是"有定义、没校验"。本件把标准接成两道防线：
 
@@ -16,6 +16,12 @@
   归一化存索引，故这里只许 `lf`/`none`；出现 `crlf`/`mixed` 即"把错误换行提交了"。
 * `w/`（工作区侧）＝检出/编辑后的字节。须与 `attr/` 声明一致（`eol=crlf` → `crlf`、
   其余 → `lf`）；`mixed` 一定是混用违规。`none`（空文件）不算违规。
+
+`git ls-files --eol` 只看行尾形态、看不出**末尾换行**（`.editorconfig` 的
+`insert_final_newline = true`）：一个非空文本文件少了末尾换行时 `i/`/`w/` 都报 `none`，
+与空文件无法区分，故这道另按工作区**实字节**逐文件核对——非空文本须以换行结尾，
+空文件与二进制（含 NUL）不参与。本仓库实证：`_headers` 与 `specs/general/ui.adoc`
+两文件少了末尾换行，两个 CI 门禁与 `check_specs.py` 全绿、长期无人发现。
 
 本件**只在维护规范集合的本仓库侧运行、不在默认引用面内**（规范入口不会加载
 本件，引用方也不该依赖它）；它核的是本仓库这一半的事实，引用方工作区的门禁由引用方按规范自查。
@@ -82,6 +88,36 @@ def eol_violations(lines):
     return out
 
 
+def final_newline_violations(lines, repo: str):
+    """核非空文本文件末尾换行（`.editorconfig` 的 `insert_final_newline = true`）。
+
+    `git ls-files --eol` 的 `i/`/`w/` 列分不出「缺末尾换行」与「空文件」（都报 `none`），
+    故这里按工作区实字节逐文件核对：非空文本须以 `\n` 结尾（CRLF 文件同样以 `\n` 结尾），
+    由此与既有的行尾形态检查接成同一道门禁；空文件与含 NUL 的二进制不参与。
+    路径取自 `git ls-files --eol` 的同一批行，因此二进制/`-text` 文件与行尾检查同一口径跳过。
+    """
+    out = []
+    for raw in lines:
+        line = raw.rstrip("\n")
+        if "\t" not in line:
+            continue
+        meta, path = line.split("\t", 1)
+        ma = re.search(r"\battr/(.*)$", meta)
+        if not ma or expected_eol(ma.group(1).strip()) is None:
+            continue
+        full = os.path.join(repo, path)
+        if not os.path.isfile(full):
+            continue            # 索引里有、工作区没有（如删而未提交）：行尾检查管不到，此处也不猜
+        with open(full, "rb") as fh:
+            data = fh.read()
+        if not data or b"\x00" in data:
+            continue            # 空文件不需末尾换行；二进制不参与
+        if not data.endswith(b"\n"):
+            out.append(f"{path}：非空文本文件末尾缺换行"
+                       "（.editorconfig 的 insert_final_newline = true）")
+    return out
+
+
 def scan(repo: str):
     """在 `repo` 上跑实扫，返回 `(核到的文件数, 违规列表)`；前置错误抛 `RuntimeError`。"""
     git_path = os.path.join(repo, ".git")
@@ -96,7 +132,8 @@ def scan(repo: str):
     if out.returncode != 0:
         raise RuntimeError(f"git ls-files --eol 返回 {out.returncode}：{out.stderr.strip()}")
     lines = [ln for ln in out.stdout.splitlines() if "\t" in ln]
-    return len(lines), eol_violations(lines)
+    violations = eol_violations(lines) + final_newline_violations(lines, repo)
+    return len(lines), violations
 
 
 def main(argv=None):
@@ -116,10 +153,10 @@ def main(argv=None):
         print(f"换行符门禁：核到 {count} 份文件，发现 {len(violations)} 处违规：")
         for v in violations:
             print(f"  - {v}")
-        print("按 LF 基准 / `.bat`/`.cmd`/`.ps1` 用 CRLF 的分流修正后重跑；"
+        print("按 LF 基准 / `.bat`/`.cmd`/`.ps1` 用 CRLF、非空文本末尾须换行的分流修正后重跑；"
               "违规即阻断提交/合并。")
         return 1
-    print(f"换行符门禁：核到 {count} 份文件，索引与工作区行尾均合规（零违规、零混用）。")
+    print(f"换行符门禁：核到 {count} 份文件，索引与工作区行尾及末尾换行均合规（零违规、零混用）。")
     return 0
 
 

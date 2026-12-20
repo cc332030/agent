@@ -206,6 +206,8 @@ MECHANISMS = [
      "check_lifecycle_guard", "check_lifecycle_guard 钉住节点清单以表格行存在、并钉住『哪些节点不设』的独立声明"),
     ("CI 校验链完整：流水线须跑全既定校验（含配套测试），测试文件须能被框架自动发现", "specs/general/ci-cd.adoc", "script/check_specs.py",
      "check_ci_cd_guard", "check_ci_cd_guard 钉住「校验链完整」节与『只跑主校验脚本』『能被测试框架自动发现』两要点（实证：CI 只跑 check-specs.py，配套测试长期零执行、其中一个测试文件因命名无法被自动发现）"),
+    ("校验器的扫描范围须覆盖它声明要校验的对象（校验器不得只扫子集却报全量通过）", "specs/general/ci-cd.adoc", "script/check_specs.py",
+     "check_ci_cd_guard", "check_ci_cd_guard 钉住「校验器的扫描范围须覆盖它声明要校验的对象」判据本体与模板落点 templates/checker-coverage.adoc；实证 ai-hub 的 check-doc-links.mjs 声明校验仓库内文档链接、实际只扫 DOC_ROOTS 两个目录，落在其它目录的 .adoc 断链永远查不到；与 verify.adoc「验证须覆盖项目的全部既定校验手段」分工（那条管该跑的校验都跑了、本条管跑的校验真扫到声明的全部对象），「某类对象算不算在声明范围内」属语义判断交复核"),
     ("校验手段依赖的工具须在本地实际装齐、不得因缺工具而静默跳过（声明的校验手段不得『从未执行却报绿』）",
      "specs/general/ci-cd.adoc", "script/check_specs.py",
      "check_toolchain_present_guard",
