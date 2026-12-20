@@ -19,7 +19,6 @@ on:
       - 'PUBLIC.adoc'
       - 'README.adoc'
       - 'PROMPTS.adoc'
-      - 'CHANGELOG.adoc'
       - 'prompts/**'
       - 'solutions/**'
       - 'SOLUTIONS.adoc'
