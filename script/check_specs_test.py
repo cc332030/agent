@@ -31829,6 +31829,12 @@ class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
                              "**浏览器存储可用（L1）**")
         self.assertTrue(cm.errors)
 
+    def test_kernel_user_data_layer_anchor_removed_reports(self):
+        self._run_guard_with(self.WEB,
+                             "**内核用户数据目录与应用数据分层（L2）**",
+                             "**内核用户数据目录与应用数据不分层（L2）**")
+        self.assertTrue(cm.errors)
+
     def test_host_api_anchor_removed_reports(self):
         self._run_guard_with(self.WEB, "宿主提供的磁盘 API", "浏览器提供的存储 API")
         self.assertTrue(cm.errors)

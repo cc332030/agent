@@ -1301,7 +1301,7 @@ MECHANISMS = [
     ("套壳 exe 的持久存储的禁用 Web Storage / 宿主落盘机制（Tauri / Electron）",
      "specs/stack/shell-exe.adoc", "script/check_specs.py",
      "check_desktop_storage_guard",
-     "check_desktop_storage_guard 钉住 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」这一唯一真源节的禁用/宿主落盘机制六组锚点（适用面与唯一真源、禁用 Web Storage 一律落宿主可写目录、一处入口与键规则在宿主侧、应用数据与产物分家、敏感取值不走明文缓存、存量边界与依据行）、调度器识别特征、公开面 README 与台账登记；同节形态取值由 check_desktop_app_guard 钉住、缓存判据本体由 check_cache_guard 钉在通用层，三道按锚点分工、本道不复述；『某次是否真写到磁盘、某目录算不算宿主可写目录』属运行时事实与语义判断"),
+     "check_desktop_storage_guard 钉住 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」这一唯一真源节的禁用/宿主落盘机制七组锚点（适用面与唯一真源、禁用 Web Storage 一律落宿主可写目录、一处入口与键规则在宿主侧、应用数据与产物分家、内核用户数据目录与应用数据分层[L2：应用数据可完全禁用浏览器存储、内核用户数据目录隔离/退出清理/隐私 profile、不追求内核零写入]、敏感取值不走明文缓存、存量边界与依据行）、调度器识别特征、公开面 README 与台账登记；同节形态取值由 check_desktop_app_guard 钉住、缓存判据本体由 check_cache_guard 钉在通用层，三道按锚点分工、本道不复述；『某次是否真写到磁盘、某目录算不算宿主可写目录』属运行时事实与语义判断"),
     ("易变的取值不得写死（看门狗/脚本/容器/代码等一切产出物）",
      "specs/general/coding-runtime.adoc", "script/check_specs.py",
      "check_volatile_value_guard",
