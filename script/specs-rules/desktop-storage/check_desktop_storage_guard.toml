@@ -23,7 +23,7 @@ message = "套壳 exe 持久存储防线：{file}「套壳 exe 的持久存储�
 file = "script/specs-rules/desktop-storage/tokens.toml"
 kind = "anchor_count"
 token_list = "DESKTOP_STORAGE_ANCHORS"
-min = 6
+min = 7
 
 [[guards.check_desktop_storage_guard]]
 file = "AGENTS_COMMON.adoc"

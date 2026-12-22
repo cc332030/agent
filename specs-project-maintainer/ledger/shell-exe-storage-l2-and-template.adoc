@@ -1,0 +1,10 @@
+= 逐轮记账：套壳 exe 持久存储补 L2 内核用户数据目录分层 + 数据项登记模板 + PUBLIC 模板清单
+
+== 新增防线的记账（按轮次）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（套壳 exe 存储补 L2 分层、数据项登记模板、PUBLIC 补 templates/） | 无（沿用 `check_desktop_storage_guard`，扩其锚点组） | 254 → **254** | 用户口径『补』（承接上轮三处补充建议）。**要治的失效**：① 上轮答复已说清"应用数据可完全禁用浏览器存储、内核用户数据目录只能隔离/清理、不追求内核零写入"这"两层"，但规范只有"禁应用数据写进浏览器存储"的禁止，没有正向写死这两层口径，开发者两头误解；② `shell-exe.adoc` 里"一处入口的键规则"与"缓存有效期逐份声明"两处要求逐份声明却无落点；③ `PUBLIC.adoc` 入口清单未点名 `templates/`，检查已覆盖、声明没跟上。**改动**：① 判据本体 `specs/stack/shell-exe.adoc`「套壳 exe 的持久存储」新增一条 L2「内核用户数据目录与应用数据分层」——第一层应用数据可完全禁用浏览器存储、第二层内核用户数据目录隔离到应用专属/临时目录+退出清理+隐私 profile（`partition`/in-private/自定义 `userDataFolder`）、不追求内核零写入、三条判定标准，并在依据行补"内核层取舍"声明；沿用 `check_desktop_storage_guard`，其规则数据 `desktop-storage/tokens.toml` 的 `DESKTOP_STORAGE_ANCHORS` 由六组扩为七组（新增 L2 分层一组），`check_desktop_storage_guard.toml` 的 `anchor_count.min` 6→7，反例夹具 `TestCheckDesktopStorageGuard` 补一条"抹掉 L2 分层须报红"；② 新建模板 `templates/desktop-storage-data.adoc`（数据项登记表：键名/目录相对位置/文件格式/时效口径/是否敏感/存量来源与迁移状态，回指判据本体不复制），`shell-exe.adoc` 的一处入口条与统一缓存条各加一跳指引，调度器 `AGENTS_COMMON.adoc` 缓存识别行加模板落点（分发闭环据此取到模板）、公开面 README 同步登记，常驻层按"先归位再新增"压缩冗余识别特征后仍在上限内；③ `PUBLIC.adoc` 入口清单表补一行 `templates/`（整目录），「自足要求的适用范围」点名 `templates/`；④ `check_specs.py` 头部清单第 133 条、防线函数 docstring、`check_effective.py` 台账描述同步扩为七组锚点。**不新开防线、不改判任何既有取值**——只在既有套壳存储节补一条 L2、扩既有抓手的锚点，并补模板与清单口径。**只钉文本与落点**——某内核用户数据目录是否真隔离/清理、某数据项是否真按登记表落盘属运行时事实与语义判断，交人/干净子 agent 复核。
+|===
