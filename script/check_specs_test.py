@@ -33850,6 +33850,34 @@ class TestCheckUiSpecGuard(CheckSpecsTestCase):
                              "输入组件宽度随它去")
         self.assertTrue(cm.errors, "输入组件按真实数据定宽被抹须报红")
 
+    def test_input_representative_width_removed_reports(self):
+        # 反例：本体里「70% 覆盖/70 分位、不为离群极端值拉宽整组」被抽——又退回一律取绝对最长值。
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**取覆盖至少 70% 样本的长度**",
+                             "取该组绝对最长的那个")
+        self.assertTrue(cm.errors, "本体里 70% 代表值域口径被抹须报红")
+
+    def test_input_representative_degenerate_removed_reports(self):
+        # 反例：本体里「样本不足以分开极端时按非极端实值取齐、离群超 30% 不套分位」被抽——小样本又退回极端值。
+        self._run_guard_with("specs/general/ui.adoc",
+                             "**按非极端样本中最长的那个取齐**",
+                             "按该组绝对最长值取齐")
+        self.assertTrue(cm.errors, "小样本退化边界被抹须报红")
+
+    def test_input_representative_width_patterns_removed_reports(self):
+        # 反例：模板里「不为极端值拉宽整组」被抽——排布口径只剩最长值。
+        self._run_guard_with("templates/ui-patterns.adoc",
+                             "**不为极端值拉宽整组**",
+                             "按绝对最长值取齐")
+        self.assertTrue(cm.errors, "模板里 70 分位口径被抹须报红")
+
+    def test_input_representative_width_web_carrier_removed_reports(self):
+        # 反例：栈层载体里「不为极端值拉宽整组」被抽——前端落点退回最长值。
+        self._run_guard_with("specs/stack/web.adoc",
+                             "**不为极端值拉宽整组**",
+                             "按绝对最长值取齐")
+        self.assertTrue(cm.errors, "栈层 70 分位落点被抹须报红")
+
     def test_input_real_render_patterns_removed_reports(self):
         # 反例：模板里「用真实数据渲染定宽」被抽——排布口径只剩按值域定宽一句。
         self._run_guard_with("templates/ui-patterns.adoc",
