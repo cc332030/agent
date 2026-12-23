@@ -1486,7 +1486,9 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 已压到最短，实测 74394 字节，按实测就近抬到 74400。
 # 本轮（校验器覆盖面）在 CI/CD 调度行追加一条最短触发词 + 模板分发落点，判据正文在通用层
 # `specs/general/ci-cd.adoc`、常驻层只留触发面；实测 74527 字节，按实测就近抬到 74550、余量约 0.03%。
-RESIDENT_BUDGET = 74550
+# 本轮（界面数据来源）在调度器「任何代码活动」行追加一条最短触发词与落点，判据正文在通用层
+# `specs/general/coding-data.adoc`、常驻层只留触发面；实测 74648 字节，按实测就近抬到 74700、余量约 0.07%。
+RESIDENT_BUDGET = 74700
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -18060,6 +18062,21 @@ def check_recurrence_escalation_guard():
     phase_done()
 
 
+def check_ui_data_source_guard():
+    """『界面数据来源与查询成本』防线（**用户提出**）。
+
+    判据本体唯一落点在通用层 `specs/general/coding-data.adoc`——界面表格、列表、计数与统计
+    优先读结构化记录，不实时扫目录/日志/流水或逐条调三方接口；没有记录就在事实发生处补；
+    汇总读汇总表、明细读明细表，汇总随事实同步。规则数据在 `script/specs-rules/coding-data/guards/`。
+    本道钉判据本体与三处落点（族登记、调度器识别特征、公开面 README），只核文本与落点是否仍在；
+    「某处界面到底是不是实时扫了目录/流水」「某张汇总表是否真的同步」属运行时事实与语义判断，
+    交人/子 agent 复核。
+    """
+    phase("界面数据来源与查询成本防线检查")
+    run_rule_guard("check_ui_data_source_guard")
+    phase_done()
+
+
 def check_spec_driven_guard():
     """『规格（spec driven）』防线（**用户提出**：接入 spec 规范）。
 
@@ -18347,6 +18364,7 @@ CHECKS = (
     check_ui_display_defects_guard,
     check_git_attributes_merge_guard,
     check_spec_driven_guard,
+    check_ui_data_source_guard,
     check_recurrence_escalation_guard,
     check_basis_dedup_guard,
 )
