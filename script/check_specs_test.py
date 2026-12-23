@@ -14000,6 +14000,22 @@ class TestCheckHttpSemanticsGuard(CheckSpecsTestCase):
         "* **状态码按语义使用（L2）**：`4xx`/`5xx` 表达错误，不得出现 `200` + `success:false`\n"
         "* **对外错误响应统一结构（L3，可选）**：媒体类型 `application/problem+json`\n"
         "* **依据（标准名/编号）**：RFC 9110；RFC 9457\n"
+        "接口 3s 内返回与非豁免长任务转异步\n"
+    )
+
+    RUNTIME_TEXT = (
+        "= 通用编码规范·运行期约定\n\n"
+        "== 接口响应时限与异步处理（对外提供接口的项目）\n\n"
+        "* **原则上 3s 内返回，超时任务须转异步（L2）**：不得同步等待超过 3s，须落任务记录并返回受理回执（任务编号与查询入口）；"
+        "**存量边界（L1）**：只管新增接口与本次改到的接口。\n"
+        "* **豁免按接口语义判、不按名单判（L2）**：数据接口、有特殊协议/交互要求的接口；"
+        "豁免须在接口契约或设计处写明。\n"
+        "* **异步受理须可核对、不因超时丢任务（L2）**：先落任务记录再返回受理结果，须有幂等键或去重口径。\n"
+        "* **异步任务须有可查的进度，无界面可显示则留进度与回执（L2）**：任务记录须带阶段名或已完成/总数一类量纲，"
+        "受理回执给出进度查询入口；有界面按 `specs/general/feedback.adoc`「进度分两档、长任务可中断可离开」显示；"
+        "确无界面可显示时，任务记录与回执里仍须能查到进度与终态。**存量边界（L1）**：只管新增与本次改到的异步任务。\n"
+        "* 依据：ISO/IEC 25010、ISO/IEC/IEEE 29148、RFC 9110（`202 Accepted`）。"
+        "3s 与两类豁免是本集合的**判据化取值**。\n"
     )
 
     EVIDENCE = (
@@ -14016,6 +14032,10 @@ class TestCheckHttpSemanticsGuard(CheckSpecsTestCase):
 
     def _write_valid(self):
         self.write("specs/general/coding.adoc", self.TEXT)
+        self.write("specs/general/coding-runtime.adoc", self.RUNTIME_TEXT)
+        self.write("AGENTS_COMMON.adoc",
+                   "要**定接口 3s 响应与异步分工** → `specs/general/coding-runtime.adoc`")
+        self.write("README.adoc", "接口 3s 内返回、非豁免长任务转异步")
         self.write("library/sources.adoc", self.EVIDENCE)
 
     def test_valid_passes(self):
@@ -14069,6 +14089,57 @@ class TestCheckHttpSemanticsGuard(CheckSpecsTestCase):
     def test_missing_file_reports(self):
         cm.check_http_semantics_guard()
         self.assertIn("缺少", self.error_texts())
+
+    def test_response_time_limit_removed_reports(self):
+        self._write_valid()
+        self.write("specs/general/coding-runtime.adoc", self.RUNTIME_TEXT.replace(
+            "**原则上 3s 内返回，超时任务须转异步（L2）**",
+            "**长任务可同步等待（L2）**"))
+        cm.check_http_semantics_guard()
+        self.assertIn("原则上 3s 内返回，超时任务须转异步（L2）", self.error_texts())
+
+    def test_exemption_semantics_removed_reports(self):
+        self._write_valid()
+        self.write("specs/general/coding-runtime.adoc", self.RUNTIME_TEXT.replace(
+            "**豁免按接口语义判、不按名单判（L2）**",
+            "**豁免按接口名单判（L2）**"))
+        cm.check_http_semantics_guard()
+        self.assertIn("豁免按接口语义判、不按名单判（L2）", self.error_texts())
+
+    def test_async_receipt_removed_reports(self):
+        self._write_valid()
+        self.write("specs/general/coding-runtime.adoc", self.RUNTIME_TEXT.replace(
+            "**异步受理须可核对、不因超时丢任务（L2）**",
+            "**异步受理无需落记录（L2）**"))
+        cm.check_http_semantics_guard()
+        self.assertIn("异步受理须可核对、不因超时丢任务（L2）", self.error_texts())
+
+    def test_async_progress_removed_reports(self):
+        self._write_valid()
+        self.write("specs/general/coding-runtime.adoc", self.RUNTIME_TEXT.replace(
+            "**异步任务须有可查的进度，无界面可显示则留进度与回执（L2）**",
+            "**异步任务无需显示进度（L2）**"))
+        cm.check_http_semantics_guard()
+        self.assertIn("异步任务须有可查的进度，无界面可显示则留进度与回执（L2）", self.error_texts())
+
+    def test_dispatcher_gate_removed_reports(self):
+        self._write_valid()
+        self.write("AGENTS_COMMON.adoc", "要**别的** → `specs/general/coding-runtime.adoc`")
+        cm.check_http_semantics_guard()
+        self.assertIn("要**定接口 3s 响应与异步分工**", self.error_texts())
+
+    def test_family_registration_removed_reports(self):
+        self._write_valid()
+        self.write("specs/general/coding.adoc", self.TEXT.replace(
+            "接口 3s 内返回与非豁免长任务转异步", "其他主题"))
+        cm.check_http_semantics_guard()
+        self.assertIn("接口 3s 内返回与非豁免长任务转异步", self.error_texts())
+
+    def test_readme_registration_removed_reports(self):
+        self._write_valid()
+        self.write("README.adoc", "别的说明")
+        cm.check_http_semantics_guard()
+        self.assertIn("接口 3s 内返回", self.error_texts())
 
 
 class TestCheckReviewGuard(CheckSpecsTestCase):
@@ -40018,6 +40089,141 @@ class TestCheckBasisDedupGuard(CheckSpecsTestCase):
         cm.check_basis_dedup_guard()
         self.assertTrue(cm.errors)
         self.assertIn("基线", self.error_texts())
+
+
+class TestCheckUiDataSourceGuard(CheckSpecsTestCase):
+    """钉住『界面数据来源与查询成本』防线（用户提出）。
+
+    夹具取真文件逐字副本，按点删要点/接线后跑防线；只钉文本与落点是否仍在，
+    「某处界面到底是不是实时扫了目录/流水」「某张汇总表是否真的同步」属运行时事实与
+    语义判断，交人/子 agent 复核。
+    """
+
+    DATA = "specs/general/coding-data.adoc"
+    FAMILY = "specs/general/coding.adoc"
+    AGENTS = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    RUNTIME = "specs/general/coding-runtime.adoc"
+    FILES = (DATA, FAMILY, RUNTIME, AGENTS, README, LEDGER)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.FAMILY_TEXT_CACHE.pop("coding", None)
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        try:
+            cm.check_ui_data_source_guard()
+        finally:
+            cm.RULES = None
+            cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_record_first_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**界面展示的数据优先读现成记录（L1）**",
+                             "**界面展示的数据直接从文件实时算（L1）**")
+        self.assertTrue(cm.errors)
+        self.assertIn("优先读现成记录", self.error_texts())
+
+    def test_add_record_when_missing_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**没有记录就补记录，不由界面现算兜底（L1）**",
+                             "**没有记录就在读取侧现算（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_file_not_datasource_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**文件/日志/三方接口不是界面数据源（L1）**",
+                             "**文件/日志/三方接口直接作为界面数据源（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_summary_split_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**汇总读汇总，明细读明细（L1）**",
+                             "**统计一律实时扫流水（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_summary_sync_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**汇总随事实同步，不允许失效缓存（L1）**",
+                             "**汇总按小时人工刷新（L2）**")
+        self.assertTrue(cm.errors)
+
+    def test_watermark_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**增量索引与水位一致（L2）**",
+                             "**增量索引靠 TTL 过期（L2）**")
+        self.assertTrue(cm.errors)
+
+    def test_query_contract_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**读口分开、查询契约一处定义（L1）**",
+                             "**前端自行拼装口径（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_single_owner_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "**写读同源、归属唯一（L1）**",
+                             "**多个入口各自维护汇总（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_family_registration_removed_reports(self):
+        old = "| `specs/general/coding-data.adoc` | 界面数据来源与查询成本：记录与文件分家、汇总与明细分家、索引/汇总表随事实同步"
+        self._run_guard_with(self.FAMILY, old, "| `specs/general/coding-data.adoc` | 其他主题")
+        self.assertIn("界面数据来源与查询成本", self.error_texts())
+
+    def test_data_file_removed_reports(self):
+        self._write_all_valid()
+        os.remove(os.path.join(self.root, self.DATA))
+        self._run_guard()
+        self.assertIn("判据本体失去落点", self.error_texts())
+
+    def test_data_section_removed_reports(self):
+        self._run_guard_with(self.DATA,
+                             "== 记录与文件分家：界面只取记录，不实时读文件/日志/三方接口算数据",
+                             "== 别的节")
+        self.assertIn("判据失去落点", self.error_texts())
+
+    def test_ledger_registration_removed_reports(self):
+        self._write_all_valid()
+        self.write(self.LEDGER,
+                   self.base[self.LEDGER].replace("check_ui_data_source_guard", "check_NO_SUCH_GUARD"))
+        self._run_guard()
+        self.assertIn("台账缺", self.error_texts())
+
+    def test_dispatcher_gate_removed_reports(self):
+        self._run_guard_with(self.AGENTS,
+                             "写**界面表格/列表/统计的数据来源**",
+                             "写**随便什么别的东西**")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README, "记录与文件分家", "随便什么别的话")
+        self.assertTrue(cm.errors)
 
 
 if __name__ == "__main__":

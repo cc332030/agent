@@ -74,6 +74,96 @@ groups = [
 ]
 kind = "file_groups"
 message = "HTTP 接口语义防线被破坏：{file} 缺失要点 {missing}——{desc}"
+
+[[guards.check_http_semantics_guard]]
+file = "specs/general/coding-runtime.adoc"
+kind = "file_groups"
+groups = [
+    [
+        "接口响应时限与异步处理（节）",
+        ["== 接口响应时限与异步处理（对外提供接口的项目）"],
+        "接口响应时限与同步/异步分工须有独立承载节，缺则 3s 判据无处可查",
+    ],
+    [
+        "原则上 3s 内返回，超时任务须转异步（L2）",
+        [
+            "原则上 3s 内返回，超时任务须转异步（L2）",
+            "不得",
+            "查询入口",
+            "存量边界（L1）",
+        ],
+        "核心时限与异步处置被删或降级后，非豁免长任务又会在请求路径上同步等待",
+    ],
+    [
+        "豁免按接口语义判、不按名单判（L2）",
+        [
+            "豁免按接口语义判、不按名单判（L2）",
+            "数据接口",
+            "有特殊协议/交互要求的接口",
+            "豁免须在接口契约或设计处写明",
+        ],
+        "豁免的语义判据与声明要求被删后，随便一个同步慢接口都能自称特殊而绕过 3s",
+    ],
+    [
+        "异步受理须可核对、不因超时丢任务（L2）",
+        [
+            "异步受理须可核对、不因超时丢任务（L2）",
+            "先落任务记录再返回受理结果",
+            "幂等键或去重口径",
+        ],
+        "受理记录与幂等口径被删后，超时重试会重复执行且查不到任务结果",
+    ],
+    [
+        "异步任务须有可查的进度，无界面可显示则留进度与回执（L2）",
+        [
+            "异步任务须有可查的进度，无界面可显示则留进度与回执（L2）",
+            "阶段名或已完成/总数",
+            "进度查询入口",
+            "进度分两档、长任务可中断可离开",
+            "确无界面可显示时",
+            "存量边界（L1）",
+        ],
+        "进度判据被删后，异步任务只剩「处理中」或无界面的静默执行，人无从判断走到哪、还要多久",
+    ],
+    [
+        "依据行与判据化取舍",
+        [
+            "ISO/IEC 25010",
+            "RFC 9110",
+            "202 Accepted",
+            "判据化取值",
+        ],
+        "依据行被删后，3s 与两类豁免失去出处，也分不清哪些是本集合自定的取舍",
+    ],
+]
+message = "HTTP 接口语义防线被破坏：{file}「接口响应时限与异步处理」缺失要点 {missing}——{desc}"
+
+[[guards.check_http_semantics_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "要**定接口 3s 响应与异步分工**",
+    "`specs/general/coding-runtime.adoc`",
+]
+message = "HTTP 接口语义防线被破坏：{file} 调度器缺触发特征 {missing}——缺则写对外接口的人不会加载 3s 与异步判据"
+
+[[guards.check_http_semantics_guard]]
+file = "specs/general/coding.adoc"
+kind = "file_tokens"
+tokens = [
+    "接口 3s 内返回与非豁免长任务转异步",
+]
+message = "HTTP 接口语义防线被破坏：{file} 族登记缺 {missing}——未登记的判据按主题读取时取不到"
+
+[[guards.check_http_semantics_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "接口 3s 内返回",
+    "非豁免长任务转异步",
+]
+message = "HTTP 接口语义防线被破坏：{file} 公开面目录说明缺 {missing}——引用方在目录层看不到这条判据"
+
 [[guards.check_http_semantics_guard]]
 file = "library/sources.adoc"
 groups = [

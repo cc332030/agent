@@ -275,6 +275,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_ui_display_defects_guard` | `script/specs-rules/ui-display-defects/guards/check_ui_display_defects_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_git_attributes_merge_guard` | `script/specs-rules/check_git_attributes_merge_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_spec_driven_guard` | `script/specs-rules/spec/guards/check_spec_driven_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_ui_data_source_guard` | `script/specs-rules/coding-data/guards/check_ui_data_source_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_recurrence_escalation_guard` | `script/specs-rules/execution/guards/check_recurrence_escalation_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_basis_dedup_guard` | `script/specs-rules/library/guards/check_basis_dedup_guard.adoc`
 |===

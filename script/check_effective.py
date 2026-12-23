@@ -822,6 +822,12 @@ MECHANISMS = [
      "check_commit_message_guard", "check_commit_message_guard 钉住「提交信息」节的形态（`<type>[(scope)]: <subject>` + 类型固定闭集）、可逐条核对的判定标准（首行无类型前缀即不合规）、破坏性变更须 `!` + `BREAKING CHANGE:` 页脚且**不得把某个类型默认为破坏性的**、正文写「为什么」与边界、以及**如实标注依据是业界约定而非标准**（Conventional Commits 自述 a lightweight convention on top of commit messages）；缺口来源：本集合早已把 Conventional Commits 1.0.0 原文收进图书馆，却只用它支撑变更日志的展示形态——提交信息这一「上游」空着，变更日志的「按类型分组」只能人工归类。『某条提交信息是否真的写清了影响』属语义判断；『某次提交有没有带类型前缀』可由提交历史机械判定，属引用方项目的运行时事实（本仓库不可见），靠引用方的提交检查或人 review"),
     ("HTTP 方法与状态码按协议语义使用（安全方法不得产生状态变更、幂等与重试对齐、状态码不得一律包 200、错误响应可统一为 Problem Details）", "specs/general/coding.adoc", "script/check_specs.py",
      "check_http_semantics_guard", "check_http_semantics_guard 钉住「HTTP 接口语义」三处：①条文与级别（安全方法不得产生状态变更 **L1**、幂等与状态码 **L2**、Problem Details **L3 可选**——级别不得被顺手改动）；②适用范围（无 HTTP 接口的项目不适用，避免高频误伤）；③图书馆依据（RFC 9110 安全方法/幂等/状态码与 RFC 9457 的**逐字**引文、以及「判据化取值 vs 标准原文」的同义性差异如实标注）。缺口来源：此前只覆盖路径命名风格，方法与状态码语义未覆盖（`GET` 承载写操作会被爬虫/预取在无人操作时触发副作用；错误包成 `200` 会让重试、缓存、监控与网关策略全部失效）。『某个接口实际用的是哪个方法、返回什么状态码』"),
+    ("对外接口原则上 3s 内返回，非豁免长任务须转异步并留可查回执（豁免按接口语义判、不按名单判）", "specs/general/coding-runtime.adoc", "script/check_specs.py",
+     "check_http_semantics_guard",
+     "check_http_semantics_guard 钉住 `specs/general/coding-runtime.adoc`「接口响应时限与异步处理」六组锚点"
+     "（3s 上限与异步受理、两类语义豁免与声明要求、受理落记录与幂等去重、异步任务进度与无界面时的进度/回执留痕、依据行与判据化取舍），"
+     "以及调度器触发特征、族登记与公开面 README；『某个接口实际耗时多少、某处算不算数据接口或挂起响应接口』"
+     "属运行时事实与语义判断，交人/子 agent 复核"),
     ("公共内容覆盖面须有清单且与实际一致（安装入口/公共片段/随规范分发的工具同样会被引用方取到）", "PUBLIC.adoc", "script/check_specs.py",
      "check_public_content_coverage", "check_public_content_coverage 钉住入口清单存在且被项目规范入口登记、两个公开入口都在清单里、清单点名的文件真实存在；『某文件到底算不算公共内容』属判定"),
     ("安装取文件须有随规范分发的抓手：清单从入口自身解析、一次取全（不手拼逐条下载命令）", "AGENTS_COMMON.adoc", "script/check_specs.py",
@@ -1286,6 +1292,16 @@ MECHANISMS = [
      "（默认 first 且理由写明「规范条目本身就是该行为的长期真源」、去向是并入被改的那一条、"
      "临时 anchored 须当场写清将来的常驻地、不改准入与定级）；"
      "「某次改规范到底取了哪一档」属语义判断，交人/子 agent 复核"),
+    ("界面数据来源与查询成本（界面表格/列表/计数/统计优先读结构化记录，记录与文件分家、没有记录就在事实发生处补；汇总与明细分家、汇总随事实同步）",
+     "specs/general/coding-data.adoc", "script/check_specs.py",
+     "check_ui_data_source_guard",
+     "check_ui_data_source_guard 按各节自己的正文核（不是「这一节在不在」）：「记录与文件分家」四组锚点"
+     "（识别判据与为什么、优先读现成记录 L1、没有记录就补记录 L1、文件/日志/三方接口不是界面数据源 L1）、"
+     "「汇总与明细分家」三组锚点（汇总读汇总明细读明细 L1、汇总随事实同步不允许失效缓存 L1、增量索引与水位一致 L2）、"
+     "「界面读口与可核对性」三组锚点（查询契约一处定义 L1、写读同源归属唯一 L1、存量边界与依据行），"
+     "另核三处接线（族登记 `specs/general/coding.adoc`、调度器「任何代码活动」识别特征、公开面 README）。"
+     "本条防的是界面把目录枚举、日志/流水扫描、逐条三方调用当成数据源，以及概览/统计在展示时实时算全量；"
+     "「某处界面到底是不是实时扫了目录/流水」「某张汇总表与明细是否真的同步」属运行时事实与语义判断，交人/子 agent 复核"),
     ("规格写到什么程度、什么时候写、留多久（每条要求一项验收标准、只到行为面、按行为影响面分档、默认只服务本次任务）",
      "specs/general/spec.adoc", "script/check_specs.py",
      "check_spec_driven_guard",
