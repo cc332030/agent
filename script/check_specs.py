@@ -732,6 +732,8 @@
  166. 新增 SQL 文件默认临时防线（**用户提出**）：用户口径『除非主动声明，否则所有新增的 sql 文件统一视为临时文件（写入 tmp），不进任何正式文档（临时文档可以进）、不进 git 管理』。判据本体落通用层 `specs/general/sql.adoc`「SQL 文件的角色（新增默认临时）」：与同文件「SQL 写法」（管语句怎么写）分工、本节只管**这一类文件默认落哪、算什么角色**；新增 `.sql` 默认临时写入项目根 `tmp/`、不进正式文档与 git。"是不是临时按路径判"是公共判据（见第 167 条 `common-dir.adoc`），本节只回指、不复制；临时目录通用规则（tmp 四条底线、布局清理、keep）也只回指。调度器「写/改 SQL、新增 SQL 文件」识别特征与公开面 README 同步登记。由 `check_sql_file_role_guard` 钉住；「某份 .sql 到底落哪个目录」属运行时事实与语义判断，交人/子 agent 复核。
  167. 是不是临时文件一律按路径判的公共判据防线（**用户提出**）：用户口径『是否视为临时文件的标准是：文件是否在临时目录下（比如 tmp 目录下，包括但不限于），根据文件的路径判断；这个是临时文件的规范，不是 sql 的规范，调整公共规范』。判据本体落通用层 `specs/general/common-dir.adoc`「四类公共底线」新增一条：一份文件算不算临时，**唯一判据是所在路径**（临时目录内即临时、其外即正式），主动声明了路径就按路径落位再判角色、口头与路径不得相反，路径与登记角色须一致；对一切文件成立、`tmp/`/`keep/` 共用，各类文件（SQL 等）只写自己那类的默认落点并回指本条、不复制正文。`specs/general/sql.adoc`「SQL 文件的角色（新增默认临时）」据此删去自造的"按路径判"说法、改为回指；调度器本地目录条目与公开面 README 同步登记。由 `check_temp_file_role_guard` 钉住；「某路径到底算不算临时目录」属运行时事实与语义判断，交人/子 agent 复核。
  168. 设计文档第一步先给定义防线（**用户提出**）：用户口径『写设计文档的第一步，好像给定义，不然定义错了，后面的全都会错』。本轮之前 `specs/general/doc-design.adoc` 全文没有这条时序要求，设计模板把术语表塞在第 1 节「文档元信息」里（与版本/作者并列，位置就说明它不是第一步）。判据本体落通用层 `specs/general/doc-design.adoc` 新增一节 L1——第一步把本次设计涉及的名称逐个列出来、各给一条定义，名称未定/定义未定不得开始写接口、表结构、错误码、用例；三条判定标准（未定义概念名 / 先写后补 / 定义只在口头）；落点按作用域分档回指 `specs/general/terminology.adoc`「作用域决定落点、每档只一处」（不复制其判据）；改定义＝改全部下游、同一提交内改完；别处只引名称、不复述定义；依据行与取舍声明（标准给的是术语须单一、无歧义的下限，未规定第一步时序）。承接面：`specs/general/planning.adoc` 补「动手前先给定义（L1）」、`solutions/design-template.adoc` 把术语表提为「第 0 节（先定名与定义，第一步）」、`specs/general/doc-lifecycle.adoc` 补「按批次增量写，不要求一次写到终版（L1）」、`specs/general/doc-design.adoc`「版本与变更记录」补「设计文档头部不设版本字段」与模板元信息里删去「版本」。调度器设计文档行、公开面 README 同步登记。由 `check_design_definition_first_guard` 钉住；「某次设计到底有没有先给定义、某个名称的定义算不算定全了」属运行时事实与语义判断，交人/子 agent 复核。
+ 169. Go 项目本仓库代码引用用 module、仓库 URL 统一管理防线（**用户提出**）：用户口径『go 项目下，本仓库代码引用使用 module ，统一管理仓库url，因为url可能会换』，指派『调整公共规范』。判据本体落技术栈层 `specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」：Go 项目引用本仓库自身代码一律经 module 路径表达、使用点不写仓库 URL；本仓库 URL 按「取值的唯一来源」择一处集中定义、各处引用该处，改名换平台换地址只改那一处；第三方 Go 依赖不套用本条 URL 口径。调度器「任何代码活动」行与公开面 README 同步登记。由 `check_go_module_guard` 钉住；「某处是否真用 module 引用、仓库 URL 是否真收敛到一处」属运行时事实与语义判断，交人/干净子 agent 复核。
+  170. Go 技术规范文件防线（**用户提出**）：用户口径『go 规范需要统一放到go文件里面吧』。Go 专属规则统一收口到 `specs/stack/go.adoc`：本仓库代码引用判据本体由通用层迁入其「本仓库代码的引用（用 module，统一仓库 URL）」一节（由 `check_go_module_guard` 钉住，通用层只留「取值的唯一来源」回指），其余各节承接三方库被引用时的 module/URL 隔离与迁移口径、模块路径第一段带域名与否按「会不会被别的模块作为依赖拉取」分档（只作 main module 可不带域名、作三方库发布前须换成带域名可解析的路径、主版本 2 及以上带 /v2）、静态检查落点及 `GOPROXY`/`go.mod`/`go.sum` 口径。调度器技术栈层与公开面 README 同步登记。由 `check_go_stack_guard` 钉住；「某处 Go 代码是否真按 module 引用、URL 是否真收敛到一处」属运行时事实与语义判断，交人/干净子 agent 复核。
 """
 
 import argparse
@@ -1487,8 +1489,8 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 本轮（校验器覆盖面）在 CI/CD 调度行追加一条最短触发词 + 模板分发落点，判据正文在通用层
 # `specs/general/ci-cd.adoc`、常驻层只留触发面；实测 74527 字节，按实测就近抬到 74550、余量约 0.03%。
 # 本轮（界面数据来源）在调度器「任何代码活动」行追加一条最短触发词与落点，判据正文在通用层
-# `specs/general/coding-data.adoc`、常驻层只留触发面；实测 74648 字节，按实测就近抬到 74700、余量约 0.07%。
-RESIDENT_BUDGET = 74700
+# `specs/general/coding-data.adoc`、常驻层只留触发面；实测 74648 字节，按实测就近抬到 74700、余量约 0.07%；2026-12 新增 Go module 引用识别特征后实测 74820 字节、就近抬到 74900；2026-12 新增 Go 技术栈文件登记后实测 74911 字节、就近抬到 75000。
+RESIDENT_BUDGET = 75000
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -1525,8 +1527,8 @@ CORE_LANDING_ANCHORS = (
 # 不登记）；实测 23998 → 24071 字节，上调后余量约 1.7%，下一次仍应先归位、再考虑抬数。
 PROJECT_ENTRY_BUDGET = 28000
 # 加载调度器「涉及即加载」条目数上限（通用层/技术栈层/项目类型层/平台层合计）。
-# 条目过多会让"该加载哪些"难以判全；当前约 30，留余量到 40。
-DISPATCHER_ITEMS_MAX = 40
+# 条目过多会让"该加载哪些"难以判全；2026-12 新增 Go 技术栈登记后实测 41 条，就近抬到 42。
+DISPATCHER_ITEMS_MAX = 42
 
 # 单个规范文件的**软阈值**（字节）：超过即"提醒该评估优化了"，**不报错、不阻断**。
 # 与 RESIDENT_BUDGET（必加载层"合计量"的硬天花板）判据对象与强度都不同：硬上限管
@@ -17912,6 +17914,45 @@ def check_design_definition_first_guard():
     phase_done()
 
 
+def check_go_stack_guard():
+    """『Go 技术规范文件（Go 专属规则统一收口）』防线（**用户提出**）。
+
+    用户口径：『加一个go规范文件好一点吧？』『go 规范需要统一放到go文件里面吧』。Go 专属
+    规则统一收在 `specs/stack/go.adoc`；本仓库代码引用一节由 `check_go_module_guard` 钉住，
+    本道钉三方库被引用时的 module/URL 隔离与迁移、模块路径第一段带域名分档、机械校验落点
+    与 Go 模块依赖各节，以及调度器技术栈层与公开面 README 的登记。只钉文本与落点；
+    「某处 Go 代码是否真按 module 引用、URL 是否真收敛到一处」属运行时事实与语义判断，
+    交人/干净子 agent 复核。
+    """
+    phase("Go 技术规范文件防线检查")
+    if not _rules_topic_present("go-stack"):
+        err("缺少 script/specs-rules/go-stack——『Go 技术规范文件』的锚点失去唯一来源，"
+            "该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_go_stack_guard")
+    phase_done()
+
+
+def check_go_module_guard():
+    """『Go 项目本仓库代码以 module 引用、仓库 URL 一处集中管理』防线（**用户提出**）。
+
+    用户口径：go 项目下，本仓库代码引用使用 module，统一管理仓库 url，因为 url 可能会换；
+    指派『调整公共规范』。判据本体唯一落 `specs/stack/go.adoc`
+    「本仓库代码的引用（用 module，统一仓库 URL）」；调度器、公开面与台账三处登记。
+    只核文本与落点；「某处是否真用 module 引用、仓库 URL 是否真收敛到一处」
+    属运行时事实与语义判断（见 GUARD_CHECK_LIMITS），交人/干净子 agent 复核。
+    """
+    phase("Go module 引用与仓库 URL 一处定义防线检查")
+    if not _rules_topic_present("go-module"):
+        err("缺少 script/specs-rules/go-module——『Go 项目本仓库代码用 module 引用』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_go_module_guard")
+    phase_done()
+
+
 def check_layer_isolation_guard():
     """『层间隔离：互不影响的层，写入不被另一层的资源闸门阻断』防线（**用户提出**）。
 
@@ -18341,6 +18382,8 @@ CHECKS = (
     check_sql_file_role_guard,
     check_doc_location_guard,
     check_design_definition_first_guard,
+    check_go_module_guard,
+    check_go_stack_guard,
     check_self_serve_guard,
     check_degradation_scan_guard,
     check_self_consistency_audit_guard,

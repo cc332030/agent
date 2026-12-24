@@ -1,0 +1,45 @@
+# 『Go 技术规范文件（三方库引用场景、Go 侧载体）』防线。
+#
+# 判据本体在 `specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」，
+# Go 专属规则统一收在该文件（由 `check_go_module_guard` 钉住本仓库代码引用一节）；
+# 本道钉 Go 技术栈层文件的三方库引用场景、域名分档、机械校验与模块依赖各节，
+# 并核调度器技术栈层与公开面 README 的登记仍在。「某处 Go 代码是否真按 module 引用、
+# URL 是否真收敛到一处」属运行时事实与语义判断，交人/干净子 agent 复核。
+
+[[guards.check_go_stack_guard]]
+kind = "exists"
+files = ["specs/stack/go.adoc"]
+message = "缺少 {file}——Go 专属规则（三方库引用时的 module/URL 隔离、域名分档）无处承载"
+
+[[guards.check_go_stack_guard]]
+file = "specs/stack/go.adoc"
+kind = "section_groups"
+section = "作为三方库被其他项目引用时"
+token_list = "GO_STACK_THIRD_PARTY_ANCHORS"
+message = "Go 栈防线：{file}「作为三方库被引用」缺失要点 {missing}——{desc}"
+
+[[guards.check_go_stack_guard]]
+file = "specs/stack/go.adoc"
+kind = "section_groups"
+section = "模块路径第一段是否带域名"
+token_list = "GO_STACK_DOMAIN_ANCHORS"
+message = "Go 栈防线：{file}「模块路径第一段是否带域名」缺失要点 {missing}——{desc}"
+
+[[guards.check_go_stack_guard]]
+file = "specs/stack/go.adoc"
+kind = "section_groups"
+section = "Go 模块与依赖"
+token_list = "GO_STACK_DEP_ANCHORS"
+message = "Go 栈防线：{file}「Go 模块与依赖」缺失要点 {missing}——{desc}"
+
+[[guards.check_go_stack_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = ["* **Go 项目**（`go.mod`/`.go`）→ `specs/stack/go.adoc`（含作三方库被引用）"]
+message = "Go 栈防线：调度器 {file} 未登记 Go 技术栈层 {missing}——Go 项目按项目类型加载时取不到本文件"
+
+[[guards.check_go_stack_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = ["**go（Go 规范：统一收口 Go 专属规则"]
+message = "Go 栈防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到 Go 栈文件"

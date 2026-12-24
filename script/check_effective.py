@@ -1397,7 +1397,17 @@ MECHANISMS = [
      "specs/general/verify.adoc「编译/运行验证」+ AGENTS_COMMON.adoc、README.adoc",
      "script/check_specs.py",
      "check_auth_lockout_verification_guard",
-     "check_auth_lockout_verification_guard 钉住 `specs/general/verify.adoc`「编译/运行验证」的「会消耗不可逆认证额度的验证：选内核/客户端避免把账号锁死」条（按形态判不按产品名、先判验证会不会留下真实失败计数、按内核认证计数形态选手段、未确认阈值安全前不得用会走 Windows 认证链的内核自动化登录、只能用该内核时须先取得阈值已放宽否则停下交用户、失败码先按内核与登录路径辨因不当口令重试、判定标准与边界、依据行与取舍声明、新名称入字典）+ 调度器识别特征、公开面 README 登记；只钉文本与落点，某内核在真实部署上到底计不计入失败计数、阈值是多少属运行时事实与语义判断，交人/子 agent 复核")
+     "check_auth_lockout_verification_guard 钉住 `specs/general/verify.adoc`「编译/运行验证」的「会消耗不可逆认证额度的验证：选内核/客户端避免把账号锁死」条（按形态判不按产品名、先判验证会不会留下真实失败计数、按内核认证计数形态选手段、未确认阈值安全前不得用会走 Windows 认证链的内核自动化登录、只能用该内核时须先取得阈值已放宽否则停下交用户、失败码先按内核与登录路径辨因不当口令重试、判定标准与边界、依据行与取舍声明、新名称入字典）+ 调度器识别特征、公开面 README 登记；只钉文本与落点，某内核在真实部署上到底计不计入失败计数、阈值是多少属运行时事实与语义判断，交人/子 agent 复核"),
+    ("Go 项目本仓库代码引用用 module、仓库 URL 统一管理、一处定义各处引用",
+     "specs/stack/go.adoc「本仓库代码的引用（用 module，统一仓库 URL）」+ AGENTS_COMMON.adoc、README.adoc",
+     "script/check_specs.py",
+     "check_go_module_guard",
+     "check_go_module_guard 钉住 `specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」一节（识别判据为 Go 项目对本仓库代码的引用、第三方 Go 依赖回指 dependency.adoc、用 module 路径引用不写仓库 URL 与判定标准、仓库 URL 按 `specs/general/coding-runtime.adoc`「取值的唯一来源」择一处集中定义改名换址只改那一处与判定标准、依据与取舍声明）+ 调度器识别特征、公开面 README 登记；只钉文本与落点，『某处是否真用 module 引用、仓库 URL 是否真收敛到一处』属运行时事实与语义判断，交人/干净子 agent 复核"),
+    ("Go 技术规范文件（Go 专属规则统一收口、三方库引用场景）",
+     "specs/stack/go.adoc + specs/general/coding-runtime.adoc",
+     "script/check_specs.py",
+     "check_go_stack_guard",
+     "check_go_stack_guard 钉住 `specs/stack/go.adoc` 的 Go 专属规则承接面：三方库被其他 Go 项目引用时的 module/URL 隔离与迁移口径（模块路径不变时 URL 变更只在调用方 replace/包源配置一处定义；模块路径必须换时本仓库受控版本发布新路径并在一处登记迁移映射）、模块路径第一段带域名与否按「会不会被别的模块作为依赖拉取」分档（main module 可不带域名、作三方库发布前须换成带域名且可被 Go 工具链解析的路径、主版本 2 及以上带 /v2）、静态检查落点（golangci-lint/depguard）、Go 包源与 go.mod/go.sum 可重现，以及调度器技术栈层与公开面 README 登记；本仓库代码引用判据本体在 `specs/stack/go.adoc` 由 check_go_module_guard 钉住，通用层只留「取值的唯一来源」回指。『某处 Go 代码是否真按 module 引用、URL 是否真收敛到一处』属运行时事实与语义判断，交人/干净子 agent 复核")
 ]
 
 
