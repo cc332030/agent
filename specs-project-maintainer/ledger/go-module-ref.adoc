@@ -1,0 +1,19 @@
+= 本轮记账：Go 项目本仓库代码用 module 引用、仓库 URL 一处集中定义（公共规范）
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 首轮（Go 项目本仓库代码以 module 引用、仓库 URL 一处定义） | 新增 `check_go_module_guard` | 由 `CHECKS` 现算 | 用户口径：『go 项目下，本仓库代码引用使用 module ，统一管理仓库url，因为url可能会换』，指派『调整公共规范』。**要治的失效**：Go 项目把本仓库自身的仓库 URL（平台地址、克隆地址、原始文件地址或其拆开的域名/路径）写进 `import`、脚本、配置或文档当包标识，仓库换平台、改名或换域名时逐处手改、漏一处即静默失效。**改动**：① 判据本体落通用层 `specs/general/coding-runtime.adoc` 新节「Go 项目本仓库代码的引用（用 module，统一仓库 URL）」——识别判据限 Go 项目对本仓库代码的引用（第三方 Go 依赖回指 `dependency.adoc`）；本仓库代码一律经 `go.mod` 的 `module` 路径表达、使用点不写仓库 URL；本仓库 URL 按「取值的唯一来源」择最先可用的一档集中定义、各处从该处取、改名换址只改定义处；判定标准、依据行（Go 官方模块参考、ISO 10007、ISO/IEC/IEEE 29148）与取舍声明。② 调度器 `AGENTS_COMMON.adoc`「任何代码活动」行、族入口 `coding.adoc` 加载表、公开面 README 同步登记识别特征。③ 规则数据 `script/specs-rules/go-module/`（tokens 三组 + guard toml + 零字节标记）、`check_specs.py` 头部清单第 169 项、函数、接入 `CHECKS` 与反例类 `TestCheckGoModuleGuard`；`check_effective.py` 台账、`specs-project-maintainer/guards.adoc` 生成表同步。**只钉文本与落点**——「某处是否真用 module 引用、仓库 URL 是否真收敛到一处」属运行时事实与语义判断，交人/干净子 agent 复核。
+| 第二轮（Go 技术规范文件，承接本仓库作为三方库被引用时的 module/URL 隔离） | 新增 `check_go_stack_guard` | 由 `CHECKS` 现算 | 用户口径：『加一个go规范文件好一点吧？』。判据本体仍在 `specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」（由 `check_go_module_guard` 钉住），同一文件承接 Go 侧载体与三方库引用场景：① 本仓库代码按 `go.mod` 的 `module` 路径 `import`，URL 一处定义回指本体；② **作为三方库被其他项目引用时，以 `module` 为唯一身份、URL 不进调用方代码**——模块路径不变时 URL 变更只在调用方 `replace`/包源配置一处定义，模块路径必须换时本仓库受控版本发布新路径并在一处登记迁移映射、调用方按 `dependency.adoc` 升级；③ 静态检查落点（`golangci-lint` 的 `depguard` 一类，只扫本模块自身源码、规则数据一处定义）；④ Go 包源（`GOPROXY`/`GONOSUMDB`/`GOPRIVATE`）与 `go.mod`/`go.sum` 可重现。调度器技术栈层、公开面 README 同步登记，规则数据 `script/specs-rules/go-stack/` 与 `check_go_stack_guard` 只钉文本与落点，「某处 Go 代码是否真按 module 引用、URL 是否真收敛到一处」属运行时事实与语义判断。
+| 第三轮（模块路径第一段带域名与否按「会不会被别的模块作为依赖拉取」分档） | 沿用 `check_go_stack_guard` | 由 `CHECKS` 现算 | 用户口径：『因为 module 名 git-fleet 不带域名（没有 . 的第一段），它是不可被远端拉取的 module 路径……本仓是应用不是库，没有这种使用方，所以不影响；将来真要当库给别人用，再把 module 行改成带域名的即可（只需改这一行 + 全库前缀，同样能一键替换）。这个是否正确，如果正确，是不是要调公共规范』。核对 Go 官方模块参考（第一段不含点号的路径由标准库形态占用、go 命令不向网络服务器解析；永不被其他模块作为依赖拉取的 main module 可用任意合法包路径但不得与标准库及依赖冲突）后判定**正确**，在 `specs/stack/go.adoc` 补 L1 分档：只作 main module 的应用仓用不带域名的 `module` 合规、`go build`/`go test`/`go vet` 正常；一旦要作为三方库被 `go get` 引用，发布前一次性把 `go.mod` 的 `module` 行与全库 import 前缀换成第一段带域名且可被 Go 工具链解析的路径，在一个受控版本发布并一处登记迁移映射，主版本 2 及以上带 `/v2`；module 路径是身份，不因仓库 URL 变更而改、不靠 `replace` 长期顶替对外身份。同步 `check_go_stack_guard` 锚点、反例与台账描述。
+| 第四轮（Go 专属规则统一收口到 `specs/stack/go.adoc`） | 沿用 `check_go_module_guard`、`check_go_stack_guard` | 由 `CHECKS` 现算 | 用户口径：『go 规范需要统一放到go文件里面吧』。此前本仓库代码用 module 引用与仓库 URL 一处定义的判据本体落在通用层 `specs/general/coding-runtime.adoc` 新节，与 `specs/stack/go.adoc` 的 Go 侧载体分离；本轮把该节整段迁入 `specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」，与三方库引用、域名分档、机械校验落点、Go 模块依赖同处一份文件，通用层恢复为跨语言运行期约定并只保留「取值的唯一来源」回指。同步收敛调度器「任何代码活动」识别特征落点（`specs/stack/go.adoc`）、族入口 `coding.adoc` 与公开面 README 登记、`check_go_module_guard`/`check_go_stack_guard` 规则数据与反例、脚本头部清单第 169/170 项及 `check_effective.py` 台账。判据唯一真源与加载门同文件，不再把 Go 专属判据拆到通用层。
+|===
+
+== 这件事各自落在哪
+
+* **判据本体（唯一真源）**：`specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」；Go 专属规则统一收在该文件。
+* **通用层边界**：`specs/general/coding-runtime.adoc`「取值的唯一来源」管 URL 一类取值的定义档位与唯一真源，本条点名「本仓库 URL」并回指、不复制正文。
+* **承接面**：`AGENTS_COMMON.adoc`「分类与懒加载」的「任何代码活动」行与「技术栈层」Go 条目、`README.adoc` 目录说明（公开面登记）。
+* **机械抓手**：`check_go_module_guard`（规则数据 `script/specs-rules/go-module/`）；`check_go_stack_guard`（规则数据 `script/specs-rules/go-stack/`）。
+* **与既有落点的边界**：`specs/general/dependency.adoc` 管第三方依赖的引入与包源，本条不介入。

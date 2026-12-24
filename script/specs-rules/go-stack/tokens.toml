@@ -1,0 +1,49 @@
+[tokens]
+# 『Go 技术规范文件』防线的锚点清单。Go 专属规则统一收在 specs/stack/go.adoc，
+# 本清单钉三方库引用场景、域名分档、机械校验落点与模块依赖各节；本仓库代码引用一节
+# 由 GO_MODULE_SECTION_ANCHORS 钉住，不复制。
+GO_STACK_THIRD_PARTY_ANCHORS = [
+    [
+        "作为三方库被其他项目引用时的 module 身份与 URL 隔离",
+        [
+            "== 作为三方库被其他项目引用时：以 module 为唯一身份、URL 不进调用方代码（L1）",
+            "**模块路径不变**",
+            "**模块路径必须换**",
+        ],
+        "缺则把『不能引入本项目 url』误扩到调用方，或 URL 变更后无迁移口径",
+    ],
+]
+
+GO_STACK_DOMAIN_ANCHORS = [
+    [
+        "模块路径第一段带域名与否按是否作依赖拉取分档（L1）",
+        [
+            "第一段不含点号",
+            "**只作 main module 的应用仓**",
+            "发布前须一次性把 `go.mod` 的 `module` 行与全库 import 前缀换成第一段带域名",
+            "主版本 2 及以上还须带 `/v2` 一类主版本后缀",
+        ],
+        "缺则把 main module 合规的无域名 module 误判为违规，或让对外发布的库用了 go 命令不会解析的路径",
+    ],
+]
+
+GO_STACK_DEP_ANCHORS = [
+    [
+        "包源按通用选源次序（L1）",
+        [
+            "**包源按通用选源次序（L1）**",
+            "`GOPROXY`/`GONOSUMDB`/`GOPRIVATE`",
+            "按 `specs/general/dependency.adoc`",
+        ],
+        "缺则 Go 侧包源口径丢失或与通用选源次序冲突",
+    ],
+    [
+        "版本与可重现（L1）",
+        [
+            "**版本与可重现（L1）**",
+            "`go.mod` 与 `go.sum` 一并提交",
+            "`go build -mod=readonly`",
+        ],
+        "缺则 Go 侧缺少可重现与离线构建口径",
+    ],
+]

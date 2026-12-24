@@ -1,0 +1,38 @@
+# 『Go 项目本仓库代码用 module 引用、仓库 URL 一处集中管理』防线（**用户提出**）。
+#
+# 用户口径：go 项目下，本仓库代码引用使用 module，统一管理仓库 url，因为 url 可能会换；
+# 指派『调整公共规范』。
+#
+# 判据本体唯一落 `specs/stack/go.adoc`「本仓库代码的引用（用 module，统一仓库 URL）」：
+# Go 项目引入本仓库代码一律经 module 路径，使用点不写仓库 URL；本仓库 URL 按通用层
+# 「取值的唯一来源」择一处集中定义、各处引用该处，改名换址只改那一处。本道只钉文本与
+# 登记是否仍在；某处是否真按 module 引用、某仓库 URL 是否真收敛到一处属运行时事实与
+# 语义判断（见 GUARD_CHECK_LIMITS），交人/干净子 agent 复核。与
+# `check_paths_single_source_guard`（通用取值唯一来源）分工不同、判据对象不同、不复制正文。
+
+[[guards.check_go_module_guard]]
+file = "specs/stack/go.adoc"
+section = "本仓库代码的引用（用 module，统一仓库 URL）"
+kind = "section_groups"
+token_list = "GO_MODULE_SECTION_ANCHORS"
+message = "Go module 引用防线：{file}「本仓库代码的引用」缺失要点 {missing}——{desc}"
+
+[[guards.check_go_module_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "要**在 Go 项目引用本仓库代码**（module 路径、URL 一处定义）→ `specs/stack/go.adoc`",
+]
+message = "Go module 引用防线：调度器 {file} 未登记识别特征 {missing}——Go 项目引用本仓库代码时不会加载该节"
+
+[[guards.check_go_module_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = ["**go（Go 规范：统一收口 Go 专属规则", "本仓库代码按 `go.mod` 的 `module` 路径引用、不写仓库 URL"]
+message = "Go module 引用防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_go_module_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_go_module_guard 钉住 `specs/stack/go.adoc`"]
+message = "Go module 引用防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

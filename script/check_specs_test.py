@@ -40254,5 +40254,272 @@ class TestCheckUiDataSourceGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckGoModuleGuard(unittest.TestCase):
+    """钉住『Go 项目本仓库代码以 module 引用、仓库 URL 一处定义』防线（用户提出）。
+
+    用户口径：go 项目下，本仓库代码引用使用 module，统一管理仓库 url，因为 url 可能会换；
+    指派『调整公共规范』。判据本体统一收在 `specs/stack/go.adoc`。夹具取真文件逐字副本，
+    按点改动后跑防线；只钉文本与落点，「某处是否真用 module 引用、仓库 URL 是否真收敛到
+    一处」属运行时事实与语义判断，交人/干净子 agent 复核。
+    """
+
+    STACK = "specs/stack/go.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    FILES = (STACK, COMMON, README, LEDGER)
+    _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(cm.__file__)))
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.guard = cm._guard_of_test_class(cls.__name__)
+
+    def setUp(self) -> None:
+        self._orig = (cm.REPO_ROOT, cm.RULES, cm.FAMILY_TEXT_CACHE.copy())
+        self.root = tempfile.mkdtemp()
+        cm.REPO_ROOT = self.root
+        cm.RULES = None
+        cm.FAMILY_TEXT_CACHE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.errors.clear()
+        self.base = {rel: self._read_real(rel) for rel in self.FILES}
+
+    def tearDown(self) -> None:
+        cm.errors.clear()
+        cm.RULES = None
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+        cm.FAMILY_TEXT_CACHE.clear()
+        cm.FAMILY_TEXT_CACHE.update(self._orig[2])
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self._orig[0]
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _read_real(self, rel: str) -> str:
+        with open(os.path.join(self._REPO_ROOT, *rel.split("/")), encoding="utf-8") as fh:
+            return fh.read()
+
+    def write(self, rel: str, text: str) -> None:
+        path = os.path.join(self.root, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+
+    def write_rules_fixture(self) -> None:
+        for rel, text in _rules_fixture_texts():
+            self.write(rel, text)
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_go_module_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.STACK]
+        start = t.index("== 本仓库代码的引用（用 module，统一仓库 URL）")
+        end = t.index("== 作为三方库被其他项目引用时")
+        self.write(self.STACK, t[:start] + t[end:])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_scope_removed_reports(self):
+        self._run_guard_with(self.STACK,
+                             "**识别判据（先判这是不是 Go 项目对本仓库代码的引用）**",
+                             "**识别判据（所有 Go 项目）**")
+        self.assertTrue(cm.errors)
+
+    def test_module_reference_rule_removed_reports(self):
+        self._run_guard_with(self.STACK,
+                             "**用 module 引用本仓库代码，不写仓库 URL（L1）**",
+                             "**用仓库 URL 引用本仓库代码（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_url_singlesource_rule_removed_reports(self):
+        self._run_guard_with(self.STACK,
+                             "**仓库 URL 统一管理、一处定义、各处从该处取（L1）**",
+                             "**仓库 URL 可在各使用点分别写（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_basis_removed_reports(self):
+        self._run_guard_with(self.STACK,
+                             "**依据（标准名/编号）**：Go 官方模块参考",
+                             "**依据**：拍脑袋")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_gate_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要**在 Go 项目引用本仓库代码**（module 路径、URL 一处定义）→ `specs/stack/go.adoc`",
+                             "要**随便写点别的**")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "本仓库代码按 `go.mod` 的 `module` 路径引用、不写仓库 URL",
+                             "随便什么别的话")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._write_all_valid()
+        self.write(self.LEDGER,
+                   self.base[self.LEDGER].replace("check_go_module_guard", "check_NO_SUCH_GUARD"))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+
+
+class TestCheckGoStackGuard(unittest.TestCase):
+    """钉住『Go 技术规范文件（Go 专属规则统一收口）』防线（用户提出）。
+
+    用户口径：『加一个go规范文件好一点吧？』『go 规范需要统一放到go文件里面吧』。
+    Go 专属规则统一收在 `specs/stack/go.adoc`，本类核三方库引用、域名分档、机械校验
+    与模块依赖各节及调度器、公开面登记是否仍在；本仓库代码引用一节由
+    `TestCheckGoModuleGuard` 钉住。
+    """
+
+    STACK = "specs/stack/go.adoc"
+    COMMON = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    RULES_DIR = "script/specs-rules/go-stack"
+    _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(cm.__file__)))
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls.guard = cm._guard_of_test_class(cls.__name__)
+
+    def setUp(self) -> None:
+        self._orig = (cm.REPO_ROOT, cm.RULES, cm.FAMILY_TEXT_CACHE.copy())
+        self.root = tempfile.mkdtemp()
+        cm.REPO_ROOT = self.root
+        cm.RULES = None
+        cm.FAMILY_TEXT_CACHE.clear()
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.errors.clear()
+        self.base = {rel: self._read_real(rel) for rel in (self.STACK, self.COMMON, self.README)}
+
+    def tearDown(self) -> None:
+        cm.errors.clear()
+        cm.RULES = None
+        cm.REPO_SCRIPT_SRC_CACHE.clear()
+        cm.FAMILY_TEXT_CACHE.clear()
+        cm.FAMILY_TEXT_CACHE.update(self._orig[2])
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self._orig[0]
+        shutil.rmtree(self.root, ignore_errors=True)
+
+    def _read_real(self, rel: str) -> str:
+        with open(os.path.join(self._REPO_ROOT, *rel.split("/")), encoding="utf-8") as fh:
+            return fh.read()
+
+    def write(self, rel: str, text: str) -> None:
+        path = os.path.join(self.root, *rel.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        for root, _dirs, files in os.walk(os.path.join(self._REPO_ROOT, *self.RULES_DIR.split("/"))):
+            for name in files:
+                src = os.path.join(root, name)
+                rel = os.path.relpath(src, self._REPO_ROOT).replace(os.sep, "/")
+                self.write(rel, open(src, encoding="utf-8").read())
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_go_stack_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_dep_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.STACK]
+        i = t.index("== Go 模块与依赖")
+        self.write(self.STACK, t[:i])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_stack_removed_reports(self):
+        self._write_all_valid()
+        os.remove(os.path.join(self.root, *self.STACK.split("/")))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_third_party_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.STACK]
+        self.write(self.STACK, t.replace("== 作为三方库被其他项目引用时：以 module 为唯一身份、URL 不进调用方代码（L1）",
+                                        "== 别的东西", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_migration_rule_removed_reports(self):
+        self._run_guard_with(self.STACK, "**模块路径不变**", "**模块路径随 URL 一起改**")
+        self.assertTrue(cm.errors)
+
+    def test_main_module_domain_rule_removed_reports(self):
+        self._run_guard_with(self.STACK,
+                             "== 模块路径第一段是否带域名，按「会不会被别的模块作为依赖拉取」分档（L1）",
+                             "== 所有 Go 模块第一段都必须带域名（L1）")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_gate_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "* **Go 项目**（`go.mod`/`.go`）→ `specs/stack/go.adoc`（含作三方库被引用）",
+                             "* **Go 项目** → 无")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "**go（Go 规范：统一收口 Go 专属规则",
+                             "**go（随便什么）")
+        self.assertTrue(cm.errors)
+
 if __name__ == "__main__":
     unittest.main()
