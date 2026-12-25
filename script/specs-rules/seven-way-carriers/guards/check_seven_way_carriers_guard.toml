@@ -1,0 +1,37 @@
+# 『按主题抽象层级选检索载体』防线（**用户提出**）。
+#
+# 用户口径：用户 Issue（源与分组禁用）『这种概念问题，不会有针对这种概念去新增仓库什么的，如果要找仓库
+# 范例，可能需要从那些仓库是软件设计里的规范？或者说哪些仓库是按照最佳实践，绝对标准的角度
+# 去找范例，概念性的东西感觉不好找，七路调研的公共规范需要优化一下』，随后确认改法。
+#
+# 失效形态：现行七路按载体形态分（标准/风格指南/高星仓库/竞品/反例/专家/先例），隐含假设
+# 主题能在某个业务仓库源码里找到实现；概念性主题的答案不长在业务源码里，于是第②③④路空转。
+#
+# 判据本体唯一落 specs/general/planning.adoc「按主题抽象层级选检索载体（L2）」。本道只钉
+# 判据本体与公开面登记；「某主题属哪个抽象层级、取哪条素材」属语义判断，交人/干净子 agent
+# 复核。与 check_concept_ownership_guard、check_concept_relationship_guard 分工明确。
+
+[[guards.check_seven_way_carriers_guard]]
+file = "specs/general/planning.adoc"
+section = "按主题抽象层级选检索载体（L2）"
+kind = "section_groups"
+token_list = "SEVEN_WAY_CARRIERS_ANCHORS"
+message = "七路载体映射防线：{file}「按主题抽象层级选检索载体」缺失要点 {missing}——{desc}"
+
+[[guards.check_seven_way_carriers_guard]]
+file = "script/specs-rules/seven-way-carriers/tokens.toml"
+kind = "anchor_count"
+token_list = "SEVEN_WAY_CARRIERS_ANCHORS"
+min = 9
+
+[[guards.check_seven_way_carriers_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = ["按主题抽象层级选检索载体（概念/建模类主题按七类可核对资产换载体"]
+message = "七路载体映射防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该条"
+
+[[guards.check_seven_way_carriers_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_seven_way_carriers_guard 钉住 `specs/general/planning.adoc`"]
+message = "七路载体映射防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

@@ -737,6 +737,14 @@
 
  171. 未主动声明严禁兜底、问题须可见、兜底与报错落文档待办项防线（**用户提出**）：用户口径『在没有主动声明的情况下，严禁做任何兜底（优先级要很高）……未声明不允许做兜底，让测试时，问题能自己暴露出来』『一定要让问题（出现问题的）能出现在日志、界面上，严禁掩盖任何问题，只允许确定性的部分，但凡有异议、不确定的场景，一定要抛异常出来』『兜底改成抛异常、抛出，且兜底、报错的地方要作为文档待办项或者以其他方式落到文档中』，指派『调整公共规范』。判据本体落通用层 `specs/general/coding.adoc`「未主动声明严禁兜底、问题须可见（L1，最高优先级）」：定义「兜底」与「主动声明」；未声明一律不兜底、改成抛异常；问题在日志与界面可见、只允许确定性部分、不确定即抛异常；每处兜底与报错落文档待办项（归属回指 `specs/general/doc-design.adoc`「须记录的内容」）；边界与已声明的显式兜底例外、`specs/general/feedback.adoc`「未捕获错误必须有全局兜底」分工、存量随动迁移、依据行与取舍声明。调度器、族入口与公开面 README 同步登记。由 `check_no_silent_fallback_guard` 钉住；「某处代码算不算兜底、是否真抛出、是否真落文档」属运行时事实与语义判断，交人/干净子 agent 复核。
 
+ 172. 正交功能开关隔离：作用域开关不得穿透到另一功能防线（**用户提出**）：用户口径（用户 Issue（源与分组禁用））『源和分组是两个概念……但是当我禁用分组时，却出现了无法推送拉取仓库，影响到了源的功能；从设计的角度来说，这两个要隔离的，至少不能互相影响，要如何调整公共规范，去避免功能直接的强耦合以及意料之外的互相影响，帮我调研』，随后纠正『是从本项目公共规范的角度，去指导项目如何设计，从根上去解决，不是让你去改 git-fleet』。判据本体落通用层 `specs/general/module.adoc`「正交功能开关隔离：作用域开关不得穿透到另一功能（不限语言）」：每个用户可见概念各有单一真源，一方开关只门控自己名词下的行为；「开关关闭 ≡ 该概念不存在」须逐字段等价（可核对验收判据）；跨概念依赖单向只读、归属是派生字段；同义开关不得并存空转；概念归属变更须同提交全口径同步（无悬空调用、无旧口径文档静默阻断）；与层间隔离/公共层不写单一业务分支/取值唯一来源/架构例外登记各自成立互不替代；存量随动迁移。调度器模块识别行与公开面 README 同步登记。由 `check_orthogonal_switch_guard` 钉住；「两个概念是不是本该正交、某开关是否只门控自己的行为」属语义与运行时判断，交人/干净子 agent 复核。
+
+ 173. 按主题抽象层级选检索载体防线（**用户提出**）：用户口径（用户 Issue（源与分组禁用））『这种概念问题，不会有针对这种概念去新增仓库什么的……七路调研的公共规范需要优化一下』。判据本体落通用层 `specs/general/planning.adoc`「按主题抽象层级选检索载体（L2）」：概念/建模类主题按抽象层级换检索载体，②③④路分别改找建模方法论与架构规范、设计方法论/建模工具规范仓库与官方配置模型文档、同类产品术语表/配置 schema/架构文档/ADR；口径从"仓库"扩成七类可核对资产。由 `check_seven_way_carriers_guard` 钉住；「某主题属哪个抽象层级、取哪条素材」属语义判断，交人/干净子 agent 复核。
+
+ 174. 概念归属判定（动手前闸门）防线（**用户提出**）：用户口径（用户 Issue（源与分组禁用））『新加分组功能的时候，我提到主源，结果把主源这个概念，变成了源的概念……概念搞错归属』『该如何在 ai 搞错概念和频繁向用户询问之间找一个平衡？』。判据本体落通用层 `specs/general/planning.adoc`「概念归属判定（L1，动手前闸门）」：在动手前先判归属/显式关系/依赖方向/是否写进对方字段，未写明不得写接口、表字段、开关与分支；与「确定事项照做」「方向性事项按推荐做完」划清分界；先自查后命中四条门槛仍不确定即一次问清并落定义，不逐实现点反复问。由 `check_concept_ownership_guard` 钉住；「某名称归属哪个概念、是否该问人」属语义判断，交人/干净子 agent 复核。
+
+ 175. 概念间关系与关联隔离防线（**用户提出**）：用户口径（用户 Issue（源与分组禁用））『规范里提到了唯一真源、数据字典等概念，确定了某个东西是什么，但是和其他东西的关系，有定义吗？功能全量文档里会记录吗？举例：哪里去存 主源属于分组的概念而不是源的概念？类似于 user_id 是属于 user 表的id，概念与概念之间如何去关联与隔离？这个也帮我调研，接入公共规范』『review、重构时，这算问题要查出来，然后要改』。判据本体落通用层 `specs/general/terminology.adoc`「概念间关系与关联隔离」：关系不进数据字典、不进功能全览，另立唯一关系视图逐条写明归属/基数/依赖方向/身份与引用归属/停用行为；先判 Free 再显式声明最小单向关联；身份与关联分家、引用不授予所有权；术语、关系视图、配置 schema、接口、用例五处核查漂移；review 与重构均须作为必查问题回指并落地；功能全览只给一行入口、可复制登记形态见 `templates/concept-relationship.adoc`（模板文件，判据本体不复述）；两份任务提示词与优化规范提示词同步承接。由 `check_concept_relationship_guard` 钉住；「两个概念本该是什么关系」属语义判断，交人/干净子 agent 复核。
+
 """
 
 import argparse
@@ -1496,6 +1504,9 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 本轮（未主动声明严禁兜底）在调度器「任何代码活动」行补一条最短触发词，判据正文全在通用层
 # `specs/general/coding.adoc`「未主动声明严禁兜底、问题须可见」，常驻层只留触发面；
 # 实测 74945 字节，仍在 75000 之内，不再抬数——下一次仍应先归位、再考虑抬数。
+# 本轮（正交功能开关隔离）：调度器「任何代码活动」的模块识别行补一条最短触发词（**判正交功能
+# 开关穿透另一功能**，判据正文在通用层 `specs/general/module.adoc`「正交功能开关隔离」节，
+# 常驻层只留触发面、未新增正文）；同轮收掉一处冗余括注，实测 74963 字节，仍在 75000 之内。
 RESIDENT_BUDGET = 75000
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
@@ -18000,6 +18011,78 @@ def check_layer_isolation_guard():
     phase_done()
 
 
+def check_orthogonal_switch_guard():
+    """『正交功能开关隔离：作用域开关不得穿透到另一功能』防线（**用户提出**）。
+
+    用户口径：用户 Issue（源与分组禁用）——源和分组是两个概念，禁用分组却导致无法推送拉取仓库、影响到源
+    的功能；随后纠正为指导项目如何设计、从根上解决，不是改 git-fleet。判据本体唯一落
+    `specs/general/module.adoc`「正交功能开关隔离：作用域开关不得穿透到另一功能（不限语言）」。
+    只钉判据本体、调度器模块识别行与公开面 README 三处登记；「两个概念是不是本该正交、
+    某开关是否只门控自己的行为」属语义与运行时判断（见 `GUARD_CHECK_LIMITS`），交人/干净
+    子 agent 复核。与 check_layer_isolation_guard（无关层资源闸门穿透写入边）、
+    check_single_flow_guard（流程分叉）分工明确、判据对象不同、不重复。
+    """
+    phase("正交功能开关隔离防线检查（单一真源、开关等价、依赖单向）")
+    if not _rules_topic_present("orthogonal-switch"):
+        err("缺少 script/specs-rules/orthogonal-switch——『正交功能开关隔离』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_orthogonal_switch_guard")
+    phase_done()
+
+
+def check_seven_way_carriers_guard():
+    """『按主题抽象层级选检索载体』防线（**用户提出**）。
+
+    判据本体唯一落 `specs/general/planning.adoc`「按主题抽象层级选检索载体（L2）」。
+    只钉判据本体与公开面登记；「某主题属哪个抽象层级、取哪条素材」属语义判断，
+    交人/干净子 agent 复核。
+    """
+    phase("按主题抽象层级选检索载体防线检查（概念类主题换资产形态）")
+    if not _rules_topic_present("seven-way-carriers"):
+        err("缺少 script/specs-rules/seven-way-carriers——『按主题抽象层级选检索载体』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_seven_way_carriers_guard")
+    phase_done()
+
+
+def check_concept_ownership_guard():
+    """『概念归属判定（动手前闸门）』防线（**用户提出**）。
+
+    判据本体唯一落 `specs/general/planning.adoc`「概念归属判定（L1，动手前闸门）」。
+    只钉判据本体与公开面登记；「某名称归属哪个概念、自查后是否该问人」属语义判断，
+    交人/干净子 agent 复核。
+    """
+    phase("概念归属判定防线检查（动手前归属、与确定事项分界、一次问清）")
+    if not _rules_topic_present("concept-ownership"):
+        err("缺少 script/specs-rules/concept-ownership——『概念归属判定』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_concept_ownership_guard")
+    phase_done()
+
+
+def check_concept_relationship_guard():
+    """『概念间关系与关联隔离』防线（**用户提出**）。
+
+    判据本体唯一落 `specs/general/terminology.adoc`「概念间关系与关联隔离」；review 与
+    refactor 只回指、不复述。只钉判据本体与检查面登记；「两个概念本该是什么关系」属
+    语义判断，交人/干净子 agent 复核。
+    """
+    phase("概念间关系与关联隔离防线检查（关系唯一视图、先判 Free、身份与引用分家）")
+    if not _rules_topic_present("concept-relationship"):
+        err("缺少 script/specs-rules/concept-relationship——『概念间关系与关联隔离』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_concept_relationship_guard")
+    phase_done()
+
+
 def check_arch_exception_guard():
     """『架构约束的例外登记』防线（多项目调研取长，用户提出）。
 
@@ -18399,6 +18482,10 @@ CHECKS = (
     check_auth_lockout_verification_guard,
     check_doc_sync_guard,
     check_layer_isolation_guard,
+    check_orthogonal_switch_guard,
+    check_seven_way_carriers_guard,
+    check_concept_ownership_guard,
+    check_concept_relationship_guard,
     check_arch_exception_guard,
     check_identity_key_guard,
     check_single_flow_guard,

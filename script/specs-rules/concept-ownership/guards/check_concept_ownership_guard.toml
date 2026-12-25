@@ -1,0 +1,42 @@
+# 『概念归属判定（动手前闸门）』防线（**用户提出**）。
+#
+# 用户口径：用户 Issue（源与分组禁用）『新加分组功能的时候，我提到主源，结果把主源这个概念，变成了源的
+# 概念，但是主源是分组里的概念……概念搞错归属』『是不是规范里写的有确定性的结论就直接动手
+# 引起的？……该如何在 ai 搞错概念和频繁向用户询问之间找一个平衡？』，随后确认按四条修订
+# 本轮 PR。
+#
+# 失效形态：把「用户提到了主源」误判成「确定事项照做」，跳过归属与关系判定，把组合概念的
+# 角色写进基础概念的配置/状态/持久字段。既有「动手前先给定义」只要求给定义，未要求判归属与
+# 依赖方向；既有「确定事项照做」「方向性事项按推荐做完」都不覆盖语义归属决策。
+#
+# 判据本体唯一落 specs/general/planning.adoc「概念归属判定（L1，动手前闸门）」。本道只钉
+# 判据本体与公开面登记；「某名称该归哪个概念、自查后是否该问人」属语义判断，交人/干净子
+# agent 复核。与 check_seven_way_carriers_guard（检索载体映射）、
+# check_concept_relationship_guard（关系唯一视图与关联隔离）分工明确、不重复。
+
+[[guards.check_concept_ownership_guard]]
+file = "specs/general/planning.adoc"
+section = "概念归属判定（L1，动手前闸门）"
+kind = "section_groups"
+token_list = "CONCEPT_OWNERSHIP_ANCHORS"
+message = "概念归属判定防线：{file}「概念归属判定」缺失要点 {missing}——{desc}"
+
+[[guards.check_concept_ownership_guard]]
+file = "script/specs-rules/concept-ownership/tokens.toml"
+kind = "anchor_count"
+token_list = "CONCEPT_OWNERSHIP_ANCHORS"
+min = 15
+
+[[guards.check_concept_ownership_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "概念归属判定（动手前先判归属/关系/依赖方向",
+]
+message = "概念归属判定防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该动手前闸门"
+
+[[guards.check_concept_ownership_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_concept_ownership_guard 钉住 `specs/general/planning.adoc`"]
+message = "概念归属判定防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
