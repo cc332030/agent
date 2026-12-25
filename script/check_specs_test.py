@@ -34942,9 +34942,10 @@ class TestCheckSelfConsistencyAuditGuard(CheckSpecsTestCase):
 
 
 class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
-    """钉住『唯一真源、重复、冲突核查』（用户提出）：多处表述须统一合并取真源。
+    """钉住『唯一真源核查』（用户提出）：同一事实多处完整表述须统一合并取真源。
 
-    判据本体落在 `specs/general/review.adoc`「review 的默认检查面」，五处只点名回指。
+    用户口径：重构时检查唯一真源项（归 review 检查就加到 review），统一合并取唯一真源。
+    判据本体落在 `specs/general/review.adoc`「review 的默认检查面」，四处只点名回指。
     """
 
     REVIEW_SPEC = "specs/general/review.adoc"
@@ -34952,7 +34953,6 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
     REFACTOR_PROMPT = "prompts/refactor.adoc"
     REFINE = "prompts/spec-refine.adoc"
     REGISTRY = "PROMPTS.adoc"
-    README = "README.adoc"
 
     def setUp(self) -> None:
         super().setUp()
@@ -34962,7 +34962,7 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
 
     def _write_valid(self):
         for rel in (self.REVIEW_SPEC, self.REVIEW_PROMPT, self.REFACTOR_PROMPT,
-                    self.REFINE, self.REGISTRY, self.README):
+                    self.REFINE, self.REGISTRY):
             self.write_real_file(rel)
         self.write_rules_fixture()
 
@@ -34985,8 +34985,8 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
 
     def test_criterion_dropped_reports(self):
         # 反例①：判据本体被抽——"必查的问题形态"标题没了
-        self._mutate(self.REVIEW_SPEC, "**文档中的唯一真源、重复、冲突等同一类问题属必查的问题形态（L1，用户提出）**", "可以顺手看看")
-        self.assertIn("文档中的唯一真源、重复、冲突等同一类问题属必查的问题形态", self._run())
+        self._mutate(self.REVIEW_SPEC, "**唯一真源项属必查的问题形态（L1，用户提出）**", "可以顺手看看")
+        self.assertIn("唯一真源项属必查的问题形态", self._run())
 
     def test_convergence_dropped_reports(self):
         # 反例②：收敛形态被抽——只剩"发现问题"、不提"统一合并取真源"
@@ -35000,23 +35000,18 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
 
     def test_review_check_dropped_reports(self):
         # 反例④：review 题面没点名——按题面检查正好不查它
-        self._mutate(self.REVIEW_PROMPT, "**检查面另含『唯一真源、重复、冲突核查』（L1）**", "")
-        self.assertIn("检查面另含『唯一真源、重复、冲突核查』", self._run())
+        self._mutate(self.REVIEW_PROMPT, "**检查面另含『唯一真源核查』（L1）**", "")
+        self.assertIn("检查面另含『唯一真源核查』", self._run())
 
     def test_refactor_check_dropped_reports(self):
         # 反例⑤：重构题面没点名——命中也不进重构清单
-        self._mutate(self.REFACTOR_PROMPT, "**唯一真源、重复、冲突核查须进重构清单（L1）**", "")
-        self.assertIn("唯一真源、重复、冲突核查须进重构清单", self._run())
+        self._mutate(self.REFACTOR_PROMPT, "**唯一真源核查须进重构清单（L1）**", "")
+        self.assertIn("唯一真源核查须进重构清单", self._run())
 
     def test_registry_dropped_reports(self):
         # 反例⑥：登记表检查面登记被抽
-        self._mutate(self.REGISTRY, "全量检查面含**唯一真源、重复、冲突核查**", "")
-        self.assertIn("全量检查面含**唯一真源、重复、冲突核查**", self._run())
-
-    def test_readme_dropped_reports(self):
-        # 反例⑦：公开面检索入口被抽
-        self._mutate(self.README, "唯一真源、重复、冲突核查（", "")
-        self.assertIn("唯一真源、重复、冲突核查", self._run())
+        self._mutate(self.REGISTRY, "全量检查面含**唯一真源核查**", "")
+        self.assertIn("全量检查面含**唯一真源核查**", self._run())
 
 
 class TestCheckGracefulShutdownGuard(CheckSpecsTestCase):
@@ -40525,6 +40520,148 @@ class TestCheckGoStackGuard(unittest.TestCase):
                              "**go（Go 规范：统一收口 Go 专属规则",
                              "**go（随便什么）")
         self.assertTrue(cm.errors)
+
+class TestCheckNoSilentFallbackGuard(CheckSpecsTestCase):
+    """钉住『未主动声明严禁兜底』防线（用户提出）。
+
+    用户口径：未主动声明严禁兜底；问题须在日志与界面可见、只允许确定性部分，
+    不确定即抛异常；兜底改成抛异常，兜底与报错落文档待办项。
+    夹具取真文件逐字副本、逐点改动后跑防线；只钉文本与落点，不把「某处代码算不算兜底、
+    是否真抛异常」这类运行时事实与语义判断交给机械判据。
+    """
+
+    FILES = ("specs/general/coding.adoc", "specs/general/doc-design.adoc",
+             "AGENTS_COMMON.adoc", "README.adoc", "script/check_effective.py")
+    CODING, DESIGN, COMMON, README, LEDGER = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_no_silent_fallback_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.CODING]
+        start = t.index("== 未主动声明严禁兜底、问题须可见（L1，最高优先级）")
+        end = t.index("\n== ", start + 1)
+        self.write(self.CODING, t[:start] + t[end + 1:])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_no_fallback_rule_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "**未主动声明一律不兜底，改成抛异常（L1）**",
+                             "**未声明时允许默认兜底（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_visible_rule_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "**问题必须在日志与界面可见，只允许确定性部分（L1）**",
+                             "**问题可只在内存里处理（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_doc_todo_rule_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "**兜底与报错落文档待办项（L1）**",
+                             "**兜底与报错无需落文档（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_design_doc_todo_carrier_removed_reports(self):
+        self._run_guard_with(self.DESIGN,
+                             "**文档待办项**（每处兜底与报错分支",
+                             "**处置说明**（每处兜底与报错分支")
+        self.assertTrue(cm.errors)
+
+    def test_family_entry_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "未主动声明严禁兜底（兜底改抛异常、问题在日志与界面可见、兜底与报错落文档待办项）",
+                             "代码质量与日志")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_gate_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "要**判能不能兜底、失败怎么处理**",
+                             "要**判代码质量**")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "**未主动声明严禁兜底（未声明不允许默认值/替代路径/静默吞错",
+                             "**代码质量**")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_no_silent_fallback_guard 钉住 `specs/general/coding.adoc`",
+                             "该防线钉住 `specs/general/coding.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_review_fallback_not_counted_reports(self):
+        self._run_guard_with(self.CODING,
+                             "**每一处即算一处问题、须逐条计入问题清单**",
+                             "先记着、看情况")
+        self.assertTrue(cm.errors)
+
+    def test_refactor_fallback_confirm_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "动手前须向用户确认",
+                             "可直接实施")
+        self.assertTrue(cm.errors)
+
+    def test_refactor_fallback_report_exempt_removed_reports(self):
+        self._run_guard_with(self.CODING,
+                             "**提前声明只豁免逐项确认，不豁免逐项报告**",
+                             "提前声明后免逐项报告")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_item_shrunk_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/no-silent-fallback/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        target = "**问题必须在日志与界面可见，只允许确定性部分（L1）**"
+        self.assertIn(target, tokens, "夹具失效：锚点清单里找不到该条")
+        self.write(tokens_rel, tokens.replace(f'"{target}",\n', "", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_anchor_group_shrunk_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/no-silent-fallback/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        guard_rel = "script/specs-rules/no-silent-fallback/check_no_silent_fallback_guard.toml"
+        guard_text = self.read_real(guard_rel)
+        self.assertIn("min = 22", guard_text, "夹具失效：锚点条数下限已变")
+        self.write(guard_rel, guard_text.replace("min = 22", "min = 23", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,42 @@
+= 本轮记账：未主动声明严禁兜底、兜底改抛异常、问题在日志与界面可见、兜底与报错落文档待办项
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（未主动声明严禁兜底、问题须在日志与界面可见、兜底与报错落文档待办项） | 新增 `check_no_silent_fallback_guard` | 257 → **258**（本轮新增 `check_no_silent_fallback_guard` 已计入现值 258） | 用户口径：『在没有主动声明的情况下，严禁做任何兜底（优先级要很高），ai 开发下开发者已经不清楚代码细节了，静默的兜底会造成莫名其妙的问题无法排查无法复现，未声明不允许做兜底，让测试时，问题能自己暴露出来』『一定要让问题（出现问题的）能出现在日志、界面上，严禁掩盖任何问题，只允许确定性的部分，但凡有异议、不确定的场景，一定要抛异常出来』『未主动声明不允许兜底，兜底改成抛异常、抛出，且兜底、报错的地方要作为文档待办项或者以其他方式落到文档中』，指派『调整公共规范』。此前 `specs/general/coding.adoc`「显式处理失败与边界」只禁吞异常、允许空 `catch` 条件例外，`feedback.adoc`「未捕获错误必须有全局兜底」只管界面接管，都没有「未声明一律禁兜底、兜底改抛异常、问题在日志与界面可见、兜底与报错落文档待办项」这条高优先级底线。**改动**：① 判据本体落通用层 `specs/general/coding.adoc` 新节「未主动声明严禁兜底、问题须可见（L1，最高优先级）」——定义兜底与主动声明、三条 L1（未声明一律不兜底改抛异常、问题在日志与界面可见只允许确定性部分、兜底与报错落文档待办项）各带判定标准、边界（与已声明显式兜底例外及全局错误兜底分工、存量随动迁移）与依据取舍行；② `specs/general/doc-design.adoc`「须记录的内容」「交评审前逐条自检」「信息归属」承接文档待办项落点并回指本体；③ 族入口加载表、调度器「任何代码活动」识别特征、公开面 README、`library/adoption.adoc` 依据取舍同步登记；④ 新增 `check_no_silent_fallback_guard` 与规则数据 `script/specs-rules/no-silent-fallback/`（五组锚点 + 防线 toml + 零字节行正文），接入 `CHECKS`、清单表、台账 `check_effective.py` 与测试反例。只钉文本与落点；「某处代码到底算不算兜底、是否真抛出、是否真落文档」属运行时事实与语义判断，交人/干净子 agent 复核
+|===
+
+== 这件事各自落在哪
+
+* **判据本体**：`specs/general/coding.adoc`「未主动声明严禁兜底、问题须可见（L1，最高优先级）」。
+* **文档待办项承接**：`specs/general/doc-design.adoc`「须记录的内容」与「交评审前逐条自检」。
+* **与既有条目的边界**：已声明显式兜底（`coding-artifact.adoc`、`coding-runtime.adoc`、`coding.adoc` 空 `catch` 条件例外）与 `feedback.adoc`「未捕获错误必须有全局兜底」各管一面、互不豁免，本体「边界」条已写明。
+
+== 本轮范围收窄（仅限兜底）
+
+用户口径：撤回「review 查出来即算问题」「重构涉业务流程须确认」的扩大范围，限定**只管兜底**——① review 时，兜底的问题算问题；② 重构时因可能涉及业务流程，动兜底须用户确认后才能动，用户提前声明后可直接做兜底重构，但做的每一项兜底重构都要给报告、清单里列出明细。
+
+* **撤回**：`specs/general/review.adoc`「默认检查面（L1）」、`specs/general/refactor.adoc`「涉及业务流程的改动须用户确认后动（L1）」、`prompts/refactor.adoc` 第 3 步、`AGENTS_COMMON.adoc` 调度器 review/重构行，以及 `DEFAULT_REVIEW_SCOPE_ANCHORS` 与 `test_found_issue_not_counted_reports` 全部回退到 `e7a9a9cf`；删除 `ledger/review-found-refactor-confirm.adoc`。
+* **落位**：两条口径并入判据本体 `specs/general/coding.adoc`「未主动声明严禁兜底、问题须可见（L1，最高优先级）」的两条 L1（review 兜底问题逐条计入问题清单；重构动兜底先确认、提前声明可直接做但每项报告且清单列明细），仍由 `check_no_silent_fallback_guard` 钉住（锚点 5 → 6 组，反例 10 → 13 条）；公开面 `README.adoc` 在既有兜底登记行补一行触发面。接线数 258 不变，常驻层实测 74973 字节、仍在 75000 内。
+
+== 复核实录（三视角、一次读取分栏）
+
+机械手段（改动前基线 → 改后复跑）：`check_specs.py` 除本机缺 Ruby 版 `asciidoctor` 这一确定项报红外，其余检查项 0 问题 → 同；`check_effective.py` 260 条、抓手缺失 0 → 261 条、抓手缺失 0；`check_effective_test.py` 37 OK → 37 OK；`check_specs_test.py` 3359 → 3369 用例（新增 10 条反例全绿），其中 9 条环境相关失败（root 下只读落点 4、fetch 本地 HTTP 夹具 5）与本次改动无关。本机缺 `asciidoctor`/`gem`/`ruby`，语法编译段标**悬置**（CI 装有 Ruby 版 asciidoctor、会真实执行该段）。
+
+[cols="1,3,3", options="header"]
+|===
+| 视角 | 结论 | 依据
+
+| ①完整性 | 通过 | 用户三条口径逐条落位：未声明禁兜底改抛异常、日志与界面可见且只允许确定性部分、兜底与报错落文档待办项；判据本体、文档承接、族入口、调度器、公开面、图书馆依据取舍、机械抓手与逐轮记账齐全；沿用本 Issue 既有分支，未另开分支/PR
+| ②有效性与认知质量 | 通过 | 三条 L1 各带可核对的「判定标准（任一命中即违规）」；「兜底」「主动声明」给出定义与判据，边界与已声明显式兜底及全局错误兜底分工明确；反例逐条抹掉锚点后防线均报红
+| ③接纳面 | 通过 | 公共内容自足（新增引用指向 `specs/` 内真实节）；规范正文无 Issue 编号、本机路径、轮次；调度器只留触发面与一行指向、未复述判据取值；常驻层按实测就近抬数、余量约 1%；接线数 257→258 四处同步
+|===
+
+== 评审修复（锚点下限与计数口径）
+
+对本轮改动走查发现 `check_no_silent_fallback_guard` 的 `anchor_count` 下限写成 `min = 6`（组数），而 `rules_engine._paired_bullet_token_count` 按**锚点项数**累加（现值 22 项）——清单被删项时仍 `22 >= 6` 不报红，「防线零证据」形态漏放，与 `check_specs.py`/`check_effective.py` 中「五组锚点」（范围收窄后实际为六组）的口径也不一致。修复：`min` 按现数抬到 `22`，两处台账措辞同步改「六组锚点」，测试补 `test_anchor_item_shrunk_reports`（删单项报红）与 `test_anchor_group_shrunk_reports`（删整组报红）。
+
+机械复跑：`check_specs.py` 除本机缺 Ruby 版 `asciidoctor` 这一确定项报红外其余 0 问题（语法编译段悬置，CI 真实执行）；`check_effective.py` 261 条、抓手缺失 0；`check_effective_test.py` 37 OK；`check_specs_test.py` 3374 用例（新增 2 条反例全绿），9 条既有环境失败（root 只读落点 4、fetch 本地 HTTP 夹具 5）与本次无关。常驻层实测 74945 字节、在 75000 内；接线数 258 不变。
+
+复核方式：本轮干净复核走平台一次性无工具调用（约 95 s 返回），只带对象与判据三栏、不交探查权，三栏结论均为通过、无悬置项；三态留证均为通过。机械手段中本机缺 `asciidoctor`（确定项）如实标悬置，CI 装有 Ruby 版 asciidoctor、会真实执行语法编译段。
