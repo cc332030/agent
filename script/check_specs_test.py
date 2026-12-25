@@ -34942,10 +34942,9 @@ class TestCheckSelfConsistencyAuditGuard(CheckSpecsTestCase):
 
 
 class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
-    """钉住『唯一真源核查』（用户提出）：同一事实多处完整表述须统一合并取真源。
+    """钉住『唯一真源、重复、冲突核查』（用户提出）：多处表述须统一合并取真源。
 
-    用户口径：重构时检查唯一真源项（归 review 检查就加到 review），统一合并取唯一真源。
-    判据本体落在 `specs/general/review.adoc`「review 的默认检查面」，四处只点名回指。
+    判据本体落在 `specs/general/review.adoc`「review 的默认检查面」，五处只点名回指。
     """
 
     REVIEW_SPEC = "specs/general/review.adoc"
@@ -34953,6 +34952,7 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
     REFACTOR_PROMPT = "prompts/refactor.adoc"
     REFINE = "prompts/spec-refine.adoc"
     REGISTRY = "PROMPTS.adoc"
+    README = "README.adoc"
 
     def setUp(self) -> None:
         super().setUp()
@@ -34962,7 +34962,7 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
 
     def _write_valid(self):
         for rel in (self.REVIEW_SPEC, self.REVIEW_PROMPT, self.REFACTOR_PROMPT,
-                    self.REFINE, self.REGISTRY):
+                    self.REFINE, self.REGISTRY, self.README):
             self.write_real_file(rel)
         self.write_rules_fixture()
 
@@ -34985,8 +34985,8 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
 
     def test_criterion_dropped_reports(self):
         # 反例①：判据本体被抽——"必查的问题形态"标题没了
-        self._mutate(self.REVIEW_SPEC, "**唯一真源项属必查的问题形态（L1，用户提出）**", "可以顺手看看")
-        self.assertIn("唯一真源项属必查的问题形态", self._run())
+        self._mutate(self.REVIEW_SPEC, "**文档中的唯一真源、重复、冲突等同一类问题属必查的问题形态（L1，用户提出）**", "可以顺手看看")
+        self.assertIn("文档中的唯一真源、重复、冲突等同一类问题属必查的问题形态", self._run())
 
     def test_convergence_dropped_reports(self):
         # 反例②：收敛形态被抽——只剩"发现问题"、不提"统一合并取真源"
@@ -35000,18 +35000,23 @@ class TestCheckSingleSourceCheckGuard(CheckSpecsTestCase):
 
     def test_review_check_dropped_reports(self):
         # 反例④：review 题面没点名——按题面检查正好不查它
-        self._mutate(self.REVIEW_PROMPT, "**检查面另含『唯一真源核查』（L1）**", "")
-        self.assertIn("检查面另含『唯一真源核查』", self._run())
+        self._mutate(self.REVIEW_PROMPT, "**检查面另含『唯一真源、重复、冲突核查』（L1）**", "")
+        self.assertIn("检查面另含『唯一真源、重复、冲突核查』", self._run())
 
     def test_refactor_check_dropped_reports(self):
         # 反例⑤：重构题面没点名——命中也不进重构清单
-        self._mutate(self.REFACTOR_PROMPT, "**唯一真源核查须进重构清单（L1）**", "")
-        self.assertIn("唯一真源核查须进重构清单", self._run())
+        self._mutate(self.REFACTOR_PROMPT, "**唯一真源、重复、冲突核查须进重构清单（L1）**", "")
+        self.assertIn("唯一真源、重复、冲突核查须进重构清单", self._run())
 
     def test_registry_dropped_reports(self):
         # 反例⑥：登记表检查面登记被抽
-        self._mutate(self.REGISTRY, "全量检查面含**唯一真源核查**", "")
-        self.assertIn("全量检查面含**唯一真源核查**", self._run())
+        self._mutate(self.REGISTRY, "全量检查面含**唯一真源、重复、冲突核查**", "")
+        self.assertIn("全量检查面含**唯一真源、重复、冲突核查**", self._run())
+
+    def test_readme_dropped_reports(self):
+        # 反例⑦：公开面检索入口被抽
+        self._mutate(self.README, "唯一真源、重复、冲突核查（", "")
+        self.assertIn("唯一真源、重复、冲突核查", self._run())
 
 
 class TestCheckGracefulShutdownGuard(CheckSpecsTestCase):
