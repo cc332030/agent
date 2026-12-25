@@ -34270,8 +34270,9 @@ class TestCheckSingleFlowGuard(CheckSpecsTestCase):
     """
 
     FILES = ("specs/general/module.adoc", "AGENTS_COMMON.adoc",
-             "README.adoc", "script/check_effective.py")
-    MODULE, COMMON, README, LEDGER = FILES
+             "README.adoc", "script/check_effective.py",
+             "prompts/review.adoc", "prompts/refactor.adoc")
+    MODULE, COMMON, README, LEDGER, PROMPT_REVIEW, PROMPT_REFACTOR = FILES
 
     def setUp(self) -> None:
         super().setUp()
@@ -40660,6 +40661,339 @@ class TestCheckNoSilentFallbackGuard(CheckSpecsTestCase):
         self.assertIn("min = 22", guard_text, "夹具失效：锚点条数下限已变")
         self.write(guard_rel, guard_text.replace("min = 22", "min = 23", 1))
         self._run_guard()
+        self.assertTrue(cm.errors)
+
+
+class TestCheckOrthogonalSwitchGuard(CheckSpecsTestCase):
+    """钉住『正交功能开关隔离：作用域开关不得穿透到另一功能』防线（用户提出）。
+
+    用户口径（源与分组禁用）：源和分组是两个概念，禁用分组却无法推送拉取仓库、影响到源
+    的功能；要求从公共规范角度指导项目如何设计、从根上解决。夹具取真文件逐字副本、逐点
+    改动后跑防线；只钉文本与落点，"两个概念是不是本该正交、某开关是否只门控自己的行为"
+    属语义与运行时判断，交人/干净子 agent 复核。
+    """
+
+    FILES = ("specs/general/module.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py",
+             "prompts/review.adoc", "prompts/refactor.adoc")
+    MODULE, COMMON, README, LEDGER, PROMPT_REVIEW, PROMPT_REFACTOR = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_orthogonal_switch_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.MODULE]
+        idx = t.index("== 正交功能开关隔离：作用域开关不得穿透到另一功能")
+        self.write(self.MODULE, t[:idx])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_single_source_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**每个用户可见概念各有单一真源，一方开关只门控自己名词下的行为（L1）**",
+                             "**共用一套配置与开关（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_equivalence_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**「开关关闭 ≡ 该概念不存在」须逐字段等价（L1，可核对验收判据）**",
+                             "**开关关闭后另一功能可自行降级（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_unidirectional_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**跨概念依赖单向、只读，归属是派生字段（L1）**",
+                             "**基础概念读取组合开关（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_no_idling_switch_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**同义开关不得并存空转（L1）**",
+                             "**同义开关可各留一份（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_migration_sync_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**概念归属变更须同提交全口径同步（L1）**",
+                             "**概念归属变更可分批同步（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_division_of_labor_removed_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/orthogonal-switch/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        target = "**与既有条目的分工（L1）**"
+        self.assertIn(target, tokens, "夹具失效：锚点清单里找不到该条")
+        self.write(tokens_rel, tokens.replace(f'"{target}",\n', "", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_stock_boundary_removed_reports(self):
+        self._run_guard_with(self.MODULE,
+                             "**改到哪条链路就归位哪条**",
+                             "**全库重排**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_gate_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "判正交功能开关穿透另一功能",
+                             "判功能复用")
+        self.assertTrue(cm.errors)
+
+    def test_readme_registration_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "**正交功能开关隔离：作用域开关不得穿透到另一功能",
+                             "**功能开关配置")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_registration_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_orthogonal_switch_guard 钉住 `specs/general/module.adoc`",
+                             "该防线钉住 `specs/general/module.adoc`")
+        self.assertTrue(cm.errors)
+
+    def test_anchor_item_shrunk_reports(self):
+        self._write_all_valid()
+        tokens_rel = "script/specs-rules/orthogonal-switch/tokens.toml"
+        tokens = self.read_real(tokens_rel)
+        target = "**同义开关不得并存空转（L1）**"
+        self.assertIn(target, tokens, "夹具失效：锚点清单里找不到该条")
+        self.write(tokens_rel, tokens.replace(f'"{target}",\n', "", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_anchor_count_tampered_reports(self):
+        self._write_all_valid()
+        guard_rel = "script/specs-rules/orthogonal-switch/check_orthogonal_switch_guard.toml"
+        guard_text = self.read_real(guard_rel)
+        self.assertIn("min = 25", guard_text, "夹具失效：锚点条数下限已变")
+        self.write(guard_rel, guard_text.replace("min = 25", "min = 26", 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+
+class TestConceptRelationshipAndOwnershipGrips(CheckSpecsTestCase):
+    """『概念归属判定 / 概念间关系 / 七路载体映射』三道防线的反例（抹掉锚点须报红）。"""
+
+    FILES = (
+        "specs/general/planning.adoc",
+        "specs/general/review.adoc",
+        "specs/general/refactor.adoc",
+        "specs/general/terminology.adoc",
+        "specs/general/doc-lifecycle.adoc",
+        "templates/concept-relationship.adoc",
+        "AGENTS_COMMON.adoc",
+        "prompts/review.adoc",
+        "prompts/refactor.adoc",
+        "prompts/spec-refine.adoc",
+        "README.adoc",
+        "script/check_effective.py",
+        "script/specs-rules/concept-ownership/tokens.toml",
+        "script/specs-rules/concept-ownership/guards/check_concept_ownership_guard.toml",
+        "script/specs-rules/seven-way-carriers/tokens.toml",
+        "script/specs-rules/seven-way-carriers/guards/check_seven_way_carriers_guard.toml",
+        "script/specs-rules/concept-relationship/tokens.toml",
+        "script/specs-rules/concept-relationship/guards/check_concept_relationship_guard.toml",
+    )
+
+    def setUp(self):
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self):
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self, fn):
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        getattr(cm, fn)()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_with(self, rel, old, new, fn):
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard(fn)
+
+    def test_seven_way_carriers_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard("check_seven_way_carriers_guard")
+        self.assertEqual([], cm.errors)
+
+    def test_seven_way_carriers_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base["specs/general/planning.adoc"]
+        idx = t.index("== 按主题抽象层级选检索载体（L2）")
+        self.write("specs/general/planning.adoc", t[:idx])
+        self._run_guard("check_seven_way_carriers_guard")
+        self.assertTrue(cm.errors)
+
+    def test_seven_way_carriers_asset_mismatch_reports(self):
+        self._run_with("specs/general/planning.adoc",
+                       "② **不找语言风格指南，改找建模方法论与架构规范**",
+                       "② **找语言风格指南**",
+                       "check_seven_way_carriers_guard")
+        self.assertTrue(cm.errors)
+
+    def test_seven_way_carriers_readme_removed_reports(self):
+        self._run_with("README.adoc",
+                       "按主题抽象层级选检索载体（概念/建模类主题按七类可核对资产换载体",
+                       "按主题选检索载体",
+                       "check_seven_way_carriers_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_ownership_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard("check_concept_ownership_guard")
+        self.assertEqual([], cm.errors)
+
+    def test_concept_ownership_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base["specs/general/planning.adoc"]
+        idx = t.index("== 概念归属判定（L1，动手前闸门）")
+        self.write("specs/general/planning.adoc", t[:idx])
+        self._run_guard("check_concept_ownership_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_ownership_boundary_removed_reports(self):
+        self._run_with("specs/general/planning.adoc",
+                       "**与确定事项的分界**",
+                       "**与确定事项一致**",
+                       "check_concept_ownership_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_ownership_four_gates_removed_reports(self):
+        self._run_with("specs/general/planning.adoc",
+                       "③ 它决定另一功能的开关、优先级或数据流走向",
+                       "③ 它按顺序执行",
+                       "check_concept_ownership_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_ownership_readme_removed_reports(self):
+        self._run_with("README.adoc",
+                       "概念归属判定（动手前先判归属/关系/依赖方向",
+                       "概念归属判定",
+                       "check_concept_ownership_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard("check_concept_relationship_guard")
+        self.assertEqual([], cm.errors)
+
+    def test_concept_relationship_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base["specs/general/terminology.adoc"]
+        idx = t.index("== 概念间关系与关联隔离")
+        self.write("specs/general/terminology.adoc", t[:idx])
+        self._run_guard("check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_free_first_removed_reports(self):
+        self._run_with("specs/general/terminology.adoc",
+                       "**先判 Free，再显式声明最小关联（L1）**",
+                       "**先建关联再判隔离（L1）**",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_reference_ownership_removed_reports(self):
+        self._run_with("specs/general/terminology.adoc",
+                       "**身份与关联分家：引用不授予所有权（L1）**",
+                       "**引用即拥有所有权（L1）**",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_review_ref_removed_reports(self):
+        self._run_with("specs/general/review.adoc",
+                       "概念归属错位与概念间关系缺失属代码问题",
+                       "概念归属问题",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_refactor_ref_removed_reports(self):
+        self._run_with("specs/general/refactor.adoc",
+                       "* **概念归属错位与概念间关系缺失（L1）**",
+                       "* **概念归属（L1）**",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_template_removed_reports(self):
+        self._write_all_valid()
+        self.write("templates/concept-relationship.adoc", "")
+        self._run_guard("check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_feature_overview_removed_reports(self):
+        self._run_with("specs/general/doc-lifecycle.adoc",
+                       "**概念间关系不进全览，全览只给一行入口（L1）**",
+                       "**功能全览记录概念关系（L1）**",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_prompt_review_removed_reports(self):
+        self._run_with("prompts/review.adoc",
+                       "term-concept-relationship",
+                       "概念间关系",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_prompt_refactor_removed_reports(self):
+        self._run_with("prompts/refactor.adoc",
+                       "**正交功能开关隔离与概念归属/关系核查须进重构清单（L1）**",
+                       "**唯一真源核查须进重构清单（L1）**",
+                       "check_concept_relationship_guard")
+        self.assertTrue(cm.errors)
+
+    def test_orthogonal_switch_prompt_review_removed_reports(self):
+        self._run_with("prompts/review.adoc",
+                       "**检查面另含『正交功能开关隔离』与『概念归属错位与概念间关系缺失』（L1）**",
+                       "**检查面含『界面显示缺陷』（L1）**",
+                       "check_orthogonal_switch_guard")
+        self.assertTrue(cm.errors)
+
+    def test_concept_relationship_dispatcher_template_removed_reports(self):
+        self._run_with("AGENTS_COMMON.adoc",
+                       "`templates/concept-relationship.adoc`（模板）",
+                       "`templates/concept-relationship.adoc`",
+                       "check_concept_relationship_guard")
         self.assertTrue(cm.errors)
 
 

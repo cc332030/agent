@@ -1,0 +1,83 @@
+# 『概念间关系与关联隔离』防线（**用户提出**）。
+#
+# 用户口径：用户 Issue（源与分组禁用）『规范里提到了唯一真源、数据字典等概念，确定了某个东西是什么，但是
+# 和其他东西的关系，有定义吗？功能全量文档里会记录吗？举例：哪里去存 主源属于分组的概念而不是
+# 源的概念？类似于 user_id 是属于 user 表的id，概念与概念之间如何去关联与隔离？这个也帮我调研，
+# 接入公共规范』，并强调『review、重构时，这算问题要查出来，然后要改』。
+#
+# 失效形态：数据字典按 ISO 1087/704 只定「名称 → 定义」，功能全览按功能条目记「现在长什么样」，
+# 二者都不记概念关系；关系无唯一落点时，归属被实现者顺手写进基础概念的配置/状态/持久字段。
+#
+# 判据本体唯一落 specs/general/terminology.adoc「概念间关系与关联隔离」；review.adoc 字典与
+# 默认检查面、refactor.adoc 重构须落地的检查面只回指，不复述。「两个概念本该是什么关系」属
+# 语义判断，交人/干净子 agent 复核。
+
+[[guards.check_concept_relationship_guard]]
+file = "specs/general/terminology.adoc"
+section = "概念间关系与关联隔离（数据字典只定\"是什么\"，关系另立唯一真源）"
+kind = "section_groups"
+token_list = "CONCEPT_RELATIONSHIP_ANCHORS"
+message = "概念间关系与关联隔离防线：{file}「概念间关系与关联隔离」缺失要点 {missing}——{desc}"
+
+[[guards.check_concept_relationship_guard]]
+file = "script/specs-rules/concept-relationship/tokens.toml"
+kind = "anchor_count"
+token_list = "CONCEPT_RELATIONSHIP_ANCHORS"
+min = 22
+
+[[guards.check_concept_relationship_guard]]
+file = "specs/general/review.adoc"
+kind = "file_tokens"
+tokens = [
+    "[[term-concept-relationship]]",
+    "概念归属错位与概念间关系缺失属代码问题",
+]
+message = "概念间关系与关联隔离防线：{file} 未作为必查代码问题回指——review 查不出该问题"
+
+[[guards.check_concept_relationship_guard]]
+file = "specs/general/refactor.adoc"
+kind = "file_tokens"
+tokens = ["* **概念归属错位与概念间关系缺失（L1）**"]
+message = "概念间关系与关联隔离防线：{file} 未列入重构须落地的检查面——命中处不会进重构清单"
+
+[[guards.check_concept_relationship_guard]]
+file = "specs/general/doc-lifecycle.adoc"
+kind = "file_tokens"
+tokens = ["**概念间关系不进全览，全览只给一行入口（L1）**", "`templates/concept-relationship.adoc`"]
+message = "概念间关系与关联隔离防线：{file} 缺 {missing}——功能全览会与关系视图各写一份关系"
+
+[[guards.check_concept_relationship_guard]]
+file = "templates/concept-relationship.adoc"
+kind = "file_tokens"
+tokens = ["本文件是**模板**", "判据本体在 `specs/general/terminology.adoc`", "== 登记表（逐条关系填）", "== 每条关系的必填项"]
+message = "概念间关系与关联隔离防线：模板 {file} 缺 {missing}——项目要落关系唯一视图时无处落笔"
+
+[[guards.check_concept_relationship_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = ["`templates/concept-relationship.adoc`（模板）"]
+message = "概念间关系与关联隔离防线：调度器 {file} 缺 {missing}——取规范脚本不会分发该模板"
+
+[[guards.check_concept_relationship_guard]]
+file = "prompts/review.adoc"
+kind = "file_tokens"
+tokens = ["term-concept-relationship", "`term-orthogonal-switch-isolation`"]
+message = "概念间关系与关联隔离防线：{file} 未列入全量检查面——review 查不出该问题"
+
+[[guards.check_concept_relationship_guard]]
+file = "prompts/refactor.adoc"
+kind = "file_tokens"
+tokens = ["term-concept-relationship", "**正交功能开关隔离与概念归属/关系核查须进重构清单（L1）**"]
+message = "概念间关系与关联隔离防线：{file} 未列入重构清单——命中处不会落地"
+
+[[guards.check_concept_relationship_guard]]
+file = "prompts/spec-refine.adoc"
+kind = "file_tokens"
+tokens = ["**另含『概念归属与概念间关系』**", "`term-concept-relationship`"]
+message = "概念间关系与关联隔离防线：{file} 未列入扫描面——优化规范会漏掉归属与关系问题"
+
+[[guards.check_concept_relationship_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_concept_relationship_guard 钉住 `specs/general/terminology.adoc`"]
+message = "概念间关系与关联隔离防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"

@@ -1,0 +1,32 @@
+= 本轮记账：概念归属判定、概念间关系与关联隔离、七路载体映射
+
+[cols="2,2,1,5", options="header"]
+|===
+| 轮次 | 新增防线 | 接线数 | 承接了什么
+
+| 本轮（按四条修订既有 PR + 概念关系调研接入） | 新增 `check_seven_way_carriers_guard`、`check_concept_ownership_guard`、`check_concept_relationship_guard` | 259 → **262**（本轮新增三道已计入现值 262）
+| 补漏轮（模板与任务提示词承接面） | 无（沿用既有三道防线，扩锚点/承接面） | 262 → **262**（不新增接线） | 用户口径『检查下有没有漏的，漏了的补进公共规范，是不是模板也要改？还是新增模板』。**查出的漏项**：① 概念关系唯一视图要求逐条登记归属/基数/方向/身份引用/停用行为，却无可复制落笔形态；② `doc-lifecycle.adoc`「功能全览」未给「关系不进全览、只给一行入口」的回指；③ `prompts/review.adoc` / `prompts/refactor.adoc` / `prompts/spec-refine.adoc` 未把两条必查面接进检查/重构/优化扫描面；④ `AGENTS_COMMON.adoc` 与 `README.adoc` 未登记新模板分发。**改动**：新增模板 `templates/concept-relationship.adoc`（一条关系一行、六项必填、只引判据本体不复述）；`terminology.adoc` 与 `doc-lifecycle.adoc` 各补一行模板/入口回指；两份任务提示词与优化规范提示词各补回指；调度器与公开面登记模板；三道既有防线扩承接面锚点并补 6 条反例（反例类 21 条全绿、接线数不抬、常驻层压回 75000 内）。语义判断交评审/复核 | 用户口径（源与分组禁用）：按四条修订既有 PR，review/重构时概念归属与开关越界算问题要查出来然后改；并追问数据字典/唯一真源只定了"是什么"，概念与概念之间关系有无定义、功能全量文档是否记录、主源属于分组而非源与 `user_id` 属于 `user` 表这类关联与隔离如何落公共规范。**改动**：① `specs/general/planning.adoc` 增「按主题抽象层级选检索载体（L2）」（按抽象层级换载体）与「概念归属判定（L1，动手前闸门）」（先判归属/显式关系/依赖方向/是否写进对方字段，与确定事项/方向性事项划界，先自查后一次问清四条门槛）；② `specs/general/terminology.adoc` 增「概念间关系与关联隔离」（数据字典只定"是什么"、功能全览只记"现在长什么样"，关系另立唯一视图逐条写明归属/基数/依赖方向/身份与引用归属/停用行为；先判 Free 再声明最小单向关联；身份与关联分家、引用不授予所有权；五处漂移核查）；③ `specs/general/review.adoc` 字典与默认检查面、`specs/general/refactor.adoc` 重构须落地检查面同步回指「正交功能开关隔离」与「概念归属错位与概念间关系缺失」两必查面；④ 调度器、公开面 README 与三道新防线配套登记。只钉文本与落点；语义判断交评审/复核
+|===
+
+== 这件事各自落在哪
+
+* **动手前闸门**：`specs/general/planning.adoc`「概念归属判定（L1，动手前闸门）」与「按主题抽象层级选检索载体（L2）」。
+* **关系唯一视图与关联隔离**：`specs/general/terminology.adoc`「概念间关系与关联隔离」；与「数据字典」（定"是什么"）、`specs/general/doc-lifecycle.adoc`「功能全览」（记"现在长什么样"）、`specs/general/module.adoc`「正交功能开关隔离」（管开关不得穿透）、`specs/general/doc-design.adoc`「依赖关系文档」（管模块间依赖）各自成立、互不替代。
+* **模板与功能全览入口**：`templates/concept-relationship.adoc`（可复制登记表，判据本体仍在 `terminology.adoc`）；`specs/general/doc-lifecycle.adoc`「功能全览」只给一行指向关系视图的引用。
+* **任务提示词承接面**：`prompts/review.adoc`（全量检查面）、`prompts/refactor.adoc`（重构清单须落地）、`prompts/spec-refine.adoc`（优化规范扫描面），均只回指不复述。
+* **review / 重构承接面**：`specs/general/review.adoc` 字典 `term-orthogonal-switch-isolation` / `term-concept-relationship` 与「review 的默认检查面」两条必查代码问题；`specs/general/refactor.adoc`「重构须落地的检查面」两条回指，命中处须进重构清单并落地。
+
+== 复核实录（三视角、一次读取分栏）
+
+机械手段实测：`check_specs.py` 除本机缺 Ruby 版 `asciidoctor` 一项报红外其余 0 问题（语法编译段悬置、CI 真实执行）；`check_effective.py` 265 条、抓手缺失 0；`check_effective_test.py` 37 OK；`TestConceptRelationshipAndOwnershipGrips` 21 条反例全绿（含补漏轮新增 6 条；全量套件另有 9 条既有环境相关失败与本次无关）。常驻层实测 74963 字节、在 75000 内；接线数 259→262。
+
+[cols="1,3,3", options="header"]
+|===
+| 视角 | 结论 | 依据
+
+| ①完整性 | 通过 | 用户要求逐条落位：四条修订、review/重构必查并落地、概念关系与关联隔离调研接入公共规范；判据本体、调度器触发面、公开面、三道机械抓手与逐轮记账齐全；未改业务项目代码
+| ②有效性与认知质量 | 通过 | 四条主判据各带可核对的「判定标准」；关系唯一视图逐条钉归属/基数/方向/引用归属/停用行为；15 条反例逐项抹掉锚点后防线均报红
+| ③接纳面 | 未发现问题 | 规范正文无 Issue 编号、本机路径、轮次；调度器只留触发面与一行指向、未复述判据取值；常驻层仍在 75000 内；接线数 259→262 四处同步；既有项目的实际迁移接纳度标悬置
+|===
+
+三态留证：完整性、有效性与认知质量**通过**，接纳面**未发现问题**；既有项目实际迁移接纳度与本机 AsciiDoc 语法编译段均标**悬置**（CI 真跑语法编译）。复核方式：干净上下文一次读取、按三视角分栏回答，独立性边界为同 Agent 一次性调用、不交探查权。

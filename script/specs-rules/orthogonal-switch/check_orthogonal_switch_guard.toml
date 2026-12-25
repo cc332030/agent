@@ -1,0 +1,65 @@
+# 『正交功能开关隔离：作用域开关不得穿透到另一功能』防线（**用户提出**）。
+#
+# 用户口径：用户 Issue（源与分组禁用）『源和分组是两个概念……但是当我禁用分组时，却出现了无法推送
+# 拉取仓库，影响到了源的功能；从设计的角度来说，这两个要隔离的，至少不能互相影响，要如何
+# 调整公共规范，去避免功能直接的强耦合以及意料之外的互相影响，帮我调研』，随后纠正
+# 『是从本项目公共规范的角度，去指导项目如何设计，从根上去解决，不是让你去改 git-fleet』。
+#
+# 失效形态：分组开关通过组归属写入、组态参与选源/推送、同义开关空转与术语/实现漂移穿透到
+# 源功能，禁用分组后源侧推送拉取被阻断。既有「层间隔离」治无关层的资源闸门穿透写入边，
+# 「公共/基础设施层不得写单一业务分支或开关」治公共层被单一业务污染，都不管**一个用户可见
+# 概念的开关穿透到另一正交功能**这一面。
+#
+# 判据本体唯一落 specs/general/module.adoc「正交功能开关隔离：作用域开关不得穿透到另一功能
+# （不限语言）」。本道只钉判据本体、调度器与公开面登记是否仍在；「两个概念是不是本该正交、
+# 某开关是否只门控自己的行为」属语义与运行时判断，交人/干净子 agent 复核。
+
+[[guards.check_orthogonal_switch_guard]]
+file = "specs/general/module.adoc"
+section = "正交功能开关隔离：作用域开关不得穿透到另一功能（不限语言）"
+kind = "section_groups"
+token_list = "ORTHOGONAL_SWITCH_SECTION_ANCHORS"
+message = "正交功能开关隔离防线：{file}「正交功能开关隔离」缺失要点 {missing}——{desc}"
+
+[[guards.check_orthogonal_switch_guard]]
+file = "script/specs-rules/orthogonal-switch/tokens.toml"
+kind = "anchor_count"
+token_list = "ORTHOGONAL_SWITCH_SECTION_ANCHORS"
+min = 25
+
+[[guards.check_orthogonal_switch_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "line_tokens"
+anchor = ["模块＝功能单元，一个文件也是"]
+tokens = [
+    "判正交功能开关穿透另一功能",
+    "「正交功能开关隔离」",
+]
+message = "正交功能开关隔离防线：调度器 {file} 的模块识别行未登记识别特征 {missing}——设计正交功能时读不到该判据，规则实际失效"
+
+[[guards.check_orthogonal_switch_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "正交功能开关隔离：作用域开关不得穿透到另一功能",
+    "开关关闭≡概念不存在的逐字段等价",
+]
+message = "正交功能开关隔离防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
+
+[[guards.check_orthogonal_switch_guard]]
+file = "prompts/review.adoc"
+kind = "file_tokens"
+tokens = ["**检查面另含『正交功能开关隔离』与『概念归属错位与概念间关系缺失』（L1）**"]
+message = "正交功能开关隔离防线：{file} 未列入全量检查面——review 查不出开关越界"
+
+[[guards.check_orthogonal_switch_guard]]
+file = "prompts/refactor.adoc"
+kind = "file_tokens"
+tokens = ["**正交功能开关隔离与概念归属/关系核查须进重构清单（L1）**"]
+message = "正交功能开关隔离防线：{file} 未列入重构清单——命中处不会落地"
+
+[[guards.check_orthogonal_switch_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_orthogonal_switch_guard 钉住 `specs/general/module.adoc`"]
+message = "正交功能开关隔离防线未进台账：{file} 缺 {missing}——这条判据在「定义了但没人跑」的清单里看不见"
