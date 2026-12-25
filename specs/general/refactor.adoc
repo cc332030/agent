@@ -37,5 +37,6 @@
 * **滚动层级优先级落地缺失（L1）**：判据本体在 `specs/general/ui.adoc` 的滚动层级优先级条，本处不复述；命中处须进重构清单、在重构里修，验法见 `specs/general/verify.adoc`「可判据的界面检查」。
 * **界面显示缺陷（L1）**：按实际显示效果核对界面，判据本体在 `specs/general/ui.adoc` 的界面显示缺陷六档，验法见 `specs/general/verify.adoc` 的可判据界面检查一节（本处不重复正文）；命中处须进重构清单、在重构里修。
 * **精炼性 / 重复面（L1）**：重构开始时须把"重复面"当必查项（同一事实的既有落点逐处判），判据本体在 `specs/general/review.adoc`「精炼性」，本处不复述；收敛时不得"以去重换缺失"。
+* **文档中的唯一真源、重复、冲突问题（L1）**：按 `specs/general/review.adoc` 的 `term-single-source` 逐模块核对并统一合并落地，不得只记为"已发现"；与「精炼性」同向、不复制其正文。
 * **设计模式优先（L1）**：涉及结构取舍却没走更优设计手段的，命中处须进重构清单、按更优方案实施，不得只记为"已发现"；判据本体与判定标准在 `specs/general/design-pattern-first.adoc`「设计模式优先（L1）」，review 检查面见 `specs/general/review.adoc` 的 `term-design-pattern-first`，本处不复述。
 * **存量不动（L1）**：与重构无关的存量取向性问题不因本次重构被要求整改，改到哪一文件才随动调整；判据本体在 `specs/general/review.adoc`「review 的默认检查面」的存量随动条，本处只引、不复述。
