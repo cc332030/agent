@@ -200,7 +200,10 @@ fetch-specs.py - 把本规范集合（AGENTS_COMMON.adoc + specs/ + 任务提示
     "它在干活"的信号）；
   - **每取完一份打一行进度**（`[3/27] 刷新 specs/stack/java.adoc -- 12.3 KB（1.2s）`，
     见 `_progress`）：份数、状态（新取/刷新/未变/保留/重试/失败）、体积、耗时——**逐份**、不攒到
-    收尾，故卡住时看得见卡在哪一份。体积**超过 1 KB 就换单位**（`_size`：`6921 B` 打成
+    收尾，故卡住时看得见卡在哪一份。**份数与状态列保持宽度一致、缺位补空格**（`_progress_widths` / `_progress_prefix` /
+    `_display_width` / `_pad_cjk`：半角份数方括号内补半角空格 `[  1/126]`，中文状态按显示
+    宽度补**全角空格**、一个顶一个汉字）——`[ 98/126]` 跨到 `[100/126]`、状态词长短不一时
+    状态与路径在等宽终端里仍从同一列起，几十行排下来垂直对齐。体积**超过 1 KB 就换单位**（`_size`：`6921 B` 打成
     `6.9 KB`）——几十份明细排成一屏时，`4222 B`/`6921 B`/`8980 B` 这种纯字节数要人数位数
     才比得出大小，换单位后量级一眼看出；1 KB 以下仍打 `B`（`0 B` 正是要看的那一档）；
   - **收尾给总账与明细**：共取几份、用时，以及按状态分组的清单——新取与刷新**逐份点名**（`[新取]`/`[刷新]` + 路径 + 体积），内容一致与失败只报数（失败另在下面逐份列）；
@@ -267,6 +270,7 @@ import sys
 import threading
 import time
 import tomllib
+import unicodedata
 import urllib.request
 import uuid
 
@@ -529,6 +533,10 @@ EXIT_USAGE = 2
 _PROGRESS_LOCK = threading.Lock()
 # 本轮已取完的份数（进度行的分子；`main` 每轮开头清零，同一进程内跑两次不接着数）
 _DONE = 0
+# 进度行的列宽（由本轮总数和各列实际文本现算，见 `_progress_widths`）：
+# 逐份进度并发打、每行的份数/状态/明细宽度各不相同，不齐时 `--` 与状态列左右跳动、
+# 几十行排下来读不成一列；宽度只在**本轮**算，不写死（换来源、换批大小都跟着变）。
+_PROGRESS_WIDTHS = {"count": 0, "state": 0}
 
 # 体积的打印档位（`_size`）：**超过 1 KB 就换单位**，故 `4222 B` 打成 `4.2 KB`、`6921 B`
 # 打成 `6.9 KB`——人一眼就知道是"几 K 的东西"还是"几百 K 的大件"，不必自己数位数。
@@ -556,6 +564,60 @@ def _size(num_bytes):
             return f"{size:.1f} {unit}"
 
 
+# 全角空格（`U+3000`）：在等宽终端里正好占一个汉字的宽度（两个半角列），
+# 用来给中文状态列补位时不会出现"半角空格补一格、汉字占两格"的错位。
+_FULL_WIDTH_SPACE = "\u3000"
+
+
+def _display_width(text):
+    """`text` 在等宽终端里占的**列数**（全角/Wide 算 2，半角算 1）。
+
+    `len()` 数的是字符个数，不是屏幕列数：汉字、全角标点（`（）`、`、`）都占两列，
+    用 `len()` 补空格会让中英文混排的进度行在终端里错开（用户口径：「需要能垂直对齐」）。
+    判据取 `unicodedata.east_asian_width` 的 `W`/`F` 两档——标准库、无第三方依赖。
+    """
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def _pad_cjk(text, width):
+    """把**中文状态词**补到 `width` 个显示列，缺位补全角空格（`　`）。
+
+    一个汉字与一个全角空格都占 2 个显示列，故「缺 2 列补 1 个全角空格」正好与汉字等宽、
+    不会像半角空格那样把中文列错开半格；若差奇数个半角列，再用一个半角空格收尾。
+    超出 `width` 时原样保留、不截断（保留全部信息）。
+    """
+    missing = width - _display_width(text)
+    if missing <= 0:
+        return text
+    return text + _FULL_WIDTH_SPACE * (missing // 2) + " " * (missing % 2)
+
+
+def _progress_widths(total):
+    """按**本轮规模**算出进度行各列的固定显示宽度（见 `_PROGRESS_WIDTHS`）。
+
+    份数按 `[{total}/{total}]` 的显示列数定（如 `[126/126]` 是 9 列），故 `[  1/126]`、
+    `[ 98/126]`、`[100/126]` 都占 9 列——空格补在**方括号里面**、数字右对齐，
+    数字位数变化时状态与路径始终从同一列起。状态按这一轮会出现的全部状态词的**显示宽度**
+    定（汉字两列，不是 `len` 的字符数）。宽度由本轮数据现算、不在代码里写死数字，
+    来源换了、批大小变了都自动跟着变。
+    """
+    states = ("新取", "刷新", "未变", "保留", "重试", "失败")
+    return {"count": _display_width(f"[{total}/{total}]") if total else _display_width("[--]"),
+            "state": max(_display_width(s) for s in states)}
+
+
+def _progress_prefix(done, total):
+    """进度行的份数那一格：**括号内右对齐补前导空格**（`[  1/126]`）。
+
+    把空格补在 `[` 与数字之间而不是整格之前（`[  1/126]` 而非 `  [1/126]`）：
+    用户的口径就是「前补空格 `[  1/126]`」，且括号位置固定后，整格宽度也跟着稳定。
+    `total` 为 0（总数没算出来）时省掉分母，给 `[--]`。
+    """
+    if not total:
+        return "[--]"
+    return f"[{str(done).rjust(len(str(total)))}/{total}]"
+
+
 def _progress(total, rel, state, detail, seconds, counts=True):
     """打**一行**进度（`[3/27] 刷新 specs/stack/java.adoc -- 12.3 KB（1.2s）`）。
 
@@ -564,6 +626,13 @@ def _progress(total, rel, state, detail, seconds, counts=True):
 
     `counts=False` 只打明细、**不推进分子**：分子是"这一轮已经有几份取完了"，重试那一行
     不是某一份的终态（它接着还要再取一次），数进去收尾就会出现 `[48/47]`。
+
+    **缺位补空格、保持列宽一致**：份数是半角数字，按本轮最大位数在**方括号里面右对齐补
+    半角空格**（`_progress_prefix`：`[  1/126]`、`[ 98/126]`、`[100/126]`），整格宽度固定；
+    状态是中文，按**显示宽度**（`_display_width`，汉字与全角标点两列）补齐、缺位补**全角空格**
+    （`_pad_cjk`），一个全角空格正好顶一个汉字，等宽终端里几十行状态与路径始终从同一列起
+    （用户口径：「进度保持宽度一致，缺位补空格」「需要能垂直对齐」）。宽度只由本轮数据现算，
+    见 `_progress_widths`；明细原样打、不截断（异常文本再长也全留）。
 
     **写 stderr、逐行 flush**：进度与既有的警告/说明同一路，stdout 仍只留落点与结果
     （调用方会拿 stdout 做重定向，进度混进去就是"结果里多了一堆噪音"）；管道与重定向有
@@ -576,10 +645,16 @@ def _progress(total, rel, state, detail, seconds, counts=True):
     # 不可重入，`_progress` 持锁后再调一个自己也取锁的函数就是自锁——本仓库实测：第一份取完
     # 就整轮挂住，而进度行一行都没打出来（分母与行要原子，正好就是这一段的边界）。
     with _PROGRESS_LOCK:
-        prefix = f"[{_DONE}/{total}]" if total else "[--]"
+        prefix = _progress_prefix(_DONE, total)
         if counts:
             _DONE += 1
-        sys.stderr.write(f"  {prefix} {state} {rel} -- {detail}（{seconds:.1f}s）\n")
+        w = _PROGRESS_WIDTHS
+        # 份数是**半角数字**，在方括号内补半角空格（`[  1/126]`）；状态是**中文**，
+        # 按显示宽度补位、缺位补全角空格（`_pad_cjk`）——两类字符各自等宽，
+        # 状态与路径在等宽终端里始终从同一列起（垂直对齐）。
+        line = (f"  {prefix} {_pad_cjk(state, w['state'])} "
+                f"{rel} -- {detail}（{seconds:.1f}s）")
+        sys.stderr.write(line + "\n")
         sys.stderr.flush()
 
 
@@ -2393,8 +2468,9 @@ def resolve_out_dir():
 
 
 def main(argv=None):
-    global _DONE, _PROMPTS_INDEX, _PROMPTS_INDEX_TEXT, _PROMPTS_TAKEN
+    global _DONE, _PROGRESS_WIDTHS, _PROMPTS_INDEX, _PROMPTS_INDEX_TEXT, _PROMPTS_TAKEN
     _DONE = 0
+    _PROGRESS_WIDTHS = {"count": 0, "state": 0}
     args = parse_args(argv)
     base = args.base
     # `--probe`：入口拿它判「这个解释器跑不跑得起来」（见头部「解释器兜底」）。判据只是
@@ -2558,6 +2634,7 @@ def main(argv=None):
     # 开跑前先交代**这一轮取多少份、从哪来、落到哪**：一份都还没回来时这几行是唯一的
     # "它在干活"的信号；进度行的分子分母以这里的 `total` 为口径。
     started = time.monotonic()
+    _PROGRESS_WIDTHS = _progress_widths(total)
     _flush(f"取规范开始：共 {total} 份（来源 {base}，落点 {out_dir}，并发 {args.workers}）\n")
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:

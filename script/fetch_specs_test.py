@@ -80,6 +80,65 @@ class _TmpDirCase(unittest.TestCase):
         return path
 
 
+class TestProgressWidth(_TmpDirCase):
+    """进度行**保持宽度一致、缺位补空格**（用户口径）：份数位数变化时后续列不跳动。"""
+
+    def test_count_column_aligned_when_digits_grow(self):
+        landing = self.mkdir("landing")
+        _stage(landing)
+        module = _load_module(landing)
+        module._PROGRESS_WIDTHS = module._progress_widths(126)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            for done in (1, 98, 99, 100):
+                module._DONE = done
+                module._progress(126, "templates/concept-relationship.adoc", "未变",
+                                 "4.8 KB（与远程一致）", 0.7)
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(len(lines), 4)
+        self.assertEqual(len(set(ln.index("未变") for ln in lines)), 1)
+        self.assertEqual(len(set(ln.index("templates/") for ln in lines)), 1)
+        self.assertTrue(all(ln.startswith("  ") for ln in lines))
+        self.assertIn("[  1/126]", lines[0])
+        self.assertIn("[ 98/126]", lines[1])
+        self.assertIn("[100/126]", lines[-1])
+
+    def test_state_padded_to_longest_state(self):
+        landing = self.mkdir("landing")
+        _stage(landing)
+        module = _load_module(landing)
+        module._PROGRESS_WIDTHS = module._progress_widths(126)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            module._DONE = 0
+            module._progress(126, "a.adoc", "重试", "again", 0.0, counts=False)
+            module._progress(126, "b.adoc", "新取", "4.8 KB", 0.7)
+        lines = buf.getvalue().splitlines()
+        # 中文按**显示列**比，不能按字符数 `len()` 比
+        self.assertEqual(module._display_width(lines[0][:lines[0].index("a.adoc")]),
+                         module._display_width(lines[1][:lines[1].index("b.adoc")]))
+
+    def test_cjk_state_padded_with_full_width_space(self):
+        # 一个汉字占 2 列：中文状态词短一字时补一个全角空格（`　`）正好顶一个汉字，
+        # 半角空格只占 1 列会让后续路径错半格（用户口径：「一个空格够不够一个字」）
+        landing = self.mkdir("landing")
+        _stage(landing)
+        module = _load_module(landing)
+        self.assertEqual(module._display_width("未变"), 4)
+        self.assertEqual(module._display_width("中"), 2)
+        self.assertEqual(module._display_width(module._pad_cjk("中", 4)), 4)
+        self.assertIn("\u3000", module._pad_cjk("中", 4))
+        module._PROGRESS_WIDTHS = module._progress_widths(126)
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            module._DONE = 1
+            module._progress(126, "a.adoc", "中", "1 B", 0.0)
+            module._progress(126, "b.adoc", "未变", "1 B", 0.0)
+        lines = buf.getvalue().splitlines()
+        self.assertEqual(module._display_width(lines[0][:lines[0].index("a.adoc")]),
+                         module._display_width(lines[1][:lines[1].index("b.adoc")]))
+
+
 class TestStartsUp(_TmpDirCase):
     """**起得来那一段**：三样摆在旁边就跑得起来；缺哪样都要说清缺的是整组。"""
 
