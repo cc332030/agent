@@ -40997,5 +40997,164 @@ class TestConceptRelationshipAndOwnershipGrips(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestCheckArchSkeletonAutofixGuard(CheckSpecsTestCase):
+    """钉住『架构骨架与自动修复三项补全』防线（用户提出）。
+
+    用户口径：规范里很多地方都是在修修补补，需全库检查往更规范更靠谱的方式做；
+    添加规范时主动帮用户扩展、调研有没有更靠谱的方案；先定好结构在文档里定义、让 AI 在
+    骨架上加功能；review 与重构检查并自动修复代码质量问题。夹具取真文件逐字副本、逐点
+    改动后跑防线；只钉文本与落点，语义判断交人/干净子 agent 复核。
+    """
+
+    FILES = ("specs/general/planning.adoc", "specs/general/doc-design.adoc",
+             "specs/general/review.adoc", "specs/general/refactor.adoc",
+             "AGENTS_COMMON.adoc", "README.adoc",
+             "prompts/review.adoc", "prompts/refactor.adoc",
+             "templates/architecture-skeleton.adoc", "script/check_effective.py")
+    (PLANNING, DOC_DESIGN, REVIEW, REFACTOR, COMMON, README,
+     PROMPT_REVIEW, PROMPT_REFACTOR, TEMPLATE, LEDGER) = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _write_all_valid(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_arch_skeleton_autofix_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self._write_all_valid()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        self._write_all_valid()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_proactive_survey_removed_reports(self):
+        self._run_guard_with(self.PLANNING,
+                             "**主动审方案、给出更优解（L1）**",
+                             "**按用户方案执行（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_skeleton_section_removed_reports(self):
+        self._write_all_valid()
+        t = self.base[self.DOC_DESIGN]
+        idx = t.index("== 架构骨架视图：先定结构再加功能")
+        end = t.index("== 架构约束与例外登记")
+        self.write(self.DOC_DESIGN, t[:idx] + t[end:])
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_skeleton_extend_first_removed_reports(self):
+        self._run_guard_with(self.DOC_DESIGN,
+                             "**先在骨架补扩展点/模板方法/受控变体再落实现**",
+                             "**按需复制流程再修改**")
+        self.assertTrue(cm.errors)
+
+    def test_skeleton_sync_removed_reports(self):
+        self._run_guard_with(self.DOC_DESIGN,
+                             "**骨架与实现同一提交内同步（L1）**",
+                             "**骨架可滞后于实现（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_autofix_removed_reports(self):
+        self._run_guard_with(self.REVIEW,
+                             "**确定性代码质量问题自动修复（L1，用户提出）**",
+                             "**只报问题不自动修复（L1，用户提出）**")
+        self.assertTrue(cm.errors)
+
+    def test_autofix_boundary_removed_reports(self):
+        self._run_guard_with(self.REVIEW,
+                             "**与待确认的分界（L1）**",
+                             "**全部自动修复（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_refactor_wiring_removed_reports(self):
+        self._run_guard_with(self.REFACTOR,
+                             "架构骨架落地缺失与自动修复（L1，用户提出）",
+                             "骨架与自动修复（L1）")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_review_wiring_removed_reports(self):
+        self._run_guard_with(self.PROMPT_REVIEW,
+                             "**检查面另含『架构骨架落地缺失』与『确定性代码质量问题自动修复』（L1）**",
+                             "**检查面含骨架与自动修复（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_refactor_wiring_removed_reports(self):
+        self._run_guard_with(self.PROMPT_REFACTOR,
+                             "**架构骨架落地缺失须进重构清单（L1）**",
+                             "**骨架须进重构清单（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_wiring_removed_reports(self):
+        self._run_guard_with(self.COMMON,
+                             "**定结构骨架**",
+                             "**结构文档**")
+        self.assertTrue(cm.errors)
+
+    def test_readme_wiring_removed_reports(self):
+        self._run_guard_with(self.README,
+                             "确定性代码质量问题自动修复",
+                             "代码质量问题处理")
+        self.assertTrue(cm.errors)
+
+    def test_template_removed_reports(self):
+        self._run_guard_with(self.TEMPLATE,
+                             "== 四、主数据流骨架",
+                             "== 四、数据流")
+        self.assertTrue(cm.errors)
+
+    def test_ledger_wiring_removed_reports(self):
+        self._run_guard_with(self.LEDGER,
+                             "check_arch_skeleton_autofix_guard 钉住",
+                             "某防线钉住")
+        self.assertTrue(cm.errors)
+
+    def test_proactive_survey_anchor_removed_from_tokens_reports(self):
+        """锚点清单被削一项时正文一字不少，防线仍须报红（防抓手被静默抽走）。"""
+        self._write_all_valid()
+        p = "script/specs-rules/arch-skeleton-autofix/tokens.toml"
+        t = self.base.get(p) or self.read_real(p)
+        self.assertIn('"用户方案亦须主动审视、有更优解即提出并落地"', t)
+        self.write(p, t.replace('"用户方案亦须主动审视、有更优解即提出并落地",', '', 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_autofix_anchor_removed_from_tokens_reports(self):
+        self._write_all_valid()
+        p = "script/specs-rules/arch-skeleton-autofix/tokens.toml"
+        t = self.base.get(p) or self.read_real(p)
+        self.assertIn('"**与「问题修复」的分工**"', t)
+        self.write(p, t.replace('"**与「问题修复」的分工**",', '', 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+    def test_skeleton_anchor_removed_from_tokens_reports(self):
+        self._write_all_valid()
+        p = "script/specs-rules/arch-skeleton-autofix/tokens.toml"
+        t = self.base.get(p) or self.read_real(p)
+        self.assertIn('"**存量边界（L1）**"', t)
+        self.write(p, t.replace('"**存量边界（L1）**",', '', 1))
+        self._run_guard()
+        self.assertTrue(cm.errors)
+
+
 if __name__ == "__main__":
     unittest.main()
