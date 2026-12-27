@@ -41156,5 +41156,77 @@ class TestCheckArchSkeletonAutofixGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
 
+class TestPromptAssemblyWeightGuard(CheckSpecsTestCase):
+    """钉住『提示词装配体量防线』：按装配次数计体量、超上限即报、上限取值缺失即报。"""
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+
+    def _write(self, common: str, prompts: dict) -> None:
+        self.write("prompts/_common.txt", common)
+        for name, text in prompts.items():
+            self.write(f"prompts/{name}.adoc", text)
+
+    def _run(self) -> None:
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_prompt_assembly_weight_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def test_valid_passes(self):
+        self.write_rules_fixture()
+        self._write("// tag::baseline-lean[]\n短引导\n// end::baseline-lean[]\n",
+                    {"review": "----\ninclude::_common.txt[tag=baseline-lean]\n----\n"})
+        self._run()
+        self.assertEqual([], cm.errors)
+
+    def test_over_limit_reports(self):
+        self.write_rules_fixture()
+        big = "x" * 22000
+        self._write("// tag::big[]\n" + big + "\n// end::big[]\n",
+                    {"review": "----\ninclude::_common.txt[tag=big]\n----\n"})
+        self._run()
+        self.assertTrue(cm.errors)
+        self.assertIn("超出上限", self.error_texts())
+
+    def test_missing_limit_reports(self):
+        self.write_rules_fixture()
+        self.write("script/specs-rules/prompts-weight/tokens.toml", "[tokens]\n")
+        self._write("// tag::a[]\nx\n// end::a[]\n",
+                    {"review": "----\ninclude::_common.txt[tag=a]\n----\n"})
+        self._run()
+        self.assertTrue(cm.errors)
+        self.assertIn("取不到体量上限", self.error_texts())
+
+    def test_repeated_include_counts_each_time(self):
+        self.write_rules_fixture()
+        big = "x" * 11000
+        self._write("// tag::big[]\n" + big + "\n// end::big[]\n",
+                    {"review": "----\ninclude::_common.txt[tag=big]\n"
+                               "include::_common.txt[tag=big]\n----\n"})
+        self._run()
+        self.assertTrue(cm.errors)
+        self.assertIn("超出上限", self.error_texts())
+
+    def test_missing_tag_reports(self):
+        self.write_rules_fixture()
+        self._write("// tag::a[]\nx\n// end::a[]\n",
+                    {"review": "----\ninclude::_common.txt[tag=missing]\n----\n"})
+        self._run()
+        self.assertTrue(cm.errors)
+        self.assertIn("片段不存在", self.error_texts())
+
+    def test_missing_common_reports(self):
+        self.write_rules_fixture()
+        self.write("prompts/review.adoc",
+                   "----\ninclude::_common.txt[tag=baseline-lean]\n----\n")
+        self._run()
+        self.assertTrue(cm.errors)
+        self.assertIn("缺少 prompts/_common.txt", self.error_texts())
+
+
 if __name__ == "__main__":
     unittest.main()

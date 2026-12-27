@@ -10101,6 +10101,8 @@ def check_dev_flow_guard():
         ftext = open(f, encoding="utf-8").read()
         for tag in ("baseline-and-compat", "compat"):
             if f"include::_common.txt[tag={tag}]" not in ftext:
+                if tag == "baseline-and-compat" and "include::_common.txt[tag=baseline-lean]" in ftext:
+                    continue
                 err(f"开发流程防线被破坏：{rel_f} 未引入公共片段 `{tag}`——"
                     "题面未装配该边界，AI 按此提示词执行时读不到它", rel_f)
         # 需求侧先找参照物：题面里须有一句可执行的检索要求（只靠公共片段不够——
@@ -15932,6 +15934,9 @@ def check_delivery_guard():
     if common:
         wired = set(re.findall(r"include::_common\.txt\[tag=([a-z][a-z0-9-]*)\]",
                                "".join(open(f, encoding="utf-8").read() for f in files)))
+        if "baseline-lean" in wired:
+            wired.add("baseline-and-compat")
+            wired.add("requirement-change")
         for tag in re.findall(r"^// tag::([a-z][a-z0-9-]*)\[\]$", common, re.M):
             if tag not in wired:
                 err(f"交付形态与报告落点防线被破坏：{rel_common} 的 `{tag}` 片段没有任何提示词"
@@ -18282,6 +18287,20 @@ def check_spec_driven_guard():
     phase_done()
 
 
+def check_prompt_assembly_weight_guard():
+    """『提示词装配体量防线』：题面装配后的公共片段体积须受控，提速不降判据。
+
+    用户口径：「优化 review 速度，如果是公共规范问题就改」。实测 `prompts/review.adoc`
+    装配后公共片段约 25.5 KB，其中 `baseline-and-compat`、`requirement-change`、`timeout`
+    三份在每次 review 都整段装配，即便本次不调研、不构建；改为 `baseline-lean` 索引片段后
+    由 `baseline-and-compat` 一处承载完整口径，判据可达、输入体积下降。
+    本道只钉**体量上限与片段接线**；「某次任务是否需要读完整口径」属运行时判断。
+    """
+    phase("提示词装配体量防线检查")
+    run_rule_guard("check_prompt_assembly_weight_guard")
+    phase_done()
+
+
 CHECKS = (
     check_refs_exist,
     check_link_refs,
@@ -18546,6 +18565,7 @@ CHECKS = (
     check_ui_data_source_guard,
     check_recurrence_escalation_guard,
     check_basis_dedup_guard,
+    check_prompt_assembly_weight_guard,
 )
 
 
