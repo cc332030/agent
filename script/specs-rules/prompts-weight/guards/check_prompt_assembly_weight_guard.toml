@@ -1,0 +1,9 @@
+# 『提示词装配体量防线』：提速不降判据。
+# 判据本体是单份提示词装配后的公共片段体量上限，以及轻量引导片段与完整口径的接线。
+# 用户口径：「优化 review 速度，如果是公共规范问题就改」。
+# 本道只钉文本与体量；「某次任务是否需要读完整口径」属运行时判断。
+
+[[guards.check_prompt_assembly_weight_guard]]
+kind = "prompt_assembly_weight"
+limit_token = "PROMPT_ASSEMBLY_CHAR_LIMIT"
+message = "提示词装配体量防线被破坏：{file} 装配后公共片段超出上限——每次执行都整段装配低频口径，review 启动变慢"
