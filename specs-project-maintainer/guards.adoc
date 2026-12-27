@@ -286,6 +286,7 @@
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_ui_data_source_guard` | `script/specs-rules/coding-data/guards/check_ui_data_source_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_recurrence_escalation_guard` | `script/specs-rules/execution/guards/check_recurrence_escalation_guard.adoc`
 | 按 `CHECKS` 序列：这一行的位置就是次序 | `check_basis_dedup_guard` | `script/specs-rules/library/guards/check_basis_dedup_guard.adoc`
+| 按 `CHECKS` 序列：这一行的位置就是次序 | `check_prompt_assembly_weight_guard` | `script/specs-rules/prompts-weight/guards/check_prompt_assembly_weight_guard.adoc`
 |===
 
 == 记账沿革（两个基线的口径与反复出现的教训）

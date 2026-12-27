@@ -1568,6 +1568,38 @@ def _step_prose_mentions(rules, step):
             break
 
 
+def _step_prompt_assembly_weight(rules, step):
+    """核单份提示词装配后的公共片段总体量不超过上限（提速不降判据）。"""
+    ctx = rules.ctx
+    limit = rules._tokens.get(step["limit_token"])
+    if not isinstance(limit, int):
+        ctx.err(f"取不到体量上限 `{step['limit_token']}`——判据的取值只在规则数据里定义，"
+                "取不到时本道防线空转", "script/specs-rules/prompts-weight/tokens.toml")
+        return
+    common = ctx.read("prompts/_common.txt")
+    if common is None:
+        ctx.err("缺少 prompts/_common.txt——提示词公共片段无处装配", "prompts/_common.txt")
+        return
+    for rel in ctx.prompt_files():
+        text = ctx.read(rel)
+        if text is None:
+            continue
+        body = text.split("----", 1)[1].rsplit("----", 1)[0] if "----" in text else text
+        # 与 AsciiDoc 装配一致：同一片段被 include 多次就计入多次，不按 tag 去重；
+        # 否则重复 include 同一份大片段会绕过体量上限。
+        chars = 0
+        for tag in re.findall(r"include::_common\.txt\[tag=([a-z][a-z0-9-]*)\]", body):
+            begin, end = f"// tag::{tag}[]", f"// end::{tag}[]"
+            if begin not in common or end not in common:
+                ctx.err(f"{rel} 引用了 `_common.txt` 的 `{tag}` 片段，但片段不存在——"
+                        "装配后这条会整段缺失", rel)
+                continue
+            chars += len(common.split(begin, 1)[1].split(end, 1)[0])
+        if chars > limit:
+            ctx.err(step["message"].replace("{file}", rel)
+                    + f"（实测 {chars} / 上限 {limit}）", rel)
+
+
 def _step_registry_owner(rules, step, guard):
     """**声明**一处登记面（不核任何东西）：表在哪里、表头长什么样。
 
@@ -1687,6 +1719,7 @@ KINDS = {
     # 现算后核（本仓库：`check_guard_order_guard` 装配清单表、`check_guard_manifest` 核条目），
     # 引擎只把声明交出去——判据不进引擎，措辞留在规则数据里。
     "registry_owner": _step_registry_owner,
+    "prompt_assembly_weight": _step_prompt_assembly_weight,
 }
 
 
@@ -1711,6 +1744,7 @@ class Rules:
         for name, steps in data["guards"].items():
             _check_placeholders("<内存>", name, steps)
         self._guards = data["guards"]
+        self._tokens = data.get("tokens", {})
         self.ctx = ctx
 
     # ---- 查询 ----
