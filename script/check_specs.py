@@ -142,6 +142,8 @@
 
  108. 身份键的稳定性防线（**用户提出**，多项目调研取长）：同一用户口径。判据本体落通用层 `specs/general/coding-objects.adoc`「身份键的稳定性」：持久身份键只由被标识对象的稳定语义构成、不得掺入 mtime/路径/时间戳一类可变元数据（可变元数据只旁挂不参与身份相等判定）、身份算法一处定义其余取用；缓存键/路由键是查找坐标不等于身份键，按"问是不是同一东西 / 问在哪个槽位找到"分工；存量随动迁移、身份键变更按破坏性变更确认；any-file 的 `FileId=BLAKE3(manifest)` 与 query-harbor-url 的路由键为实证。族入口 `coding.adoc` 与 README 同步登记。由 `check_identity_key_guard` 钉住；「某字段算不算可变元数据、身份键该怎么取」属语义判断，交人/子 agent 复核。
 
+ 109. 架构骨架与自动修复三项补全（主动审方案、架构骨架先定再扩展、review/重构自动修复）防线（**用户提出**）：用户口径『规范里很多地方有同样的问题，都是在修修补补，需要全库检查，看哪些可以往更规范更靠谱的方式去做』『添加规范的时候……需要帮用户扩展……是不是可以再加一条，帮用户调研有没有更靠谱的方案？比如规范里提到要合并代码，唯一真源，如果一开始就定好结构，在文档里定义，规范好各功能的架构，让 ai 在骨架上去加功能，比如使用模板方法模式，就从根上杜绝了代码重复的问题（只是举例，需要扩展）』『代码质量上的问题，review 和重构也需要帮我检查出来需要自动修复』。三处判据本体：① `specs/general/planning.adoc`「主动审方案、给出更优解（L1）」——用户方案亦须按七路核前提、覆盖面与代价，有更优即提出并落地，仍照收须写明理由；② `specs/general/doc-design.adoc`「架构骨架视图：先定结构再加功能」——唯一骨架视图（项目结构/功能结构/设计模型/主数据流）、先在骨架补扩展点再落实现、骨架与实现同提交同步、结构约束须可核对、按批次增量；③ `specs/general/review.adoc`「确定性代码质量问题自动修复（L1，用户提出）」——唯一修法且不改判既有取值的代码/文档/用例问题同轮自动修复，有取舍仍待确认。承接面 `refactor.adoc`、两份提示词、调度器、README、模板 `templates/architecture-skeleton.adoc` 与台账同口径。由 `check_arch_skeleton_autofix_guard` 钉住；「某方案是否更优、某处是否该挂扩展点、某问题是否唯一修法」属语义与运行时判断，交人/干净子 agent 复核。
+
 **清单一到此为止**：下面「逐项说明」里的 ` NN. ` 是同一批编号的逐项展开，不是第二份索引
 （两处都按"编号清单"读会把它们读成重号与乱序）。
 
@@ -17432,6 +17434,25 @@ def check_design_pattern_first_guard():
     phase_done()
 
 
+def check_arch_skeleton_autofix_guard():
+    """『架构骨架与自动修复三项补全』防线（**用户提出**）。
+
+    钉住三处判据本体与承接面：主动审方案给出更优解、架构骨架先定再扩展、
+    review/重构确定性自动修复。只钉文本与落点；「某方案是否更优、某处是否该挂
+    骨架扩展点、某问题是否唯一修法」属语义与运行时判断（见 `GUARD_CHECK_LIMITS`），
+    交人/干净子 agent 复核。规则数据＝`script/specs-rules/arch-skeleton-autofix/guards/
+    check_arch_skeleton_autofix_guard.toml`。
+    """
+    phase("架构骨架与自动修复三项补全防线检查（主动调研 + 架构骨架 + 自动修复）")
+    if not _rules_topic_present("arch-skeleton-autofix"):
+        err("缺少 script/specs-rules/arch-skeleton-autofix——『架构骨架与自动修复三项补全』的锚点"
+            "（判据措辞）失去唯一来源，该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    run_rule_guard("check_arch_skeleton_autofix_guard")
+    phase_done()
+
+
 def check_graceful_shutdown_guard():
     """『让程序自己结束：优雅关闭优先于强制终止』防线（**用户提出**）。
 
@@ -18502,6 +18523,7 @@ CHECKS = (
     check_self_consistency_audit_guard,
     check_single_source_check_guard,
     check_design_pattern_first_guard,
+    check_arch_skeleton_autofix_guard,
     check_graceful_shutdown_guard,
     check_side_effect_at_core_guard,
     check_knowledge_distill_guard,
