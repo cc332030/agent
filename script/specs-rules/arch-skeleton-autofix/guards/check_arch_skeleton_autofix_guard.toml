@@ -1,0 +1,110 @@
+# 『架构骨架与自动修复三项补全』防线（**用户提出**）。
+# 用户口径：「规范里很多地方有同样的问题，都是在修修补补，需要全库检查，看哪些可以往更规范
+# 更靠谱的方式去做」「添加规范的时候……需要帮用户扩展，是不是可以再加一条，帮用户调研有没有
+# 更靠谱的方案？比如规范里提到要合并代码，唯一真源，如果一开始就定好结构，在文档里定义，
+# 规范好各功能的架构，让 ai 在骨架上去加功能，比如使用模板方法模式，就从根上杜绝了代码重复
+# 的问题（只是举例，需要扩展）」「代码质量上的问题，review 和重构也需要帮我检查出来需要自动修复」。
+#
+# 判据本体三处：planning.adoc / doc-design.adoc / review.adoc；承接面 refactor.adoc、
+# prompts/review.adoc、prompts/refactor.adoc、调度器、README、模板与台账。
+# 本道只钉文本与落点是否仍在；「某方案是否更优、某处是否该挂骨架扩展点、某问题是否唯一修法」
+# 属语义与运行时判断，交人/干净子 agent 复核。
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "specs/general/planning.adoc"
+section = "动手前：现状与最佳方案（先找参照物）"
+kind = "section_groups"
+token_list = "PROACTIVE_SURVEY_ANCHORS"
+message = "架构骨架与自动修复 防线被破坏：{file} 缺失要点 {missing}——{desc}"
+
+# 锚点清单自身的条数也须钉住：清单被删项时正文一字不少、上面的步骤一次都不报错。
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "script/specs-rules/arch-skeleton-autofix/tokens.toml"
+kind = "anchor_count"
+token_list = "PROACTIVE_SURVEY_ANCHORS"
+min = 5
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "script/specs-rules/arch-skeleton-autofix/tokens.toml"
+kind = "anchor_count"
+token_list = "ARCH_SKELETON_ANCHORS"
+min = 22
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "script/specs-rules/arch-skeleton-autofix/tokens.toml"
+kind = "anchor_count"
+token_list = "AUTOFIX_ANCHORS"
+min = 7
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "specs/general/doc-design.adoc"
+section = "架构骨架视图：先定结构再加功能"
+kind = "section_groups"
+token_list = "ARCH_SKELETON_ANCHORS"
+message = "架构骨架与自动修复 防线被破坏：{file}「架构骨架视图」缺失要点 {missing}——{desc}"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "specs/general/review.adoc"
+section = "review 的默认检查面（只查问题，不动存量）"
+kind = "section_groups"
+token_list = "AUTOFIX_ANCHORS"
+message = "架构骨架与自动修复 防线被破坏：{file} 缺失要点 {missing}——{desc}"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "specs/general/refactor.adoc"
+kind = "file_tokens"
+tokens = [
+    "架构骨架落地缺失与自动修复（L1，用户提出）",
+    "本处只回指、不复述",
+]
+message = "架构骨架与自动修复 防线被破坏：{file} 缺 {missing}——重构清单不接骨架与自动修复"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "prompts/review.adoc"
+kind = "file_tokens"
+tokens = ["**检查面另含『架构骨架落地缺失』与『确定性代码质量问题自动修复』（L1）**"]
+message = "架构骨架与自动修复 防线被破坏：{file} 未列入全量检查面——review 题面不触发自动修复"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "prompts/refactor.adoc"
+kind = "file_tokens"
+tokens = ["**架构骨架落地缺失须进重构清单（L1）**"]
+message = "架构骨架与自动修复 防线被破坏：{file} 未列入重构清单——命中处不会落地"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "AGENTS_COMMON.adoc"
+kind = "file_tokens"
+tokens = [
+    "**定结构骨架**",
+    "templates/architecture-skeleton.adoc",
+]
+message = "架构骨架与自动修复 防线被破坏：调度器 {file} 缺 {missing}——骨架判据或模板读不到"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "README.adoc"
+kind = "file_tokens"
+tokens = [
+    "架构骨架视图：先定结构再加功能",
+    "确定性代码质量问题自动修复",
+    "主动审方案给出更优解",
+]
+message = "架构骨架与自动修复 防线被破坏：公开面 {file} 缺 {missing}——引用方从目录说明看不到判据"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "templates/architecture-skeleton.adoc"
+kind = "file_tokens"
+tokens = [
+    "= 架构骨架视图登记表（模板文件）",
+    "== 一、项目结构与职责分层",
+    "== 二、功能结构索引",
+    "== 三、设计模型与关键机制",
+    "== 四、主数据流骨架",
+    "== 五、架构约束清单与核对落点",
+]
+message = "架构骨架与自动修复 防线被破坏：模板 {file} 缺 {missing}——骨架无可复制登记形态"
+
+[[guards.check_arch_skeleton_autofix_guard]]
+file = "script/check_effective.py"
+kind = "file_tokens"
+tokens = ["check_arch_skeleton_autofix_guard 钉住"]
+message = "架构骨架与自动修复 防线未进台账：{file} 缺 {missing}"
