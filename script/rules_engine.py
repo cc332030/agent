@@ -1923,6 +1923,10 @@ SHARDED_DATA_TABLE_KEYS = ("guard_test_floor",)
 _TOML_CACHE = {}
 # 合并结果按**内容**缓存（见 `load_rule_files`）：键是"各文件基名 + 摘要"，不含路径。
 _MERGED_CACHE = {}
+# 最近一次 `load_rule_files` 的 `(spec, 键, 结果)`：一次校验里同一规则目录被反复请求
+# （`check_specs.py` 导入期 69 次、运行期 180 次），跳过重复扫目录与重算 219 份摘要。
+# 只记最后一份，夹具换目录时旧条目即被顶掉，不额外占内存。
+_MERGED_LAST = None
 # 读盘结果**不设进程级缓存**（见 `read_bytes`）：取样判不出同尺寸的改写，跨调用信任它
 # 就会读到上一份规则。要省的那层重复读在一次加载之内用 `seen` 去重，用完即弃——于是
 # "几百个夹具根各留一份字节、内存只增不减"这条路也不会出现（本仓库实测：全量单测
@@ -2104,6 +2108,16 @@ def _scan_rule_dir(path: str, top: bool = False) -> list:
     return out
 
 
+def _file_digests(paths) -> tuple:
+    """取 `(基名, 内容摘要)` 序列——合并缓存的键。
+
+    缓存键只由文件名与内容决定（不含绝对路径，见 `load_rule_files`）：既让同一份规则
+    从不同目录读共用一次，又让同尺寸改写、时间戳还原都换键，不读旧值。
+    """
+    seen = {}
+    return tuple((os.path.basename(path), _digest(read_bytes(path, seen))) for path in paths)
+
+
 def load_rule_files(spec) -> dict:
     """按 `spec` 加载并**合并**全部规则文件（自动扫描目录），返回 `{"guards":…, "tokens":…}`。
 
@@ -2116,17 +2130,25 @@ def load_rule_files(spec) -> dict:
     原地改动都挪走了：`_guard` 与 `_file` 在合并期写死、步骤函数按 `guard` 形参收防线名；
     往这份数据里写即 `TypeError`（报错而不是静默吞掉）。
     """
-    paths = load_rule_specs(spec)
     # 缓存键＝**这批文件的"名字 + 内容"**（按扫描次序），不含绝对路径：合并结果只由
     # 这两样决定（`_file` 取的是基名），故同一份规则从不同目录读出来只合一次。
     # 键里带路径时，每个临时根都成新键——单测几百个夹具根各留一整份合并结果，
     # 内存随用例数一路涨（本仓库实测：全量单测峰值 89MB → 654MB）。
-    seen = {}
-    key = tuple((os.path.basename(path), _digest(read_bytes(path, seen))) for path in paths)
+    # **同进程内也按这把键认缓存**：`check_specs.py` 的 `_RuleTokensView._live()` 每次
+    # 取 tokens 都要重算一遍 219 份文件的摘要（约 6ms/次，单次校验 250 次 ≈ 1.5s），
+    # 而合并结果早就在 `_MERGED_CACHE` 里；只按路径记一份是不够的。
+    global _MERGED_LAST
+    paths = load_rule_specs(spec)
+    if _MERGED_LAST is not None and _MERGED_LAST[0] == spec:
+        key, hit = _MERGED_LAST[1], _MERGED_LAST[2]
+        if key in _MERGED_CACHE and _file_digests(paths) == key:
+            return hit
+    key = _file_digests(paths)
     hit = _MERGED_CACHE.get(key)
     if hit is None:
-        hit = _MERGED_CACHE[key] = _merge_all(paths, seen)
+        hit = _MERGED_CACHE[key] = _merge_all(paths)
         _evict(_MERGED_CACHE, _MERGED_CACHE_LIMIT)
+    _MERGED_LAST = (spec, key, hit)
     return hit
 
 
