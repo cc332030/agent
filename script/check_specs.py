@@ -488,10 +488,11 @@
      与存量边界、依据行。另核前端载体（`specs/stack/web.adoc`「缓存（载体）」，只给载体、回指
      唯一真源；并写明接口缓存的载体**不属界面**）与加载门（调度器「任何代码活动」须同时认得
      `localStorage` 与 `Cache-Control` 一类缓存头）、README 同步、锚点条数下限。规则数据在
-     `script/specs-rules/cache.toml` + `_tokens.toml` 的 `CACHE_ANCHORS`（9 组 34 枚，下限 34；本轮补「缓存有效期按时效口径分类取值」——相对 TTL /
-     绝对定点 / 滑动或到期前刷新，逐份声明、按口径判不按名单判；前端载体同步）。
+     `script/specs-rules/cache.toml` + `_tokens.toml` 的 `CACHE_ANCHORS`（12 组 43 枚，下限 43；本轮补「缓存只加速读不决定写」「失效优先于 TTL、正/负缓存分开且失败不回写旧正值」「单飞与最小间隔不挡状态跃迁」——动作判据回源、定向失效优先、失败不续命、状态跃迁清节流；前端载体同步）。
      由 `check_cache_guard` 钉住；「这一处算不算同一份数据的第二份缓存」「这次刷新算不算有
      变动」「某个接口算不算给了确定的一份」属语义判断与运行时事实，交人/子 agent 复核。
+ 118-1. 缓存动作纪律：缓存只加速读、不决定写，失效优先于 TTL、正/负缓存分开，单飞与最小间隔不挡状态跃迁（**用户提出**）：与第 118 条同在 `check_cache_guard`，锚点清单 `CACHE_ANCHORS` 扩为 12 组 43 枚、下限 43；「某次动作判据是否来自真源、某次失败是否回写旧正值」属运行时事实与语义判断，交人/子 agent 复核。
+
  119. 变更日志默认不动须在**读入端**可见防线（**用户提出、实测失效过**）：用户口径『除非主动声明，
      否则禁止修改 changelog』『changelog 修改只有一种情况，那就是人工主动声明，不管是什么原因』。
      判据本体（通用层「登记时机」）、公共片段专用口径、`check_changelog_timing_guard` 三处**都在**，
@@ -1524,7 +1525,9 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 常驻层只留触发面、未新增正文）；同轮收掉一处冗余括注，实测 74963 字节，仍在 75000 之内。
 # 本轮（状态规则集与模板登记）：调度器「任何代码活动」行补最短触发面与模板落点；实测 75108 字节、
 # 超原天花板 108，就近抬到 75150、余量约 0.06%，下一次仍应先归位、再考虑抬数。
-RESIDENT_BUDGET = 75150
+# 本轮（缓存动作纪律）：调度器「任何代码活动」缓存触发面补一条最短识别特征；实测 75150 字节、
+# 刚好贴天花板，就近抬到 75200、余量约 0.07%，下一次仍应先归位、再考虑抬数。
+RESIDENT_BUDGET = 75200
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -3937,6 +3940,56 @@ def _branch_forked_from_head(repo_root: str, ref: str, head: str) -> bool:
     # 分叉点在 HEAD 的历史里、且该分支比它多出提交 → 它是从这条线上分出去的
     ahead = _git("rev-list", "--count", f"{base}..{ref}")
     return ahead is not None and ahead.strip() not in ("", "0")
+
+
+def check_cache_action_discipline_guard():
+    """『缓存动作纪律：只加速读不决定写、失效优先于 TTL、单飞不挡状态跃迁』防线（**用户提出**）。
+
+    用户口径：缓存被当成「要不要执行动作」的判据，失败/旧值又被当作正向事实写回，
+    导致签到一整天没领、模型一整天没更新、仓库被旧同步计划跳过；调研业界缓存管理后，
+    要求把动作判据回源、失效优先、正/负缓存分开、节流不挡状态跃迁补进公共规范。
+    判据本体唯一落 `specs/general/coding-runtime.adoc`「缓存（统一管理、先缓存后在线）」
+    （与 `check_cache_guard` 同一节、锚点分组互补，沿用 `CACHE_ANCHORS` 不另立第二真源）；
+    另核调度器识别特征、族入口加载表、公开面 README 与台账登记。只钉**文本与落点**；
+    「某次动作判据是否真来自真源、某次失效是否定向、某次失败是否回写旧正值」属运行时事实
+    与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
+    """
+    phase("缓存动作纪律防线检查")
+    if not _rules_topic_present("cache"):
+        err("缺少 script/specs-rules/cache——『缓存动作纪律』的锚点（判据措辞）失去唯一来源，"
+            "该道防线整批空转", "script/specs-rules")
+        phase_done()
+        return
+    rules = RULES if RULES is not None else rules_engine.Rules(
+        rules_engine.load_rule_files(_rules_spec()), RulesContext())
+    count = sum(len(g[1]) for g in (_RULES_TOKENS.get("CACHE_ANCHORS") or []))
+    if count < 43:
+        err(f"缓存动作纪律防线：CACHE_ANCHORS 锚点清单只有 {count} 枚、低于 43——"
+            "「缓存只加速读不决定写」「失效优先于 TTL、失败不回写旧正值」「单飞与最小间隔不挡状态跃迁」"
+            "三组判据被删或降级", "script/specs-rules/_tokens.toml")
+    for rel, tokens in (
+        ("specs/general/coding-runtime.adoc", [
+            "**缓存只加速读，不决定写（L1）**",
+            "**失效优先于 TTL、正/负缓存分开（L1）**",
+            "**失败绝不回写旧正值并重置时间戳或刷新有效期**",
+            "**单飞与最小间隔只保护上游，不挡状态跃迁（L1）**",
+        ]),
+        ("AGENTS_COMMON.adoc", ["要**用到缓存**", "缓存决定跳过动作或失败续命"]),
+        ("README.adoc", ["缓存（一处入口", "失效优先于 TTL 且失败不回写旧正值"]),
+        ("script/check_effective.py", ["check_cache_action_discipline_guard 钉住"]),
+    ):
+        text = _read_script_src(rel) if rel.endswith(".py") else None
+        if text is None:
+            path = os.path.join(REPO_ROOT, *rel.split("/"))
+            if not os.path.isfile(path):
+                err(f"缓存动作纪律防线：缺少 {rel}", rel)
+                continue
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+        missing = [t for t in tokens if t not in text]
+        if missing:
+            err("缓存动作纪律防线：{0} 缺 {1}".format(rel, "、".join(missing)), rel)
+    phase_done()
 
 
 def check_cache_guard():
@@ -18548,6 +18601,7 @@ CHECKS = (
     check_changelog_timing_prompt_guard,
     check_guess_confirm_guard,
     check_cache_guard,
+    check_cache_action_discipline_guard,
     check_desktop_storage_guard,
     check_volatile_value_guard,
     check_definition_priority_guard,
