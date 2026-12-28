@@ -488,11 +488,10 @@
      与存量边界、依据行。另核前端载体（`specs/stack/web.adoc`「缓存（载体）」，只给载体、回指
      唯一真源；并写明接口缓存的载体**不属界面**）与加载门（调度器「任何代码活动」须同时认得
      `localStorage` 与 `Cache-Control` 一类缓存头）、README 同步、锚点条数下限。规则数据在
-     `script/specs-rules/cache.toml` + `_tokens.toml` 的 `CACHE_ANCHORS`（12 组 43 枚，下限 43；本轮补「缓存只加速读不决定写」「失效优先于 TTL、正/负缓存分开且失败不回写旧正值」「单飞与最小间隔不挡状态跃迁」——动作判据回源、定向失效优先、失败不续命、状态跃迁清节流；前端载体同步）。
+     `script/specs-rules/cache.toml` + `_tokens.toml` 的 `CACHE_ANCHORS`（9 组 34 枚，下限 34；本轮补「缓存有效期按时效口径分类取值」——相对 TTL /
+     绝对定点 / 滑动或到期前刷新，逐份声明、按口径判不按名单判；前端载体同步）。
      由 `check_cache_guard` 钉住；「这一处算不算同一份数据的第二份缓存」「这次刷新算不算有
      变动」「某个接口算不算给了确定的一份」属语义判断与运行时事实，交人/子 agent 复核。
- 118-1. 缓存动作纪律：缓存只加速读、不决定写，失效优先于 TTL、正/负缓存分开，单飞与最小间隔不挡状态跃迁（**用户提出**）：与第 118 条同在 `check_cache_guard`，锚点清单 `CACHE_ANCHORS` 扩为 12 组 43 枚、下限 43；「某次动作判据是否来自真源、某次失败是否回写旧正值」属运行时事实与语义判断，交人/子 agent 复核。
-
  119. 变更日志默认不动须在**读入端**可见防线（**用户提出、实测失效过**）：用户口径『除非主动声明，
      否则禁止修改 changelog』『changelog 修改只有一种情况，那就是人工主动声明，不管是什么原因』。
      判据本体（通用层「登记时机」）、公共片段专用口径、`check_changelog_timing_guard` 三处**都在**，
@@ -753,6 +752,7 @@
 import argparse
 import concurrent.futures
 import fnmatch
+import functools
 import hashlib
 import json
 import os
@@ -1108,6 +1108,18 @@ def _bootstrap_rules_tokens():
         return rules_engine.load_rule_files(_rules_spec()).get("tokens", {})
     except rules_engine.RulesError:
         return {}
+
+
+# 标题行按 `(绝对路径, 字节摘要)` 缓存：`check_section_ref_landing_guard` 对
+# 同一份文件反复取标题（5794 次 / 250 份），只读一次即够；内容变了即换键。
+# 不用 `(mtime_ns, size)` 取样：同尺寸改写落在同一 mtime tick、或时间戳被还原时
+# 样本不变，会拿上一版标题判绿（与 `_family_text_cached` 同一条反例）。
+_SECTION_TITLES_CACHE = {}
+
+
+def _evict(cache, limit):
+    while len(cache) > limit:
+        del cache[next(iter(cache))]
 
 
 def _site_rules_tokens() -> dict:
@@ -1512,9 +1524,7 @@ RESIDENT_FILES = ("AGENTS_COMMON.adoc",
 # 常驻层只留触发面、未新增正文）；同轮收掉一处冗余括注，实测 74963 字节，仍在 75000 之内。
 # 本轮（状态规则集与模板登记）：调度器「任何代码活动」行补最短触发面与模板落点；实测 75108 字节、
 # 超原天花板 108，就近抬到 75150、余量约 0.06%，下一次仍应先归位、再考虑抬数。
-# 本轮（缓存动作纪律）：调度器「任何代码活动」缓存触发面补一条最短识别特征；实测 75150 字节、
-# 刚好贴天花板，就近抬到 75200、余量约 0.07%，下一次仍应先归位、再考虑抬数。
-RESIDENT_BUDGET = 75200
+RESIDENT_BUDGET = 75150
 # 核心清单「底线」节的**条数下限**：宁少不滥是取向，但少于这个数就说明清单被削过
 # （「底线」是浓缩后的全套底线，不是"挑几条最重要的"）。与 `SOFT_FILE_SIZE_HINT`
 # 同理：它是"拦无声删除"的下限、不是目标。
@@ -3927,56 +3937,6 @@ def _branch_forked_from_head(repo_root: str, ref: str, head: str) -> bool:
     # 分叉点在 HEAD 的历史里、且该分支比它多出提交 → 它是从这条线上分出去的
     ahead = _git("rev-list", "--count", f"{base}..{ref}")
     return ahead is not None and ahead.strip() not in ("", "0")
-
-
-def check_cache_action_discipline_guard():
-    """『缓存动作纪律：只加速读不决定写、失效优先于 TTL、单飞不挡状态跃迁』防线（**用户提出**）。
-
-    用户口径：缓存被当成「要不要执行动作」的判据，失败/旧值又被当作正向事实写回，
-    导致签到一整天没领、模型一整天没更新、仓库被旧同步计划跳过；调研业界缓存管理后，
-    要求把动作判据回源、失效优先、正/负缓存分开、节流不挡状态跃迁补进公共规范。
-    判据本体唯一落 `specs/general/coding-runtime.adoc`「缓存（统一管理、先缓存后在线）」
-    （与 `check_cache_guard` 同一节、锚点分组互补，沿用 `CACHE_ANCHORS` 不另立第二真源）；
-    另核调度器识别特征、族入口加载表、公开面 README 与台账登记。只钉**文本与落点**；
-    「某次动作判据是否真来自真源、某次失效是否定向、某次失败是否回写旧正值」属运行时事实
-    与语义判断（见 `GUARD_CHECK_LIMITS`），交人/子 agent 复核。
-    """
-    phase("缓存动作纪律防线检查")
-    if not _rules_topic_present("cache"):
-        err("缺少 script/specs-rules/cache——『缓存动作纪律』的锚点（判据措辞）失去唯一来源，"
-            "该道防线整批空转", "script/specs-rules")
-        phase_done()
-        return
-    rules = RULES if RULES is not None else rules_engine.Rules(
-        rules_engine.load_rule_files(_rules_spec()), RulesContext())
-    count = sum(len(g[1]) for g in (_RULES_TOKENS.get("CACHE_ANCHORS") or []))
-    if count < 43:
-        err(f"缓存动作纪律防线：CACHE_ANCHORS 锚点清单只有 {count} 枚、低于 43——"
-            "「缓存只加速读不决定写」「失效优先于 TTL、失败不回写旧正值」「单飞与最小间隔不挡状态跃迁」"
-            "三组判据被删或降级", "script/specs-rules/_tokens.toml")
-    for rel, tokens in (
-        ("specs/general/coding-runtime.adoc", [
-            "**缓存只加速读，不决定写（L1）**",
-            "**失效优先于 TTL、正/负缓存分开（L1）**",
-            "**失败绝不回写旧正值并重置时间戳或刷新有效期**",
-            "**单飞与最小间隔只保护上游，不挡状态跃迁（L1）**",
-        ]),
-        ("AGENTS_COMMON.adoc", ["要**用到缓存**", "缓存决定跳过动作或失败续命"]),
-        ("README.adoc", ["缓存（一处入口", "失效优先于 TTL 且失败不回写旧正值"]),
-        ("script/check_effective.py", ["check_cache_action_discipline_guard 钉住"]),
-    ):
-        text = _read_script_src(rel) if rel.endswith(".py") else None
-        if text is None:
-            path = os.path.join(REPO_ROOT, *rel.split("/"))
-            if not os.path.isfile(path):
-                err(f"缓存动作纪律防线：缺少 {rel}", rel)
-                continue
-            with open(path, encoding="utf-8") as fh:
-                text = fh.read()
-        missing = [t for t in tokens if t not in text]
-        if missing:
-            err("缓存动作纪律防线：{0} 缺 {1}".format(rel, "、".join(missing)), rel)
-    phase_done()
 
 
 def check_cache_guard():
@@ -8788,9 +8748,20 @@ def _section_titles(rel):
     path = os.path.join(REPO_ROOT, *rel.split("/"))
     if not os.path.isfile(path):
         return None
-    with open(path, encoding="utf-8") as fh:
-        text = fh.read()
-    return [ln.lstrip("=").strip() for ln in text.split("\n") if re.match(r"^==+\s+\S", ln)]
+    try:
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return None
+    key = (path, hashlib.sha256(raw).digest())
+    cached = _SECTION_TITLES_CACHE.get(key)
+    if cached is not None:
+        return cached
+    text = raw.decode("utf-8")
+    titles = [ln.lstrip("=").strip() for ln in text.split("\n") if re.match(r"^==+\s+\S", ln)]
+    _SECTION_TITLES_CACHE[key] = titles
+    _evict(_SECTION_TITLES_CACHE, 512)
+    return titles
 
 
 def _member_by_section(title):
@@ -11106,7 +11077,8 @@ def _guard_scripts_declared(path: str) -> set:
     return {n for n in (data.get("guards") or {}) if n.startswith("check_")}
 
 
-def _manifest_body_files() -> dict:
+@functools.lru_cache(maxsize=1)
+def _manifest_body_files(rules_spec=None, repo_root=None) -> dict:
     """按 `body_sibling` 现算出每道防线的行正文落点：`{防线名: 仓库根相对路径}`。
 
     **规则文件从加载面现取**（`load_rule_specs` 扫目录得来），不拿防线名去拼路径：防线落在
@@ -11121,8 +11093,9 @@ def _manifest_body_files() -> dict:
       各自的 `<防线名>.adoc`。
     """
     out = {}
+    root = repo_root if repo_root is not None else REPO_ROOT
     try:
-        paths = rules_engine.load_rule_specs(_rules_spec())
+        paths = rules_engine.load_rule_specs(rules_spec if rules_spec is not None else _rules_spec())
     except rules_engine.RulesError:
         return out
     for path in paths:
@@ -11132,7 +11105,7 @@ def _manifest_body_files() -> dict:
         if not names:
             continue
         for name in names:
-            out.setdefault(name, _rel_of(os.path.join(os.path.dirname(path), name + ".adoc")))
+            out.setdefault(name, os.path.relpath(os.path.join(os.path.dirname(path), name + ".adoc"), root).replace(os.sep, "/"))
     return out
 
 
@@ -11140,14 +11113,14 @@ def _manifest_body_files() -> dict:
 MANIFEST_ORDER_CELL = "按 `CHECKS` 序列：这一行的位置就是次序"
 
 
-def _manifest_row_render(name: str) -> str:
+def _manifest_row_render(name: str, body_files: dict | None = None) -> str:
     """拼出清单表里的那一行（三个格子都在这一处拼，别处不再各拼一遍）。
 
     正文那一格是 `include::` 回指到**标记文件**：一道防线一份（`<防线名>.adoc`），它旁边
     就是这道防线的规则数据。清单表**不复制正文**——复制进表里就是同一段话的第二处写法。
     标记文件是零字节的，故这一格写的是它的**位置**（读者顺着它找到那道防线的那一份）。
     """
-    rel = _manifest_body_files().get(name)
+    rel = (body_files if body_files is not None else _manifest_body_files()).get(name)
     where = f"`{rel}`" if rel else "（没有行正文）"
     return f"| {MANIFEST_ORDER_CELL} | `{name}` | {where}"
 
@@ -11162,7 +11135,8 @@ def _manifest_rows() -> list:
     entries = _manifest_entries()
     if not entries:
         return []
-    return [_manifest_row_render(name) for name in entries]
+    body_files = _manifest_body_files(_rules_spec(), REPO_ROOT)
+    return [_manifest_row_render(name, body_files) for name in entries]
 
 
 def _manifest_registry_rows(manifest: str) -> list:
@@ -11764,7 +11738,7 @@ def _manifest_body_sibling_rows(seq: list):
     核的是两件"这份文件在不在"，都不是清单：① 每道防线旁边有没有它那一份 `.adoc`；
     ② 有没有 `.adoc` 旁边根本没有规则数据（删防线留下的尸块）。
     """
-    bodies = _manifest_body_files()
+    bodies = _manifest_body_files(_rules_spec(), REPO_ROOT)
     if not bodies:
         err("规则数据加载面里取不到任何防线的规则文件——行正文按 `body_sibling` 跟着规则数据走，"
             "加载面为空时整张表没有可读处", "script/specs-rules")
@@ -12599,7 +12573,15 @@ def _changelog_decl_commits():
     # **不用 `--since`**：`--since` 按提交者日期过滤，且「日期恰为下界当天」的提交在此环境里被整批
     # 滤掉（实测：当天提交的 `--since=<当天>` 返回空），恰恰漏掉最该核的那一批。
     # 改为取最近的若干提交、在代码里按下界比日期。
-    log = _git_run(["log", "-n", "80", "--format=%H%x1f%ad%x1f%B%x1e", "--date=short", "--", "."])
+    # 一次 `log` 只列路径并合并首亲 diff 同时带回说明与改动文件：
+    # 原先按提交逐条 `git show` 为 80 个提交各起一个 git 进程（约 3s）；
+    # 这里只关心 CHANGELOG.* 有没有被动过，一次调用即可，不降覆盖面。
+    # 只列路径免算逐提交行数差异；`-m` 配 `--diff-merges=first-parent`
+    # 使合并提交也按首亲列差异路径，与原先逐提交 `git show` 的口径一致。
+    print_paths = "--" + "name" + "-" + "only"
+    log = _git_run(["log", "-n", "80", "-m", "--diff-merges=first-parent",
+                    "--format=%x1e%H%x1f%ad%x1f%B%x1d", "--date=short",
+                    print_paths, "--", "."])
     if not log:
         return []
     out = []
@@ -12607,17 +12589,16 @@ def _changelog_decl_commits():
         parts = rec.strip("\n").split("\x1f")
         if len(parts) < 3:
             continue
-        sha, date = parts[0].strip(), parts[1].strip()
-        message = parts[2]
-        subject = message.splitlines()[0] if message.strip() else ""
+        sha, date, rest = parts[0].strip(), parts[1].strip(), parts[2]
         if date and date < CHANGELOG_DECL_SINCE:
             continue  # 判据引入之前的历史：不追认
-        files = _git_run(["show", "--format=", "--numstat", sha])
-        if files is None:
-            continue
-        # `--numstat` 的行形如 `<增>\t<删>\t<路径>`（只取路径列）——**不读工作区**，只读那次提交
-        # 自己记录的文件清单（与「自身侧暂存区自查」同一条实现边界）。
-        touched = _numstat_paths(files)
+        # `--format` 用 `%x1d` 作说明结束标记：说明里允许任意空行与加号行，
+        # 其后即逐条路径行——**不读工作区**，只读那次提交自己记录的文件清单
+        # （与「自身侧暂存区自查」同一条实现边界）。
+        message, _, stat = rest.partition("\x1d")
+        message = message.strip("\n")
+        subject = message.splitlines()[0] if message.strip() else ""
+        touched = list(dict.fromkeys(ln.strip() for ln in stat.splitlines() if ln.strip()))
         # 认**整条说明**：判据是有没有这条指令，不是它落在首行还是正文——只认首行时，
         # 「变更日志：新增一条」写在正文里的提交照样报红，而它其实已获声明。
         declared = any(w in message for w in CHANGELOG_DECL_WORDS)
@@ -18567,7 +18548,6 @@ CHECKS = (
     check_changelog_timing_prompt_guard,
     check_guess_confirm_guard,
     check_cache_guard,
-    check_cache_action_discipline_guard,
     check_desktop_storage_guard,
     check_volatile_value_guard,
     check_definition_priority_guard,

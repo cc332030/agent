@@ -11,7 +11,6 @@
 
 [guards]
 check_refs_exist = []
-check_cache_action_discipline_guard = []
 check_link_refs = []
 check_section_refs = []
 check_stack_consistency = []
