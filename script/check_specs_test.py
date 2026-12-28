@@ -31577,7 +31577,7 @@ class TestCheckUiStyleGuard(CheckSpecsTestCase):
     0 开始写，但是不能每个地方都从头写，是不是要对 ui 这些做统一管理，避免各自为政……如果逆向
     一个网页的时候，为了保证和原来一样，是不是不可避免从 0 开始写？兼容性吧"。
 
-    **夹具形态**：仓库里那几份**真文件的逐字副本**（判据本体 `specs/general/coding.adoc`、
+    **夹具形态**：仓库里那几份**真文件的逐字副本**（判据本体 `specs/general/coding-runtime.adoc`、
     前端载体 `specs/stack/web.adoc`、加载门 `AGENTS_COMMON.adoc`、README、判据措辞
     `script/specs-rules/ui.toml` 与 `_tokens.toml`）——每个用例在内存副本上做一处定点改动后
     落进临时根再跑防线。手抄节选会与现场漂移，故一律不手抄；也**不写仓库里的真文件**。
@@ -31943,6 +31943,103 @@ class TestCheckDesktopStorageGuard(CheckSpecsTestCase):
                              "Tauri/Electron 套壳 exe 的持久存储",
                              "桌面壳存储")
         self.assertTrue(cm.errors)
+
+
+class TestCheckCacheActionDisciplineGuard(CheckSpecsTestCase):
+    """钉住『缓存动作纪律』防线：三组新增判据与多处登记不得被删或降级。"""
+
+    FILES = ("specs/general/coding-runtime.adoc", "AGENTS_COMMON.adoc",
+             "README.adoc", "script/check_effective.py",
+             "script/specs-rules/_tokens.toml")
+    (CODING_RUNTIME, COMMON, README, LEDGER, TOKENS) = FILES
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _run_guard(self) -> None:
+        for rel, text in self.base.items():
+            self.write(rel, text)
+        self.write_rules_fixture()
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_cache_action_discipline_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        text = self.base[rel].replace(old, new, 1)
+        self._run_guard_with_text(rel, text)
+
+    def _run_guard_with_text(self, rel: str, text: str) -> None:
+        for k, v in self.base.items():
+            self.write(k, text if k == rel else v)
+        self.write_rules_fixture()
+        if rel == self.TOKENS:
+            # 规则目录是**整份照抄**现场，随后再把夹具改过的 `_tokens.toml` 落到夹具根
+            self.write(rel, text)
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        cm.check_cache_action_discipline_guard()
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+
+    def test_valid_passes(self):
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_read_not_write_removed_reports(self):
+        self._run_guard_with(self.CODING_RUNTIME,
+                             "**缓存只加速读，不决定写（L1）**",
+                             "**缓存决定写与读（L1）**")
+        self.assertIn("缓存只加速读，不决定写（L1）", self.error_texts())
+
+    def test_invalidation_before_ttl_removed_reports(self):
+        self._run_guard_with(self.CODING_RUNTIME,
+                             "**失效优先于 TTL、正/负缓存分开（L1）**",
+                             "**TTL 到期即失效（L1）**")
+        self.assertIn("失效优先于 TTL、正/负缓存分开（L1）", self.error_texts())
+
+    def test_no_failure_rewrite_removed_reports(self):
+        self._run_guard_with(self.CODING_RUNTIME,
+                             "**失败绝不回写旧正值并重置时间戳或刷新有效期**",
+                             "失败可沿用旧值")
+        self.assertIn("失败绝不回写旧正值并重置时间戳或刷新有效期", self.error_texts())
+
+    def test_throttle_not_block_transition_removed_reports(self):
+        self._run_guard_with(self.CODING_RUNTIME,
+                             "**单飞与最小间隔只保护上游，不挡状态跃迁（L1）**",
+                             "**最小间隔挡住状态跃迁（L1）**")
+        self.assertIn("单飞与最小间隔只保护上游，不挡状态跃迁（L1）", self.error_texts())
+
+    def test_dispatcher_trigger_removed_reports(self):
+        self._run_guard_with(self.COMMON, "缓存决定跳过动作或失败续命", "仅读写缓存")
+        self.assertIn("缓存决定跳过动作或失败续命", self.error_texts())
+
+    def test_readme_removed_reports(self):
+        self._run_guard_with(self.README, "失效优先于 TTL 且失败不回写旧正值", "失效按 TTL")
+        self.assertIn("失效优先于 TTL 且失败不回写旧正值", self.error_texts())
+
+    def test_ledger_removed_reports(self):
+        self._run_guard_with(self.LEDGER, "check_cache_action_discipline_guard 钉住", "某防线钉住")
+        self.assertIn("check_cache_action_discipline_guard 钉住", self.error_texts())
+
+    def test_anchor_count_reduced_reports(self):
+        t = self.base[self.TOKENS]
+        idx = t.index('"判据：缓存只加速读，不决定写"')
+        end = t.index('"边界与存量边界"', idx)
+        self._run_guard_with_text(self.TOKENS, t[:idx] + t[end:])
+        self.assertIn("CACHE_ANCHORS 锚点清单只有", self.error_texts())
 
 
 class TestCheckUiPerformanceGuard(CheckSpecsTestCase):
@@ -32870,7 +32967,7 @@ class TestCheckCacheGuard(CheckSpecsTestCase):
     改动后落进临时根再跑防线。手抄节选会与现场漂移，故一律不手抄；也**不写仓库里的真文件**。
     """
 
-    FILES = ("specs/general/coding.adoc", "specs/stack/web.adoc",
+    FILES = ("specs/general/coding-runtime.adoc", "specs/stack/web.adoc",
              "AGENTS_COMMON.adoc", "README.adoc")
     CODING, WEB, COMMON, README = FILES
 
