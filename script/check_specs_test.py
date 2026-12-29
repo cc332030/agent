@@ -28872,17 +28872,23 @@ class TestCheckStagedDeliveryGuard(CheckSpecsTestCase):
         self.assertIn("再进入该阶段的执行", self.error_texts())
 
     def test_carrier_value_removed_reports(self):
-        # 反例：删掉取值句"全部成果都在已提交并已推送的载体里" -> 判据只剩一句"要及时交付"
-        self._mutate_git("该阶段产出的全部成果都在已提交并已推送的载体里")
+        # 反例：删掉自动化端取值句"全部成果都在**已提交并已推送的载体里**" -> 判据只剩一句"要及时交付"
+        self._mutate_git("全部成果都在**已提交并已推送的载体里**")
         self._run()
-        self.assertIn("全部成果都在已提交并已推送的载体里", self.error_texts())
+        self.assertIn("全部成果都在**已提交并已推送的载体里**", self.error_texts())
+
+    def test_local_carrier_value_removed_reports(self):
+        # 反例：抽掉本地人工端取值"落在当前本地工作空间、由人工核对后自行处置" -> 又退回"一律提交"
+        self._mutate_git("落在当前本地工作空间、由人工核对后自行处置")
+        self._run()
+        self.assertIn("落在当前本地工作空间、由人工核对后自行处置", self.error_texts())
 
     def test_temp_carrier_prohibition_removed_reports(self):
-        # 反例：删掉禁止面"阶段成果不得只存在于临时产物、会话上下文或本地未提交的工作区"
+        # 反例：删掉两端共同的禁止面"阶段成果不得只存在于临时产物或会话上下文"
         # -> 成果写在 tmp/ 里也算交付（正是本条要防的形态）
-        self._mutate_git("**阶段成果不得只存在于临时产物、会话上下文或本地未提交的工作区**")
+        self._mutate_git("**阶段成果不得只存在于临时产物或会话上下文**")
         self._run()
-        self.assertIn("阶段成果不得只存在于临时产物、会话上下文或本地未提交的工作区", self.error_texts())
+        self.assertIn("阶段成果不得只存在于临时产物或会话上下文", self.error_texts())
 
     def test_env_split_removed_reports(self):
         # 反例：删掉按环境分两端的取值 -> 本地场景会被读成"也必须提交"
@@ -28931,20 +28937,12 @@ class TestCheckStagedDeliveryGuard(CheckSpecsTestCase):
 
     def test_value_lowered_to_principle_reports(self):
         # 反例：判据被压成"要注意"（轴名齐全、取值被抽走的形态）
-        self._mutate_git("**判据（取值）＝该阶段产出的全部成果都在已提交并已推送的载体里**",
+        self._mutate_git("**判据（取值）按执行环境取值**",
                          "**要注意及时把阶段成果交付出去**")
         self._run()
         self.assertIn("阶段成果的取值", self.error_texts())
 
 
-
-    def test_windows_clause_name_replaced_reports(self):
-        # 反例（条名被换掉）：把"Windows 上本地人工场景一律不自动提交"整条名换掉——
-        # 判据本体与两个 guard 的锚点都指向条名，条名被换即整条防线失去抓手
-        self._mutate_git("**Windows 上本地人工场景一律不自动提交（L1）**",
-                         "**交付照常进行（L1）**")
-        self._run()
-        self.assertIn("Windows 上本地人工场景一律不自动提交", self.error_texts())
 
     def test_windows_runtime_value_removed_reports(self):
         # 反例（取值被抽走）：删掉"按本机实际运行环境判、不按仓库路径或口述目录猜"——
@@ -32934,12 +32932,6 @@ class TestCheckGuessConfirmGuard(CheckSpecsTestCase):
         self.assertIn("降级不成立、做不到须停下问", self.error_texts())
 
 
-    def test_git_windows_clause_removed_reports(self):
-        # 反例：git.adoc 的「Windows 上本地人工场景一律不自动提交」整条被摘——
-        # 交付链侧读不到"按本机运行环境取值、取严不是授权"，按路径/口述猜与绕过又成默认
-        self._run_guard_with(
-            self.GIT, "* **Windows 上本地人工场景一律不自动提交（L1）**", "* **旧条（L1）**")
-        self.assertIn("Windows 上本地人工场景一律不自动提交", self.error_texts())
 
     def test_common_windows_not_authorization_removed_reports(self):
         # 反例：片段里的"取严只解决环境归属、不是提交授权"被摘——
