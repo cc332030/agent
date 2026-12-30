@@ -38736,6 +38736,13 @@ class TestCheckDesktopAppGuard(CheckSpecsTestCase):
                              "**关闭窗口默认退出进程（L1）**")
         self.assertTrue(cm.errors)
 
+    def test_primary_window_state_isolation_removed_reports(self):
+        # 反例：多一级窗口状态隔离判据本体被抽——多个入口窗口共用一份上次位置/大小/全屏状态无人判。
+        self._run_guard_with(self.ARTIFACT,
+                             "**多个一级窗口的窗口状态各自隔离（L1）**",
+                             "**多个一级窗口共用窗口状态（L1）**")
+        self.assertTrue(cm.errors, "多一级窗口状态隔离判据本体被抹须报红")
+
     def test_window_geometry_restore_removed_reports(self):
         # 反例：窗口几何留存/真全屏恢复的判据本体被抽——普通窗口先默认后跳、全屏记几何被恢复成假全屏无人判。
         self._run_guard_with(self.ARTIFACT,
