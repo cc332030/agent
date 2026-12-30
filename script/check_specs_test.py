@@ -19453,7 +19453,7 @@ class TestCheckAfterChangeReviewGuard(CheckSpecsTestCase):
         "* **改完即审的固定动作（L1）**：①**跑**机械手段；②**比**基线；③**核**原话；"
         "④**留**证。\n"
         "* **复核的产物是结论与处置、不是往文档写时间线（L1）**："
-        "**修复经过、复核经过、按日期或批次排列的记录不进任何持久文档**；"
+        "**修复经过、复核经过、按日期或批次排列的记录、临时文件的名称与路径不进任何进 git 的持久文档**；"
         "违规形态：① 只在文档新增一段按日期/批次排列的记录；"
         "留证按 `specs/general/verify.adoc`「验证的效力等级」的三态台账随交付发布。\n"
         "* **规范类改动不得只跑机械手段（L1）**：**跑绿了** **不等于**判据没被压成口号。\n"
@@ -19532,7 +19532,7 @@ class TestCheckAfterChangeReviewGuard(CheckSpecsTestCase):
         # 反例（本漏洞的根）：本条被抽走后「改完要复核」退回"往文档写一段复核记录"，
         # 每修一处就追加一段日期流水账——用户口径『谁让你加的流水账』
         self._write_all(review=self.REVIEW.replace(
-            "**修复经过、复核经过、按日期或批次排列的记录不进任何持久文档**；",
+            "**修复经过、复核经过、按日期或批次排列的记录、临时文件的名称与路径不进任何进 git 的持久文档**；",
             "复核记录写进文档即可；"))
         cm.check_after_change_review_guard()
         self.assertIn("不是往文档写时间线", self.error_texts())
@@ -34291,8 +34291,29 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
         # 反例（用户口径『谁让你加的流水账』）：本条被抽走/降级后，「更新文档」被读成
         # 每修一处就往文档追加一段日期流水账——过程明细的落点须是 tmp/<任务>/
         self._run_guard_with(self.DOC,
-                             "**执行经过不在此列（L1）**",
+                             "**执行经过与阶段过程不在此列（L1）**",
                              "**执行经过一并记录（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_git_docs_final_conclusion_only_removed_reports(self):
+        # 反例：git 文档只留最终结论被抽走后，已完成并测完的文档仍留着计划/进度/临时路径
+        self._run_guard_with(self.DOC,
+                             "**git 管理的文档只留最终结论与取舍**",
+                             "**git 管理的文档可以留过程与进度**")
+        self.assertTrue(cm.errors)
+
+    def test_temp_file_paths_removed_reports(self):
+        # 反例：临时文件名与路径须从正式文档去除
+        self._run_guard_with(self.DOC,
+                             "**临时文件的名称与路径**",
+                             "**临时文件可留在正文里**")
+        self.assertTrue(cm.errors)
+
+    def test_process_only_temp_doc_removed_reports(self):
+        # 反例：过程/进度要写就只能是临时文档、不得进 git
+        self._run_guard_with(self.DOC,
+                             "**过程、进度等非最终结论要写，此文档就只能是临时文档、不得进 git 管理**",
+                             "**过程、进度可写进正式文档**")
         self.assertTrue(cm.errors)
 
     def test_basis_removed_reports(self):
@@ -34333,6 +34354,24 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
         self._run_guard_with(self.PROMPT_REFACTOR,
                              "不写执行经过",
                              "记录执行经过")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_refactor_stage_convergence_removed_reports(self):
+        # 反例：提示词侧阶段收敛口径被抽走、规则锚点保留时，复制到未知项目执行的那一份读不到
+        self._write_all_valid()
+        rel = "script/specs-rules/doc-sync/guards/check_doc_sync_guard.toml"
+        t = self.read_real(rel).replace('"不写执行经过",', '"不写执行经过与阶段过程",', 1)
+        self.write(rel, t)
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.RULES = None
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.errors.clear()
+        self.write(self.PROMPT_REFACTOR,
+                   self.base[self.PROMPT_REFACTOR].replace("**不写执行经过与阶段过程**",
+                                                          "**不写执行经过**", 1))
+        cm.check_doc_sync_guard()
         self.assertTrue(cm.errors)
 
     def test_prompt_review_update_equals_align_removed_reports(self):
@@ -41273,6 +41312,74 @@ class TestCheckArchSkeletonAutofixGuard(CheckSpecsTestCase):
         self.write(p, t.replace('"**存量边界（L1）**",', '', 1))
         self._run_guard()
         self.assertTrue(cm.errors)
+
+
+class TestCheckSpecDrivenSingleDocGuard(CheckSpecsTestCase):
+    """钉住『一个功能只有一份需求/规格文档』（用户提出）。
+
+    夹具取真文件逐字副本，按点删要点/接线后跑防线；只钉文本与落点是否仍在，
+    「某两处算不算同一功能的两份需求文档」属语义判断，交人/子 agent 复核。
+    """
+
+    SPEC = "specs/general/spec.adoc"
+    AGENTS = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    LEDGER = "script/check_effective.py"
+    PLANNING = "specs/general/planning.adoc"
+    LIFECYCLE = "specs-project-maintainer/spec-lifecycle.adoc"
+    PROMPTS = "prompts/_common.txt"
+    FILES = (SPEC, AGENTS, README, LEDGER, PLANNING, LIFECYCLE, PROMPTS)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _run_guard(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        try:
+            cm.check_spec_driven_guard()
+        finally:
+            cm.RULES = None
+            cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_guard_with(self, rel: str, old: str, new: str) -> None:
+        for k, v in self.base.items():
+            self.write(k, v)
+        self.write_rules_fixture()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guard()
+
+    def test_valid_passes(self):
+        for k, v in self.base.items():
+            self.write(k, v)
+        self.write_rules_fixture()
+        self._run_guard()
+        self.assertEqual([], cm.errors)
+
+    def test_single_doc_rule_removed_reports(self):
+        self._run_guard_with(self.SPEC,
+                             "**一个功能只有一份需求/规格文档（L1）**",
+                             "**每个优化批次各写一份需求文档（L1）**")
+        self.assertIn("一个功能只有一份需求/规格文档", self.error_texts())
+
+    def test_exception_removed_reports(self):
+        self._run_guard_with(self.SPEC,
+                             "**除非另有要求**",
+                             "**一律不得分份**")
+        self.assertIn("**除非另有要求**", self.error_texts())
+
+    def test_dispatcher_registration_removed_reports(self):
+        self._run_guard_with(self.AGENTS,
+                             "**一功能多份需求文档**",
+                             "**需求要改**")
+        self.assertIn("**一功能多份需求文档**", self.error_texts())
 
 
 class TestPromptAssemblyWeightGuard(CheckSpecsTestCase):
