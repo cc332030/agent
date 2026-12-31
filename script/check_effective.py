@@ -1431,7 +1431,12 @@ MECHANISMS = [
      "specs/stack/go.adoc + specs/general/coding-runtime.adoc",
      "script/check_specs.py",
      "check_go_stack_guard",
-     "check_go_stack_guard 钉住 `specs/stack/go.adoc` 的 Go 专属规则承接面：三方库被其他 Go 项目引用时的 module/URL 隔离与迁移口径（模块路径不变时 URL 变更只在调用方 replace/包源配置一处定义；模块路径必须换时本仓库受控版本发布新路径并在一处登记迁移映射）、模块路径第一段带域名与否按「会不会被别的模块作为依赖拉取」分档（main module 可不带域名、作三方库发布前须换成带域名且可被 Go 工具链解析的路径、主版本 2 及以上带 /v2）、静态检查落点（golangci-lint/depguard）、Go 包源与 go.mod/go.sum 可重现，以及调度器技术栈层与公开面 README 登记；本仓库代码引用判据本体在 `specs/stack/go.adoc` 由 check_go_module_guard 钉住，通用层只留「取值的唯一来源」回指。『某处 Go 代码是否真按 module 引用、URL 是否真收敛到一处』属运行时事实与语义判断，交人/干净子 agent 复核")
+     "check_go_stack_guard 钉住 `specs/stack/go.adoc` 的 Go 专属规则承接面：三方库被其他 Go 项目引用时的 module/URL 隔离与迁移口径（模块路径不变时 URL 变更只在调用方 replace/包源配置一处定义；模块路径必须换时本仓库受控版本发布新路径并在一处登记迁移映射）、模块路径第一段带域名与否按「会不会被别的模块作为依赖拉取」分档（main module 可不带域名、作三方库发布前须换成带域名且可被 Go 工具链解析的路径、主版本 2 及以上带 /v2）、静态检查落点（golangci-lint/depguard）、Go 包源与 go.mod/go.sum 可重现，以及调度器技术栈层与公开面 README 登记；本仓库代码引用判据本体在 `specs/stack/go.adoc` 由 check_go_module_guard 钉住，通用层只留「取值的唯一来源」回指。『某处 Go 代码是否真按 module 引用、URL 是否真收敛到一处』属运行时事实与语义判断，交人/干净子 agent 复核"),
+    ("为文档提规则前先声明临时文档还是正式文档（未声明即正式、声明须与路径一致）、三态收敛（临时细节与用例→代码与注释承接→临时文档废弃，git 文档只落最终结论与取舍）",
+     "specs/general/doc.adoc「文档角色声明（临时文档 / 正式文档，写规则前先声明）」+ specs/general/common-dir.adoc + specs/general/testing.adoc",
+     "script/check_specs.py",
+     "check_doc_sync_guard",
+     "check_doc_sync_guard 的 DOC_ROLE_SECTION_ANCHORS 与 check_temp_file_role_guard 的 TEMP_FILE_ROLE_SECTION_ANCHORS 钉住 `specs/general/doc.adoc`「文档角色声明（临时文档 / 正式文档，写规则前先声明）」与 `specs/general/common-dir.adoc` 的角色声明回指、调度器与 README 登记；用户口径：『为文档提规则时，需要先声明是临时文档还是正式文档（可以默认不声明就是正式文档吗？但是感觉不声明的话，容易搞混）因为临时文档很多规则会和正式文档的规则冲突，帮我调研后按最佳实践添加』；角色唯一判据仍是路径，声明只用于选规则面、不能改变角色；设计文档只承载验收规格不承载完整用例设计与断言实现（回指 testing.adoc）；`prompts/_common.txt` 的 `doc-role-convergence` 片段把三态收敛、角色先声明与设计文档验收规格同步到 `prompts/` 复制面，三份提示词与各份「给 AI 的读取说明」一并装配，由 `check_doc_sync_guard` 的复制面锚点组钉住；「某段算结论还是过程、某份算临时还是正式」属语义判断交人/干净子 agent 复核"),
 ]
 
 

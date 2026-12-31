@@ -1,4 +1,4 @@
 [tokens]
 # 提示词装配体量防线：单份提示词装配后的公共片段总体量上限（字符数）。
 # 取值只在这里定义，规则数据读取、不改判其他规范。
-PROMPT_ASSEMBLY_CHAR_LIMIT = 21000
+PROMPT_ASSEMBLY_CHAR_LIMIT = 21500
