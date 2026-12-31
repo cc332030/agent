@@ -34213,8 +34213,10 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
 
     FILES = ("specs/general/doc.adoc", "specs/core/CORE.adoc",
              "README.adoc", "script/check_effective.py",
-             "prompts/review.adoc", "prompts/refactor.adoc")
-    DOC, CORE, README, LEDGER, PROMPT_REVIEW, PROMPT_REFACTOR = FILES
+             "prompts/_common.txt", "prompts/review.adoc", "prompts/refactor.adoc",
+             "prompts/spec-refine.adoc", "PROMPTS.adoc")
+    (DOC, CORE, README, LEDGER, PROMPT_COMMON, PROMPT_REVIEW, PROMPT_REFACTOR,
+     PROMPT_SPEC_REFINE, PROMPTS_INDEX) = FILES
 
     def setUp(self) -> None:
         super().setUp()
@@ -34317,9 +34319,10 @@ class TestCheckDocSyncGuard(CheckSpecsTestCase):
         self.assertTrue(cm.errors)
 
     def test_basis_removed_reports(self):
+        # 抽掉「执行经过与阶段过程不在此列」那条自己的依据行与取舍声明
         self._run_guard_with(self.DOC,
-                             "是本集合的判据化取舍",
-                             "是标准要求")
+                             "标准只给\"受控、可追溯\"的方向，未规定过程明细与正式文档的分界。",
+                             "标准对此作了明确规定。")
         self.assertTrue(cm.errors)
 
     def test_required_layer_digest_removed_reports(self):
@@ -41401,6 +41404,132 @@ class TestCheckSpecDrivenSingleDocGuard(CheckSpecsTestCase):
                              "**一功能多份需求文档**",
                              "**需求要改**")
         self.assertIn("**一功能多份需求文档**", self.error_texts())
+
+
+class TestDocRoleDeclarationGuard(CheckSpecsTestCase):
+    """钉住『为文档提规则前先声明临时/正式、默认正式、三态收敛』（用户提出）。
+
+    沿用 check_doc_sync_guard 与 check_temp_file_role_guard 两道既有防线扩面；
+    只钉文本与落点是否仍在，「某段算结论还是过程」属语义判断交人/子 agent 复核。
+    """
+
+    DOC = "specs/general/doc.adoc"
+    COMMON = "specs/general/common-dir.adoc"
+    TESTING = "specs/general/testing.adoc"
+    AGENTS = "AGENTS_COMMON.adoc"
+    README = "README.adoc"
+    DOC_SYNC_TOKENS = "script/specs-rules/doc-sync/tokens.toml"
+    DOC_SYNC_GUARD = "script/specs-rules/doc-sync/guards/check_doc_sync_guard.toml"
+    TEMP_ROLE_TOKENS = "script/specs-rules/temp-file-role/tokens.toml"
+    TEMP_ROLE_GUARD = "script/specs-rules/temp-file-role/guards/check_temp_file_role_guard.toml"
+    CORE = "specs/core/CORE.adoc"
+    PROMPT_REVIEW = "prompts/review.adoc"
+    PROMPT_REFACTOR = "prompts/refactor.adoc"
+    LEDGER = "script/check_effective.py"
+    PROMPT_SPEC_REFINE = "prompts/spec-refine.adoc"
+    PROMPT_COMMON = "prompts/_common.txt"
+    PROMPTS_INDEX = "PROMPTS.adoc"
+    FILES = (DOC, COMMON, TESTING, AGENTS, README, CORE, PROMPT_REVIEW, PROMPT_REFACTOR,
+             PROMPT_SPEC_REFINE, PROMPT_COMMON, PROMPTS_INDEX,
+             LEDGER, DOC_SYNC_TOKENS, DOC_SYNC_GUARD, TEMP_ROLE_TOKENS, TEMP_ROLE_GUARD)
+
+    def setUp(self) -> None:
+        super().setUp()
+        cm.REPO_ROOT = self.root
+        self.base = {rel: self.read_real(rel) for rel in self.FILES}
+
+    def _run_guards(self) -> None:
+        cm._RULE_TOKENS_STORAGE.clear()
+        cm._RULE_TOKENS_DELETED.clear()
+        cm.rules_engine._MERGED_CACHE.clear()
+        cm._SITE_TOKENS_CACHE = None
+        cm.REPO_ROOT = self.root
+        cm.errors.clear()
+        cm._RULES_RUN_THIS_PHASE.clear()
+        cm.RULES = None
+        try:
+            cm.check_doc_sync_guard()
+            cm._SITE_TOKENS_CACHE = None
+            cm.RULES = None
+            cm.check_temp_file_role_guard()
+        finally:
+            cm.RULES = None
+            cm._RULES_RUN_THIS_PHASE.clear()
+
+    def _run_with(self, rel: str, old: str, new: str) -> None:
+        for k, v in self.base.items():
+            self.write(k, v)
+        self.write_rules_fixture()
+        self.assertIn(old, self.base[rel], f"夹具失效：{rel} 里找不到 {old}")
+        self.write(rel, self.base[rel].replace(old, new, 1))
+        self._run_guards()
+
+    def test_valid_passes(self):
+        for k, v in self.base.items():
+            self.write(k, v)
+        self.write_rules_fixture()
+        self._run_guards()
+        self.assertEqual([], cm.errors)
+
+    def test_role_declaration_removed_reports(self):
+        self._run_with(self.DOC,
+                       "**为文档提规则时先声明这份文档是「临时文档」还是「正式文档」；未声明即正式文档**",
+                       "**为文档提规则直接按内容写即可**")
+        self.assertTrue(cm.errors)
+
+    def test_default_formal_removed_reports(self):
+        self._run_with(self.DOC,
+                       "**先声明角色再提规则（L1）**",
+                       "**声明角色可选（L1）**")
+        self.assertTrue(cm.errors)
+
+    def test_role_path_consistency_removed_reports(self):
+        self._run_with(self.DOC,
+                       "**声明须与路径一致，声明不能改变角色**",
+                       "**口头声明可以覆盖路径判定**")
+        self.assertTrue(cm.errors)
+
+    def test_three_state_convergence_removed_reports(self):
+        self._run_with(self.DOC,
+                       "**三态收敛：临时细节 → 代码与注释承接 → 临时文档废弃（L1）**",
+                       "**临时文档须长期保留**")
+        self.assertTrue(cm.errors)
+
+    def test_common_dir_ref_removed_reports(self):
+        self._run_with(self.COMMON,
+                       "**写规则前须先声明文档角色（临时/正式）、未声明即正式，声明不得与路径相反**",
+                       "**角色只按路径判、无需先声明**")
+        self.assertTrue(cm.errors)
+
+    def test_readme_removed_reports(self):
+        self._run_with(self.README,
+                       "**为文档提规则先声明临时/正式（默认正式）**",
+                       "**文档质量**")
+        self.assertTrue(cm.errors)
+
+    def test_dispatcher_role_token_removed_reports(self):
+        self._run_with(self.AGENTS,
+                       "为文档提规则先声明临时/正式（默认正式）",
+                       "按路径判临时")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_fragment_role_declaration_removed_reports(self):
+        self._run_with(self.DOC_SYNC_GUARD,
+                       "写规则／写文档前先声明「临时文档」还是「正式文档」；未声明即正式（L1）",
+                       "写规则直接按内容写")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_fragment_three_state_removed_reports(self):
+        self._run_with(self.DOC_SYNC_GUARD,
+                       "**三态收敛（L1）**",
+                       "**临时文档长期保留**")
+        self.assertTrue(cm.errors)
+
+    def test_prompt_assembly_removed_reports(self):
+        self._run_with(self.PROMPT_REVIEW,
+                       "include::_common.txt[tag=doc-role-convergence]",
+                       "")
+        self.assertTrue(cm.errors)
 
 
 class TestPromptAssemblyWeightGuard(CheckSpecsTestCase):

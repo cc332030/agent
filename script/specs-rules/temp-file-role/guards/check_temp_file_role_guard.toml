@@ -19,7 +19,7 @@ message = "临时文件角色公共判据防线：{file}「四类公共底线」
 file = "script/specs-rules/temp-file-role/tokens.toml"
 kind = "anchor_count"
 token_list = "TEMP_FILE_ROLE_SECTION_ANCHORS"
-min = 14
+min = 18
 
 [[guards.check_temp_file_role_guard]]
 file = "AGENTS_COMMON.adoc"
@@ -27,6 +27,7 @@ kind = "line_tokens"
 anchor = ["`tmp/` 布局与清理、`tmp/`/`keep/` 共守的分类/索引/来源/不进库四条底线、长期驻留材料落点（与 `tmp/` 分家）"]
 tokens = [
     "是不是临时文件一律按路径判（临时目录内即临时、其外即正式，不按口头或形态猜）",
+    "为文档提规则先声明临时/正式（默认正式）",
 ]
 message = "临时文件角色公共判据防线：调度器 {file} 的本地目录条目未登记识别特征 {missing}——判临时文件时不会加载该条"
 
@@ -35,6 +36,7 @@ file = "README.adoc"
 kind = "file_tokens"
 tokens = [
     "是不是临时文件一律按路径判（临时目录内即临时、其外即正式，不按口头或形态猜）",
+    "为文档提规则先声明临时/正式（默认正式）",
 ]
 message = "临时文件角色公共判据防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
 

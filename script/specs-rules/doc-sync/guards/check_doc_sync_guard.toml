@@ -22,6 +22,15 @@ kind = "section_groups"
 token_list = "DOC_SYNC_SECTION_ANCHORS"
 message = "任务完成后同步更新文档防线：{file}「每次任务完成后同步更新文档」缺失要点 {missing}——{desc}"
 
+# 文档角色声明（临时/正式）与三态收敛的判据本体在「文档角色声明」三级节；
+# 按三级节核，不把上面「每次任务完成后同步更新文档」这一节撑成第二份正文。
+[[guards.check_doc_sync_guard]]
+file = "specs/general/doc.adoc"
+subsection = "文档角色声明（临时文档 / 正式文档，写规则前先声明）"
+kind = "subsection_groups"
+token_list = "DOC_ROLE_SECTION_ANCHORS"
+message = "文档角色声明防线：{file}「文档角色声明」缺失要点 {missing}——{desc}"
+
 [[guards.check_doc_sync_guard]]
 file = "script/specs-rules/doc-sync/tokens.toml"
 kind = "anchor_count"
@@ -48,12 +57,67 @@ tokens = [
     "doc.adoc",
     "执行经过与阶段过程不在此列",
     "git 管理的文档只留最终结论与取舍",
+    "文档角色声明",
+    "三态收敛",
 ]
 message = "任务完成后同步更新文档防线：公开面 {file} 缺 {missing}——引用方从目录说明看不到该判据"
 
 # 提示词侧同口径：两个提示词（review / refactor）在「完善补齐」那一步都要带到
 # 「更新＝把内容改到与现状一致、不是追加一段本次做了什么」——复制到未知项目执行的是提示词，
 # 只写在规范里的一份，那边读不到（用户口径『谁让你加的流水账』）。
+# 三态收敛与文档角色声明的复制面：三份提示词都通过 `_common.txt` 的
+# `doc-role-convergence` 片段装配（引用方复制的是 `prompts/`），只写在规范里复制面读不到。
+[[guards.check_doc_sync_guard]]
+file = "prompts/_common.txt"
+kind = "file_groups"
+groups = [
+    [
+        "文档角色先声明（临时/正式，默认正式）、声明须与路径一致",
+        [
+            "写规则／写文档前先声明「临时文档」还是「正式文档」；未声明即正式（L1）",
+            "声明须与路径一致、**不能改变角色**",
+            "specs/general/doc.adoc",
+        ],
+        "缺则复制到未知项目执行的提示词在写/改文档规则时不先声明角色，临时与正式口径混用",
+    ],
+    [
+        "三态收敛：临时细节 → 代码与注释承接 → 临时文档废弃",
+        [
+            "**三态收敛（L1）**",
+            "**测试代码与文档注释**承接",
+            "**被取代后废弃**",
+            "写完测完后，这段内容是否仍改变读者对当前系统行为或取舍的判断？",
+        ],
+        "缺则开工前临时用例被代码承接后仍留第二份来源、或被搬进 git 文档",
+    ],
+    [
+        "设计文档只承载行为面验收规格",
+        [
+            "**设计文档只承载行为面验收规格**",
+            "完整用例设计与断言实现落测试代码文档注释",
+            "specs/general/testing.adoc",
+        ],
+        "缺则复制面仍把完整用例设计与断言实现写进设计文档，与 testing.adoc 冲突",
+    ],
+]
+message = "文档角色声明与三态收敛防线被破坏：提示词公共片段 {file} 缺失要点 {missing}——复制到未知项目执行的那一份读不到三态收敛"
+
+[[guards.check_doc_sync_guard]]
+file = ""
+kind = "prompt_files_groups"
+groups = [
+    [
+        "三份提示词装配 doc-role-convergence 片段",
+        [
+            "**文档角色声明（临时/正式，默认正式）与三态收敛（L1）**",
+            "**被取代后废弃**",
+            "写完测完后，这段内容是否仍改变读者对当前系统行为或取舍的判断？",
+        ],
+        "缺则三态收敛与文档角色声明只存在于 `_common.txt`、没进任何任务题面，复制出去执行时拿不到该条",
+    ],
+]
+message = "文档角色声明与三态收敛防线被破坏：提示词 {file} 装配后缺失要点 {missing}——{desc}"
+
 [[guards.check_doc_sync_guard]]
 file = "prompts/review.adoc"
 kind = "file_tokens"
