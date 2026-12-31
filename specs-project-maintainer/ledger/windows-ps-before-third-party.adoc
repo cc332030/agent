@@ -14,6 +14,6 @@
 
 == 落到哪
 
-* 判据本体：`specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」。
+* 判据本体：`specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell/VBS 排在不可靠三方软件之前」。
 * 机械抓手：`script/specs-rules/verify/guards/check_windows_ps_priority_guard.toml`（沿用）+ `_tokens.toml` 的 `WINDOWS_PS_PRIORITY_TOKENS`（6→7 组）+ `script/check_specs.py` 的 `check_windows_ps_priority_guard` + 反例用例 `TestCheckWindowsPsPriorityGuard`。
 * 与上一轮同一道防线：治的是同一处失效面（Windows 上选什么手段），拆成两道会让"排序"与"两道风险"各自漂移，故扩面不新开。

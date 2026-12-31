@@ -39721,7 +39721,7 @@ class TestCheckShellAvailabilityGuard(CheckSpecsTestCase):
 class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
     """钉住『Windows 上命令/脚本手段优先级』防线（用户提出）。
 
-    用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；防隐藏式拦截与语法易写错。
+    用户口径：系统内嵌优先、PowerShell 与 VBS 同档、VBS 和 PowerShell 一样除非无法替代否则不使用；防隐藏式拦截与语法易写错。
     反例逐项抽掉判据本体的七组锚点、调度器识别特征、公开面登记与 PowerShell 栈回指；
     夹具用真文件副本 + 一处定点改动，不手抄判据。
     """
@@ -39756,14 +39756,20 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self.assertEqual("", self.error_texts())
 
     def test_section_removed_reports(self):
-        self._mutate(self.WIN, "== 命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前\n", "== 别的节\n")
+        self._mutate(self.WIN, "== 命令与脚本形态的取舍：系统自带优先，PowerShell/VBS 排在不可靠三方软件之前\n", "== 别的节\n")
         self._run_guard()
-        self.assertIn("命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前", self.error_texts())
+        self.assertIn("命令与脚本形态的取舍：系统自带优先，PowerShell/VBS 排在不可靠三方软件之前", self.error_texts())
 
     def test_default_priority_removed_reports(self):
         self._mutate(self.WIN, "先取系统内嵌的，三方软件排最后（L1）")
         self._run_guard()
         self.assertIn("三方软件", self.error_texts())
+
+    def test_vbs_same_tier_removed_reports(self):
+        # 抽掉『VBS 与 PowerShell 同档、除非无法替代否则不使用』——VBS 又成了可随意落点。
+        self._mutate(self.WIN, "VBS 与 PowerShell 一样，除非无法替代，否则不使用，且都高于需要单独下载或手动安装的三方软件")
+        self._run_guard()
+        self.assertIn("条文与排序", self.error_texts())
 
     def test_syntax_error_risk_removed_reports(self):
         # 抽掉『语法易写错反复重试』这枚锚点：两道风险里的第二道（语法易错）
@@ -39785,7 +39791,7 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self.assertIn("系统内嵌优先于不可靠三方软件", self.error_texts())
 
     def test_exception_removed_reports(self):
-        self._mutate(self.WIN, "例外：确需 PowerShell 专属能力或三方软件不可得（L1）")
+        self._mutate(self.WIN, "例外：确需 PowerShell/VBS 专属能力或三方软件不可得（L1）")
         self._run_guard()
         self.assertIn("三方软件不可得", self.error_texts())
 
@@ -39804,6 +39810,11 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self._run_guard()
         self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
 
+    def test_dispatcher_vbs_feature_removed_reports(self):
+        self._mutate(self.GENERIC, "除非无法替代否则不使用")
+        self._run_guard()
+        self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
+
     def test_dispatcher_ps_feature_removed_reports(self):
         # 链接仍在，只抽掉"选命令/脚本手段"识别特征——守卫须报红，否则这条
         # 对日常临时敲 powershell 命令的人没有触发线索。
@@ -39812,12 +39823,22 @@ class TestCheckWindowsPsPriorityGuard(CheckSpecsTestCase):
         self.assertIn("AGENTS_COMMON.adoc", self.error_texts())
 
     def test_readme_registration_removed_reports(self):
-        self._mutate(self.README, "Windows 上系统自带优先、PowerShell 排在不可靠三方软件之前")
+        self._mutate(self.README, "Windows 上系统自带优先、PowerShell/VBS 排在不可靠三方软件之前")
+        self._run_guard()
+        self.assertIn("README", self.error_texts())
+
+    def test_readme_vbs_registration_removed_reports(self):
+        self._mutate(self.README, "PowerShell 与 VBScript（VBS）同档")
         self._run_guard()
         self.assertIn("README", self.error_texts())
 
     def test_powershell_backlink_removed_reports(self):
         self._mutate(self.PS, "是否该用 PowerShell 的优先级判据也在那里")
+        self._run_guard()
+        self.assertIn("PowerShell 栈缺了", self.error_texts())
+
+    def test_powershell_vbs_backlink_removed_reports(self):
+        self._mutate(self.PS, "除非无法替代否则不使用")
         self._run_guard()
         self.assertIn("PowerShell 栈缺了", self.error_texts())
 
