@@ -1104,30 +1104,32 @@ SHELL_AVAILABILITY_TOKENS = [
     ],
 ]
 
-# Windows 上命令/脚本手段优先级（用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；
-# 防两件事——安全软件拦隐藏式 PowerShell 调用、PowerShell 语法与多数语言不同 AI 易写错反复重试）。
+# Windows 上命令/脚本手段优先级（用户口径：系统内嵌优先、PowerShell 与 VBS 同档，
+# VBS 和 PowerShell 一样除非无法替代否则不使用、排在需另装的三方软件之前；
+# 防两件事——安全软件拦隐藏式 PowerShell/VBS 调用、语法与多数语言不同 AI 易写错反复重试）。
 # 判据本体在 `specs/stack/windows.adoc`
-# 「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」；
+# 「命令与脚本形态的取舍：系统自带优先，PowerShell/VBS 排在不可靠三方软件之前」；
 # 此处只放锚点（分组与说明），正文不抄。
 WINDOWS_PS_PRIORITY_TOKENS = [
     [
         "条文与排序",
         [
-            "命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前",
+            "命令与脚本形态的取舍：系统自带优先，PowerShell/VBS 排在不可靠三方软件之前",
             "先取系统内嵌的，三方软件排最后（L1）",
             "`.bat`/`.cmd`",
-            "PowerShell 高于需要单独下载或手动安装的三方软件",
+            "PowerShell 与 VBScript（`.vbs`，wscript/cscript；下称 VBS）同档，VBS 与 PowerShell 一样，除非无法替代，否则不使用",
         ],
-        "缺条文或排序则执行者仍把 PowerShell 或三方软件任一当默认落点；缺『三方软件排最后』则拿得到 vs 拿不到的根本风险被抹掉",
+        "缺条文或排序则执行者仍把 PowerShell/VBS 或三方软件任一当默认落点；缺『VBS 与 PowerShell 同档且除非无法替代否则不使用』则 VBS 被当成可随意落点；缺『三方软件排最后』则拿得到 vs 拿不到的根本风险被抹掉",
     ],
     [
         "命令与脚本两种形态都算",
         [
             "日常直接敲一条命令",
-            "`powershell.exe -Command`/`pwsh.exe -c`",
+            "`powershell.exe -Command`/`pwsh.exe -c`/`wscript`/`cscript`",
             "落成脚本文件",
+            "除非无法替代，否则不使用",
         ],
-        "缺本组则读者把优先级读成只管 .ps1 脚本，日常临时调 powershell 命令不受约束",
+        "缺本组则读者把优先级读成只管 .ps1/.vbs 脚本，日常临时调 PowerShell/VBS 命令不受约束；缺『除非无法替代否则不使用』则 VBS 仍被当作常规手段",
     ],
     [
         "系统内嵌优先于不可靠三方软件",
@@ -1145,36 +1147,38 @@ WINDOWS_PS_PRIORITY_TOKENS = [
             "隐藏式调用",
             "进程创建阶段",
             "语法与多数语言差异大、AI 易写错反复重试",
+            "`wscript.exe`/`cscript.exe` 静默起脚本",
         ],
-        "缺拦截面则退化成『一律禁用 PowerShell』、丢了『拦的是隐藏调用这一形态』；缺语法易错面则第二条防点无落点",
+        "缺拦截面则退化成『一律禁用 PowerShell/VBS』、丢了『拦的是隐藏调用这一形态』；缺 VBS 宿主面则 VBS 绕开两道风险；缺语法易错面则第二条防点无落点",
     ],
     [
         "例外：专属能力或三方软件不可得",
         [
-            "例外：确需 PowerShell 专属能力或三方软件不可得（L1）",
-            "cmdlet",
+            "例外：确需 PowerShell/VBS 专属能力或三方软件不可得（L1）",
+            "仅 VBScript 可调用的 COM 组件",
             "写明为何不可替代",
         ],
-        "缺例外则本条被读成禁用 PowerShell；缺『写明为何不可替代』则例外变成随口自称",
+        "缺例外则本条被读成禁用 PowerShell/VBS；缺 VBS 专属能力面则『除非无法替代』无落点；缺『写明为何不可替代』则例外变成随口自称",
     ],
     [
         "判定标准",
         [
             "判定标准（任一命中即不合规）",
-            "就能完成却写了 `.ps1`",
+            "就能完成却写了 `.ps1`/`.vbs`",
             '没写明"为什么默认手段做不到/为什么替代不了"',
-            "要专门写自动下载时，仍把它排在 PowerShell 之前",
+            "要专门写自动下载时，仍把它排在 PowerShell/VBS 之前",
         ],
-        "缺判定标准则本条不可核对，是否违规又回到执行者凭感觉；缺三方软件那条则新排序不可机械核",
+        "缺判定标准则本条不可核对，是否违规又回到执行者凭感觉；缺 VBS 那条则 VBS 不在判定面内；缺三方软件那条则新排序不可机械核",
     ],
     [
         "边界",
         [
             "边界（L2）",
             "不否定 PowerShell 栈自身的规则",
-            '读成"优先用 PowerShell"',
+            '读成"优先用 PowerShell/VBS"',
+            "VBS 与 PowerShell 一样，除非无法替代，否则不使用",
         ],
-        "缺边界则『PowerShell 排在三方软件之前』被误读成『优先用 PowerShell』，或被人拿它当借口跳过 PowerShell 栈自身的写法约束",
+        "缺边界则『PowerShell/VBS 排在三方软件之前』被误读成『优先用 PowerShell/VBS』，或被人拿它当借口跳过 PowerShell 栈自身的写法约束；缺末项则 VBS 例外无边界",
     ],
 ]
 

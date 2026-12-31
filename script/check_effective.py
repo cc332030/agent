@@ -1377,10 +1377,10 @@ MECHANISMS = [
      "specs/general/script.adoc", "script/check_specs.py",
      "check_shell_availability_guard",
      "check_shell_availability_guard 钉住通用层 `specs/general/script.adoc`「手段可得性排序：按能不能拿到、拿到能不能稳定跑（全端）」五组锚点（条文与排序方法、系统内嵌先取、命令与脚本两种形态一视同仁、拿不到就退回内嵌且不为它加获取环节、各端取值回指不列全端清单且标本站取舍非标准规定），并核调度器脚本语言栈行的识别特征、公开面 README 登记、Windows 平台取值对该通用方法的回指；Windows 平台的具体取值（PowerShell 与三方软件的次序、两道风险）另由 check_windows_ps_priority_guard 钉住，形态不同不属双份真源。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某端本机到底自带哪些入口、某手段是否真装得上』属运行时事实与语义判断，交人/子 agent 复核"),
-    ("Windows 上系统自带优先、PowerShell 排在需另装的三方软件之前（防隐藏式拦截与语法易写错）",
+    ("Windows 上系统自带优先、PowerShell/VBS 排在需另装的三方软件之前（VBS 与 PowerShell 一样除非无法替代否则不使用；防隐藏式拦截与语法易写错）",
      "specs/stack/windows.adoc", "script/check_specs.py",
      "check_windows_ps_priority_guard",
-     "check_windows_ps_priority_guard 钉住 `specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell 排在不可靠三方软件之前」七组锚点（系统内嵌优先与三方软件排最后、命令与脚本两种形态都算、系统内嵌优先于需另装的三方软件、两道风险（隐藏式调用被拦与语法易写错反复重试）、专属能力或三方软件不可得的例外、判定标准、不否定 PowerShell 栈自身规则且不读成优先用 PowerShell 的边界），并核调度器 Windows 行的『选命令/脚本手段』识别特征、公开面 README 登记、PowerShell 栈对该优先级的回指；用户口径：系统内嵌优先、PowerShell 排在需另装的三方软件之前；防两件事——安全软件拦隐藏式 PowerShell 调用、PowerShell 语法易写错反复重试。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某件事到底能不能被批处理替代、本机三方软件是否真装得上、本机是否真被拦』属运行时事实与语义判断，交人/子 agent 复核"),
+     "check_windows_ps_priority_guard 钉住 `specs/stack/windows.adoc`「命令与脚本形态的取舍：系统自带优先，PowerShell/VBS 排在不可靠三方软件之前」七组锚点（系统内嵌优先与三方软件排最后、命令与脚本两种形态都算、VBS 与 PowerShell 同档且除非无法替代否则不使用、两道风险（隐藏式调用被拦与语法易写错反复重试，含 wscript/cscript 静默起脚本）、专属能力或三方软件不可得的例外、判定标准、不否定 PowerShell 栈自身规则且不读成优先用 PowerShell/VBS 的边界），并核调度器 Windows 行的『选命令/脚本手段』识别特征、公开面 README 登记、PowerShell 栈对该优先级的回指；用户口径：系统内嵌优先、VBS 和 PowerShell 一样除非无法替代否则不使用、排在需另装的三方软件之前；防两件事——安全软件拦隐藏式 PowerShell/VBS 调用、语法易写错反复重试。按『规则与实例分离』只固化通用判据、不抄原话与本机环境；『某件事到底能不能被批处理替代、本机三方软件是否真装得上、本机是否真被拦』属运行时事实与语义判断，交人/子 agent 复核"),
 
     ("日志文件落盘路径与命名（一律进 LOG ROOT + 按日期分目录两套模板 + -level 设计期人工判定 + -n 从 1 起 + 1G 建议默认）",
      "specs/general/coding.adoc「日志」的「日志文件的落盘路径与命名」+ AGENTS_COMMON.adoc、README.adoc",
